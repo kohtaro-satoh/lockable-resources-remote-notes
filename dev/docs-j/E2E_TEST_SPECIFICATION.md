@@ -411,16 +411,17 @@ PLUGIN_DIR=<path> ./run-e2e.sh [options]
 | `m1e` | S17（P1M1E） |
 | `m1i` | S18（P1M1I。allocate timeout は TERMINAL_TTL から導出。単体 ~150 秒） |
 | `m2m3` | S19〜S22（Phase C） |
+| `i689` | S23（#689: updateLock の serverId 指定。2 台のサーバーに同名リソース） |
 | `boundary` | B01〜B07（データ / 時系列 / スケール境界） |
 | `d` | D01〜D03（jenkins-d が必要。未起動なら run-e2e.sh が SKIP） |
-| `all` | 全 32 シナリオ |
+| `all` | 全 33 シナリオ |
 
 ### 実行順序（all）
 
 `lib/scenarios.tsv` の記載順がそのまま実行順です。
 
 ```
-S01 → … → S22 → B01 → … → B07 → D01 → D02 → D03
+S01 → … → S23 → B01 → … → B07 → D01 → D02 → D03
 ```
 
 ### レポート
