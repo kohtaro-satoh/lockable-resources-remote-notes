@@ -107,6 +107,6 @@ The branch was merged with each of the following with `git merge-tree`. None con
 ## Open items / next
 
 - **PR**: [#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154), against `upstream/master`
-  (opened as a draft on 2026-12-03)
+  (opened as a draft on 2026-12-03 and marked ready for review the same day; #689 has a comment pointing to it)
 - Open design question: updating a resource the lock does not hold (design §6)
 - If #1114's `updateLock` grows to steal / reserve, add the fields to the same endpoint

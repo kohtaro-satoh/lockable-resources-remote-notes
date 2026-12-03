@@ -102,6 +102,6 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
 ## 残課題・次
 
 - **PR**: [#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)（`upstream/master` 向け、
-  2026-12-03 に draft で作成）
+  2026-12-03 に draft で作成し、同日 Ready for review。#689 にも告知のコメント済み）
 - 設計の未決: ロックが保持していないリソースへの更新（設計 §6）
 - #1114 の `updateLock` が steal / reserve に広がったら、フィールドを足して同じ endpoint に乗せる
