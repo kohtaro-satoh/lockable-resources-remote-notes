@@ -73,8 +73,9 @@ with the step's own code, on a resource the lock holds only. Implemented as one 
 
 - [LRR_DESIGN_I689](dev/docs-e/i689/LRR_DESIGN_I689.md) ([j](dev/docs-j/i689/LRR_DESIGN_I689.md))
 - [LRR_RESULT_I689](dev/docs-e/i689/LRR_RESULT_I689.md) ([j](dev/docs-j/i689/LRR_RESULT_I689.md)) —
-  mvn verify 711/0/1skip, E2E 33/33 (S23 added), load unchanged, UI capture (existing screens unchanged,
-  #689's two photographed), coverage union 93.9% / 82.7%, no conflict with #1136
+  mvn verify 711/0/1skip, the same 711/0/1skip in the Windows container, E2E 33/33 (S23 added), load
+  unchanged, UI capture (existing screens unchanged, #689's two photographed), coverage union 93.9% / 82.7%,
+  no conflict with #1136
 
 Per-cycle result summaries: [LRR_RESULT_P1_M1C](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1C.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1C.md)),
 [LRR_RESULT_P1_M1D](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1D.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1D.md)),
@@ -195,8 +196,8 @@ be rebuilt; `--debug` lifts that and writes to `dev/reports/debug/` (not committ
 - **#689 remote `updateLock` implemented** (2026-12-03): `updateLock(serverId:)` and `POST /lease/{lockId}/update`
   on **`feature/689-remote-update-lock`** (`e74b033b`, one commit on `upstream/master` `f79dbf95`, pushed to the
   fork). mvn verify BUILD SUCCESS 711/0/1skip, E2E 33/33 (S23 added), load (stress / timeout-race: overlaps 0,
-  HUNG 0), coverage (union 93.9% / 82.7% of the remote code) and UI capture (existing screens unchanged) all run on
-  `e74b033b`. Merges without conflict with #1136,
+  HUNG 0), coverage (union 93.9% / 82.7% of the remote code), UI capture (existing screens unchanged) and the
+  Windows container unit tests (711/0/1skip) all run on `e74b033b`. Merges without conflict with #1136,
   `upstream/master` `dadd7556`, #1151 and #1153. PR not opened yet. See LRR_DESIGN/RESULT_I689.
 - **Phase 1 complete** (2026-09-12): PR #1077 (M2 + M3, submitted 2026-08-14) merged and released in
   `1560.va_b_cd589f23eb_`. #1025 was rewritten to describe what shipped, and closed.

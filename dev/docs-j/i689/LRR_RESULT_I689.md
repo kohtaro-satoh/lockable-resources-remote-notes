@@ -94,7 +94,8 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
   origin に push 済み
 - notes: S23 シナリオ（`73b59d7`）、レポートの入れ替えと README・E2E 仕様のシリーズ表（`2932224`）、
   本サイクルの文書（DESIGN / RESULT の日英、E2E 仕様 S19〜S23、README。`d5eb8e1`）、UI capture への #689 の
-  撮影の追加（`1eeecdb`）、load・カバレッジ・UI capture のレポートの入れ替え
+  撮影の追加（`1eeecdb`）、load・カバレッジ・UI capture のレポートの入れ替え、Windows コンテナでの単体テストの
+  レポートの入れ替え（`c03f518`）
 
 ## 残課題・次
 
