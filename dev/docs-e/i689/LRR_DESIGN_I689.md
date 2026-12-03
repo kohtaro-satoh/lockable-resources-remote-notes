@@ -4,7 +4,8 @@
 > (take a resource offline / reserve / steal it from a pipeline) and [#1114](https://github.com/jenkinsci/lockable-resources-plugin/pull/1114)
 > (`updateLock(disabledCause:)`, merged 2026-11-12)
 > Branch: `feature/689-remote-update-lock` (commit `e74b033b`, one commit on `upstream/master` `f79dbf95`)
-> Result: `LRR_RESULT_I689.md`
+> Result: [LRR_RESULT_I689.md](LRR_RESULT_I689.md)
+> PR: [jenkinsci/lockable-resources-plugin#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)
 > Standing: a feature added after #1025 (remote lock) Phase 1 was completed. It is not one of #1025's milestones.
 
 ## 1. Purpose
@@ -43,7 +44,7 @@ carries them out with **the same code as the local step**. Every option goes thr
 
 The local `updateLock` has no permission check at run time; it trusts whoever writes the pipeline. Narrowing it
 for remote only would be inconsistent: the difference between local and remote is not physical distance. So no
-category like "administrator options" is introduced (user decision, 2026-12-02).
+category like "administrator options" is introduced (decided 2026-12-02).
 
 Authorization on the server is what every other remote API call has: the `RemoteUse` permission, plus the lockId
 on the request as proof of ownership.
@@ -142,7 +143,7 @@ The check and the change happen under the same monitor as release, so a release 
   differ, the Forced server ID wins with an INFO log (as for `lock()`)
 - With neither, it stays local, as before
 
-**`serverId` is not inferred from the enclosing `lock()`** (user decision, 2026-12-02). Remote carries no deciding
+**`serverId` is not inferred from the enclosing `lock()`** (decided 2026-12-02). Remote carries no deciding
 logic of its own: it is transparent. Inferring it would hide from the writer where the update goes when the same
 resource name is held on two servers.
 
@@ -182,7 +183,7 @@ On success the console shows `Resource [r] disabled on server [s]: <cause>` / `e
 ## 5. Keep the changes to existing code minimal
 
 In an upstream review, the diff of an existing file is read as regression risk. No logic is moved and no existing
-API is split "just in case" (user instruction, 2026-12-02).
+API is split "just in case" (decided 2026-12-02).
 
 | Existing file | Diff | What |
 |---|---|---|
@@ -224,7 +225,7 @@ API is split "just in case" (user instruction, 2026-12-02).
     same Jenkins as the server: a remote update has the effect of the same local one, and no waiting build gets the
     resource)
   - Equivalence always probes defaults, unspecified and empty (`disabledCause` `null` / absent / blank)
-- **E2E**: S23 `remote-update-lock-multi-server` (`E2E_TEST_SPECIFICATION.md`, Japanese). Three controllers with
+- **E2E**: S23 `remote-update-lock-multi-server` ([E2E_TEST_SPECIFICATION.md](../E2E_TEST_SPECIFICATION.md#s23-remote-update-lock-multi-server--updatelockserverid-changes-only-what-the-named-server-holds-689)). Three controllers with
   a resource of the same name: an update reaches the `serverId`'s server only
 
 ## Change history

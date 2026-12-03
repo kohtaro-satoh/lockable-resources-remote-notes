@@ -1,8 +1,9 @@
 # #689 結果（remote の updateLock：`POST /lease/{lockId}/update`）
 
-> 設計: `LRR_DESIGN_I689.md`
+> 設計: [LRR_DESIGN_I689.md](LRR_DESIGN_I689.md)
 > ブランチ: `feature/689-remote-update-lock`（コミット `e74b033b`、`upstream/master` `f79dbf95` の上の 1 コミット、
 > origin に push 済み）
+> PR: [jenkinsci/lockable-resources-plugin#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)
 
 ## 概要
 
@@ -91,7 +92,8 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
 ## コミット
 
 - plugin: `feature/689-remote-update-lock` `e74b033b`「Let updateLock change a resource held on a remote server」。
-  origin に push 済み
+  origin に push 済み。PR #1154 を draft から外すときに `upstream/master` `dadd7556`（#1148）の上へ rebase し、
+  `c1a7ac97` になった。差分は同一（`git patch-id` が一致）なので、上の検証はそのまま当てはまる
 - notes: S23 シナリオ（`73b59d7`）、レポートの入れ替えと README・E2E 仕様のシリーズ表（`2932224`）、
   本サイクルの文書（DESIGN / RESULT の日英、E2E 仕様 S19〜S23、README。`d5eb8e1`）、UI capture への #689 の
   撮影の追加（`1eeecdb`）、load・カバレッジ・UI capture のレポートの入れ替え、Windows コンテナでの単体テストの
@@ -99,7 +101,7 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
 
 ## 残課題・次
 
-- **PR の作成**（`upstream/master` 向け）。#689 には「Remote API に updateLock を足している。後で PR を出す」と
-  コメント済み
+- **PR**: [#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)（`upstream/master` 向け、
+  2026-12-03 に draft で作成し、同日 Ready for review。#689 にも告知のコメント済み）
 - 設計の未決: ロックが保持していないリソースへの更新（設計 §6）
 - #1114 の `updateLock` が steal / reserve に広がったら、フィールドを足して同じ endpoint に乗せる

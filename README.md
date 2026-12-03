@@ -69,7 +69,10 @@ absorbs the M1 leftovers. Merged 2026-09-12, which completed Phase 1.
 `updateLock(serverId:)` and `POST /lease/{lockId}/update`: the remote counterpart of #1114's
 `updateLock(disabledCause:)`, so that a pipeline can take a resource it holds on a server out of
 circulation before releasing it. Transparent equivalence: the server carries the step's options out
-with the step's own code, on a resource the lock holds only. Implemented as one commit, PR not opened yet.
+with the step's own code, on a resource the lock holds only. One commit, submitted as
+[PR #1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154) (ready for review since 2026-12-03).
+The material for its reviewers is on
+[docs/remote-lr-pull-1154](https://github.com/kohtaro-satoh/lockable-resources-remote-notes/tree/docs/remote-lr-pull-1154).
 
 - [LRR_DESIGN_I689](dev/docs-e/i689/LRR_DESIGN_I689.md) ([j](dev/docs-j/i689/LRR_DESIGN_I689.md))
 - [LRR_RESULT_I689](dev/docs-e/i689/LRR_RESULT_I689.md) ([j](dev/docs-j/i689/LRR_RESULT_I689.md)) —
@@ -89,8 +92,7 @@ E2E test specification (unified across milestones; each test item is tagged with
 issue that added it, P1M1 … P1M2M3 / Boundary / #689) + the latest run report:
 
 - [E2E_TEST_SPECIFICATION](dev/docs-e/E2E_TEST_SPECIFICATION.md) ([j](dev/docs-j/E2E_TEST_SPECIFICATION.md)) —
-  the Japanese version is current (S01–S23, B01–B07, D01–D03); the English version stops at S18 and
-  predates the August harness refactor
+  all 33 scenarios (S01–S23, B01–B07, D01–D03) in both languages
 - [BOUNDARY_COVERAGE_ANALYSIS](dev/docs-e/BOUNDARY_COVERAGE_ANALYSIS.md) ([j](dev/docs-j/BOUNDARY_COVERAGE_ANALYSIS.md)) — what the suite covers on the
   data / time / scale axes, what it does not, and the findings that came out of closing the gaps.
   This is how the A6 defect (a queued remote request never timing out on its own deadline) was found
@@ -182,7 +184,7 @@ Early design drafts (Japanese only, historical): [dev/docs-j/design-00/](dev/doc
 |---|---|
 | [dev/jenkins-env/](dev/jenkins-env/) | Docker-based 4-controller E2E environment (`start.sh` / `run-e2e.sh` / `scenarios/`, scenarios registered in `lib/scenarios.tsv`), the load suite (`run-load.sh`), the UI capture (`capture/`) and the coverage tooling (`coverage/`). See its [README](dev/jenkins-env/README.md) |
 | [dev/run-mvn-verify.sh](dev/run-mvn-verify.sh) | The local gate equivalent to CI: `mvn clean install` with the CI quality gates, writing `dev/reports/<id>-mvn-verify.md` |
-| [dev/windows-env/](dev/windows-env/) | Windows container harness for the plugin unit tests (reproducing the `windows-21`-only CI failure) |
+| [dev/windows-env/](dev/windows-env/) | Windows container harness for the plugin unit tests, built to reproduce the `windows-21`-only CI failure of #1077 and used again for #1154. See its [README](dev/windows-env/README.md) |
 | [dev/pr-assets/](dev/pr-assets/) | Screenshots the PRs link to |
 | `dev/reports/` | The latest report of each kind (mvn verify, E2E, load, UI capture, coverage, Windows unit tests). Older ones are deleted when a newer one is committed |
 
@@ -193,12 +195,15 @@ be rebuilt; `--debug` lifts that and writes to `dev/reports/debug/` (not committ
 
 ## Status / 現況
 
-- **#689 remote `updateLock` implemented** (2026-12-03): `updateLock(serverId:)` and `POST /lease/{lockId}/update`
-  on **`feature/689-remote-update-lock`** (`e74b033b`, one commit on `upstream/master` `f79dbf95`, pushed to the
-  fork). mvn verify BUILD SUCCESS 711/0/1skip, E2E 33/33 (S23 added), load (stress / timeout-race: overlaps 0,
-  HUNG 0), coverage (union 93.9% / 82.7% of the remote code), UI capture (existing screens unchanged) and the
-  Windows container unit tests (711/0/1skip) all run on `e74b033b`. Merges without conflict with #1136,
-  `upstream/master` `dadd7556`, #1151 and #1153. PR not opened yet. See LRR_DESIGN/RESULT_I689.
+- **#689 remote `updateLock` in review** (2026-12-03): `updateLock(serverId:)` and `POST /lease/{lockId}/update`,
+  submitted as **[PR #1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)** from
+  `feature/689-remote-update-lock`, ready for review. mvn verify BUILD SUCCESS 711/0/1skip, E2E 33/33 (S23 added),
+  load (stress / timeout-race: overlaps 0, HUNG 0), coverage (union 93.9% / 82.7% of the remote code), UI capture
+  (existing screens unchanged) and the Windows container unit tests (711/0/1skip) all ran on `e74b033b`. When the
+  PR left draft it was rebased onto `upstream/master` `dadd7556` (#1148) as `c1a7ac97`, the same patch
+  (`git patch-id` matches). No conflict with #1136, #1151 or #1153. #689 has a comment pointing to the PR.
+  Reviewer material: [docs/remote-lr-pull-1154](https://github.com/kohtaro-satoh/lockable-resources-remote-notes/tree/docs/remote-lr-pull-1154).
+  See LRR_DESIGN/RESULT_I689.
 - **Phase 1 complete** (2026-09-12): PR #1077 (M2 + M3, submitted 2026-08-14) merged and released in
   `1560.va_b_cd589f23eb_`. #1025 was rewritten to describe what shipped, and closed.
 - **PR #1055 merged** (2026-08-04) and released in 1554. M1I (2026-06-22, the queued-expiry-poll-404 fix found by

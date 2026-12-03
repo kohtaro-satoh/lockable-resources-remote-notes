@@ -1,8 +1,9 @@
 # #689 result (updateLock over remote: `POST /lease/{lockId}/update`)
 
-> Design: `LRR_DESIGN_I689.md`
+> Design: [LRR_DESIGN_I689.md](LRR_DESIGN_I689.md)
 > Branch: `feature/689-remote-update-lock` (commit `e74b033b`, one commit on `upstream/master` `f79dbf95`, pushed
 > to origin)
+> PR: [jenkinsci/lockable-resources-plugin#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)
 
 ## Summary
 
@@ -96,7 +97,8 @@ The branch was merged with each of the following with `git merge-tree`. None con
 ## Commits
 
 - plugin: `feature/689-remote-update-lock` `e74b033b` "Let updateLock change a resource held on a remote server".
-  Pushed to origin
+  Pushed to origin. When PR #1154 left draft, it was rebased onto `upstream/master` `dadd7556` (#1148) as
+  `c1a7ac97`. The patch is the same (`git patch-id` matches), so the verification above stands for it
 - notes: the S23 scenario (`73b59d7`), the report rotation with the README and the E2E series table (`2932224`),
   this cycle's documents (DESIGN / RESULT in Japanese and English, E2E specification S19–S23, README;
   `d5eb8e1`), the #689 shots in the UI capture (`1eeecdb`), the rotation of the load, coverage and UI
@@ -104,7 +106,7 @@ The branch was merged with each of the following with `git merge-tree`. None con
 
 ## Open items / next
 
-- **Open the PR** (against `upstream/master`). #689 already has a comment saying updateLock is being added to the
-  remote API and a PR will follow
+- **PR**: [#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154), against `upstream/master`
+  (opened as a draft on 2026-12-03 and marked ready for review the same day; #689 has a comment pointing to it)
 - Open design question: updating a resource the lock does not hold (design §6)
 - If #1114's `updateLock` grows to steal / reserve, add the fields to the same endpoint
