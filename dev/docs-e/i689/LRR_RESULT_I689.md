@@ -36,7 +36,8 @@ lock holds can be updated, so a remote request never creates a resource on the s
 ## Verification
 
 All without `--debug` (reports reproducible from the committed plugin and notes). Load and coverage
-ran on notes `d5eb8e1`, the UI capture on `1eeecdb`, which adds its #689 shots.
+ran on notes `d5eb8e1`, the UI capture on `1eeecdb`, which adds its #689 shots, and the Windows unit
+tests on `ed5a426`.
 
 | Check | Result | Report |
 |---|---|---|
@@ -46,7 +47,7 @@ ran on notes `d5eb8e1`, the UI capture on `1eeecdb`, which adds its #689 shots.
 | `run-load.sh --preset timeout-race` | 99 SUCCESS / 101 FAILURE, all `LOCK_WAIT_TIMEOUT` (the preset exists to make deadlines expire in bulk). **Overlaps 0, HUNG 0** | `dev/reports/20261203101041-load-test-timeout-race.md` |
 | Coverage (unit, E2E, load, and their union) | Remote-related code, line / branch: unit 91.6% / 79.2%, E2E 81.3% / 60.1%, load 47.2% / 27.7%, **union 93.9% / 82.7%**. No remote class left unentered | `dev/reports/20261203113826-coverage-union.md` and the per-layer reports |
 | UI capture (upstream `f79dbf95` against `e74b033b`, 9 pairs) | The 7 existing screens **unchanged** (5 pairs byte-identical, 2 differing by font rendering only). #689's 2 screens photographed: the Server ID field on `updateLock`, and a resource disabled from the client as the server shows it | `dev/reports/20261203151206-ui-capture.md` |
-| Unit tests in the Windows container | Not run yet (to be run from the Windows-side session) | — |
+| Unit tests in the Windows container (`run-test.ps1 -Test '*Test'`, Windows Server 2022, JDK 21, `-Penable-jacoco -DforkCount=1C`) | **PASS**. 711 tests, 0 failures, 0 errors, 1 skipped (the same `LockStepInversePrecedenceTest` as verify). Includes the 13 new `UpdateLockStepRemoteTest` tests. `testReserveOverRestart`, which failed only on windows-21 in #1077's CI, passed too. 20 min | `dev/reports/20261203154212-windows-unittest.md` |
 
 - The stress failure count moves between runs (10 in August on `111a767`, 12 in this round's
   instrumented run), because each job picks the server it borrows from at random. Correctness is judged

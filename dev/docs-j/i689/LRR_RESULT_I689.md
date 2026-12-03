@@ -35,7 +35,7 @@
 ## 検証
 
 すべて `--debug` なし（plugin・notes ともコミット済みの状態から再現できるレポート）。load とカバレッジは
-notes `d5eb8e1`、UI capture は撮影を足した `1eeecdb` で回した。
+notes `d5eb8e1`、UI capture は撮影を足した `1eeecdb`、Windows の単体テストは `ed5a426` で回した。
 
 | 検証 | 結果 | レポート |
 |---|---|---|
@@ -45,7 +45,7 @@ notes `d5eb8e1`、UI capture は撮影を足した `1eeecdb` で回した。
 | `run-load.sh --preset timeout-race` | 99 SUCCESS / 101 FAILURE。失敗はすべて `LOCK_WAIT_TIMEOUT`（この preset は期限切れを大量に起こすのが目的）。**重なり 0・HUNG 0** | `dev/reports/20261203101041-load-test-timeout-race.md` |
 | カバレッジ（ユニット・E2E・load の 3 層と和） | remote 関連の行 / 分岐: ユニット 91.6% / 79.2%、E2E 81.3% / 60.1%、load 47.2% / 27.7%、**和 93.9% / 82.7%**。未到達の remote クラスなし | `dev/reports/20261203113826-coverage-union.md` ほか |
 | UI capture（upstream `f79dbf95` と `e74b033b`、9 組） | 既存の 7 画面は**変化なし**（5 組がバイト単位で同一、2 組はフォント描画の揺れだけ）。#689 の 2 画面（`updateLock` の Server ID 欄、クライアントから disabled にした資源のサーバー側の表示）を撮影 | `dev/reports/20261203151206-ui-capture.md` |
-| Windows コンテナでの単体テスト | 未実施（Windows 側のセッションで実施予定） | — |
+| Windows コンテナでの単体テスト（`run-test.ps1 -Test '*Test'`、Windows Server 2022・JDK 21、`-Penable-jacoco -DforkCount=1C`） | **PASS**。711 件・失敗 0・エラー 0・スキップ 1（verify と同じ `LockStepInversePrecedenceTest`）。新規の `UpdateLockStepRemoteTest` 13 本を含む。#1077 の CI で windows-21 だけ落ちた `testReserveOverRestart` も通過。20 分 | `dev/reports/20261203154212-windows-unittest.md` |
 
 - load の stress は失敗数が回ごとに揺れる（8 月の `111a767` で 10、今回の計装付きの回で 12）。資源を借りに行く
   サーバーをランダムに選ぶため。正しさの判定は失敗数ではなく、サーバー自身の監査ログから見た重なりと HUNG で行う
