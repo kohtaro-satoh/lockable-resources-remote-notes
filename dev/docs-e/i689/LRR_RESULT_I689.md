@@ -35,12 +35,32 @@ lock holds can be updated, so a remote request never creates a resource on the s
 
 ## Verification
 
-Both without `--debug` (reports reproducible from the committed plugin and notes).
+All without `--debug` (reports reproducible from the committed plugin and notes). Load, coverage and
+UI capture ran on notes `d5eb8e1`.
 
 | Check | Result | Report |
 |---|---|---|
 | `run-mvn-verify.sh` (`mvn clean install` as CI runs it, in place) | **BUILD SUCCESS**. 711 tests, 0 failures, 0 errors, 1 skipped (the known `LockStepInversePrecedenceTest`). 35 min | `dev/reports/20261203073804-mvn-verify.md` |
 | `run-e2e.sh` (all) | **33/33 PASS** (function 21 / data 4 / time 6 / scale 2). The new S23 passed all 23 checkpoints | `dev/reports/20261203071123-e2e-test.md` |
+| `run-load.sh --preset stress` (4×50 = 200 jobs) | 179 SUCCESS / 21 FAILURE, every failure a clean `LOCK_WAIT_TIMEOUT` (fail-closed). **Overlaps 0, HUNG 0** | `dev/reports/20261203095829-load-test-stress.md` |
+| `run-load.sh --preset timeout-race` | 99 SUCCESS / 101 FAILURE, all `LOCK_WAIT_TIMEOUT` (the preset exists to make deadlines expire in bulk). **Overlaps 0, HUNG 0** | `dev/reports/20261203101041-load-test-timeout-race.md` |
+| Coverage (unit, E2E, load, and their union) | Remote-related code, line / branch: unit 91.6% / 79.2%, E2E 81.3% / 60.1%, load 47.2% / 27.7%, **union 93.9% / 82.7%**. No remote class left unentered | `dev/reports/20261203113826-coverage-union.md` and the per-layer reports |
+| UI capture (upstream `f79dbf95` against `e74b033b`) | 5 of the 7 pairs byte-identical; the other 2 differ only in printed elapsed times. **No visible change** | `dev/reports/20261203113829-ui-capture.md` |
+| Unit tests in the Windows container | Not run yet (to be run from the Windows-side session) | — |
+
+- The stress failure count moves between runs (10 in August on `111a767`, 12 in this round's
+  instrumented run), because each job picks the server it borrows from at random. Correctness is judged
+  from overlaps in the servers' own audit trail and from HUNG, not from the failure count
+- The load suite drives lock and release and never calls `updateLock`. What it shows here is that #689
+  leaves the existing paths intact
+- #689's classes in the union (lines): `RemoteUpdateLockStepExecution` 71/72, `RemoteApiV1Action` 49/51,
+  `RemoteLockManager` 109/111, `UpdateLockStepExecution` 79/83
+- The coverage unit layer (`mvn -P enable-jacoco clean verify`) also passed 711 with 0 failures, and the
+  instrumented E2E passed 33/33. As in August, the E2E and load reports of the instrumented runs are
+  not kept, because the agent distorts the timings
+- #689's only UI change is the *Server ID* field on `updateLock`, and the capture script does not
+  photograph the snippet generator. The cause a remote update leaves on the server
+  (`[remote: <clientId>] <cause>`) is asserted by E2E S23 through the API, not photographed
 
 - The Maven log shows that spotless (129 files clean), spotbugs (`BugInstance size is 0`), javadoc, enforcer and
   surefire actually ran. checkstyle and pmd are not bound in the POM and do not run (the "ok" in the report's gate
@@ -73,7 +93,8 @@ The branch was merged with each of the following with `git merge-tree`. None con
 - plugin: `feature/689-remote-update-lock` `e74b033b` "Let updateLock change a resource held on a remote server".
   Pushed to origin
 - notes: the S23 scenario (`73b59d7`), the report rotation with the README and the E2E series table (`2932224`),
-  and this cycle's documents (DESIGN / RESULT in Japanese and English, E2E specification S19–S23, README)
+  this cycle's documents (DESIGN / RESULT in Japanese and English, E2E specification S19–S23, README;
+  `d5eb8e1`), and the rotation of the load, coverage and UI capture reports
 
 ## Open items / next
 

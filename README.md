@@ -73,7 +73,8 @@ with the step's own code, on a resource the lock holds only. Implemented as one 
 
 - [LRR_DESIGN_I689](dev/docs-e/i689/LRR_DESIGN_I689.md) ([j](dev/docs-j/i689/LRR_DESIGN_I689.md))
 - [LRR_RESULT_I689](dev/docs-e/i689/LRR_RESULT_I689.md) ([j](dev/docs-j/i689/LRR_RESULT_I689.md)) —
-  mvn verify 711/0/1skip, E2E 33/33 (S23 added), no conflict with #1136
+  mvn verify 711/0/1skip, E2E 33/33 (S23 added), load and UI capture unchanged, coverage union
+  93.9% / 82.7%, no conflict with #1136
 
 Per-cycle result summaries: [LRR_RESULT_P1_M1C](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1C.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1C.md)),
 [LRR_RESULT_P1_M1D](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1D.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1D.md)),
@@ -98,24 +99,41 @@ issue that added it, P1M1 … P1M2M3 / Boundary / #689) + the latest run report:
 UI capture — the same states photographed on upstream and on this branch, because a tab, a badge and
 a banner are not reviewable from a diff:
 
-- [20260814114953-ui-capture.md](dev/reports/20260814114953-ui-capture.md) — before/after pairs, and
-  the five defects that looking at the result turned up. The harness is `dev/jenkins-env/capture/`
+- [20261203113829-ui-capture.md](dev/reports/20261203113829-ui-capture.md) — upstream `f79dbf95` against
+  `e74b033b` (#689): all seven pairs unchanged apart from elapsed times. The harness is
+  `dev/jenkins-env/capture/`. The August run (`111a767`, M2+M3), whose before side predates the Remote tab and
+  which turned up five defects by looking, is in git history (commit `8288058`)
 
 High-load / stress test specification (a separate suite; this is how the M1I regression was found) + the latest run report:
 
 - [LOAD_TEST_SPECIFICATION](dev/docs-e/LOAD_TEST_SPECIFICATION.md) ([j](dev/docs-j/LOAD_TEST_SPECIFICATION.md))
 - two presets are kept, because they ask different questions. Both judge mutual exclusion from the
   servers' own audit trail (`[B6]`), not from what the clients believed they held; the reports carry
-  both counts and say which one the verdict came from. Latest runs, plugin `111a767`, 4×50=200 jobs:
+  both counts and say which one the verdict came from. Latest runs, plugin `e74b033b`, 4×50=200 jobs:
   - `stress` — contention, throughput, and the shape of the queue:
-    [20260814122345-load-test-stress.md](dev/reports/20260814122345-load-test-stress.md) —
-    190 SUCCESS / 10 FAILURE, every failure a clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0
+    [20261203095829-load-test-stress.md](dev/reports/20261203095829-load-test-stress.md) —
+    179 SUCCESS / 21 FAILURE, every failure a clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0. The
+    timeout count moves from run to run with the random choice of server (10 in August on `111a767`,
+    12 in the instrumented run below)
   - `timeout-race` — deadlines land *inside* the window instead of beyond it, so the code that runs
     when an allocate timeout expires is exercised in bulk rather than a handful of times:
-    [20260814123643-load-test-timeout-race.md](dev/reports/20260814123643-load-test-timeout-race.md) —
-    92 SUCCESS / 108 FAILURE, all 108 a clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0. Read the
+    [20261203101041-load-test-timeout-race.md](dev/reports/20261203101041-load-test-timeout-race.md) —
+    99 SUCCESS / 101 FAILURE, all 101 a clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0. Read the
     failure count against the preset's intent: timeouts here are the point, not a regression
 - the reports embed the Jenkinsfile and the plots
+
+Coverage — the JaCoCo agent on the four controllers during E2E and load, merged with the unit tests',
+to find code that no layer reaches (`dev/jenkins-env/coverage/`). Plugin `e74b033b`, remote-related
+code, line / branch:
+
+- [20261203113826-coverage-union.md](dev/reports/20261203113826-coverage-union.md) — the union of
+  the three layers: **93.9% / 82.7%**, and no remote class left unentered
+- per layer: unit 91.6% / 79.2% (`mvn -P enable-jacoco clean verify`, 711 tests; the 25 MB exec is not
+  kept), [E2E](dev/reports/20261203104517-coverage-e2e.md) 81.3% / 60.1%,
+  [load stress](dev/reports/20261203105806-coverage-load-stress.md) 47.2% / 27.7%. The per-layer
+  directories keep only the exec files; their HTML regenerates from the exec and the plugin at the
+  same commit. The E2E and load runs made with the agent attached are not kept: the reports above
+  come from runs without it, because the agent distorts the timings
 
 Reviews / レビュー:
 
@@ -174,7 +192,9 @@ be rebuilt; `--debug` lifts that and writes to `dev/reports/debug/` (not committ
 
 - **#689 remote `updateLock` implemented** (2026-12-03): `updateLock(serverId:)` and `POST /lease/{lockId}/update`
   on **`feature/689-remote-update-lock`** (`e74b033b`, one commit on `upstream/master` `f79dbf95`, pushed to the
-  fork). mvn verify BUILD SUCCESS 711/0/1skip, E2E 33/33 (S23 added). Merges without conflict with #1136,
+  fork). mvn verify BUILD SUCCESS 711/0/1skip, E2E 33/33 (S23 added), load (stress / timeout-race: overlaps 0,
+  HUNG 0), coverage (union 93.9% / 82.7% of the remote code) and UI capture (no visible change) all run on
+  `e74b033b`. Merges without conflict with #1136,
   `upstream/master` `dadd7556`, #1151 and #1153. PR not opened yet. See LRR_DESIGN/RESULT_I689.
 - **Phase 1 complete** (2026-09-12): PR #1077 (M2 + M3, submitted 2026-08-14) merged and released in
   `1560.va_b_cd589f23eb_`. #1025 was rewritten to describe what shipped, and closed.

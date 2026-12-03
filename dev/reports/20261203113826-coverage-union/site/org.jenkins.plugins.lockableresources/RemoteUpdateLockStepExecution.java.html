@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RemoteUpdateLockStepExecution.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Remote lock harness coverage report</a> &gt; <a href="index.source.html" class="el_package">org.jenkins.plugins.lockableresources</a> &gt; <span class="el_source">RemoteUpdateLockStepExecution.java</span></div><h1>RemoteUpdateLockStepExecution.java</h1><pre class="source lang-java linenums">/*
+ * The MIT License
+ *
+ * See the &quot;LICENSE.txt&quot; file for full copyright and license information.
+ */
+package org.jenkins.plugins.lockableresources;
+
+import hudson.AbortException;
+import hudson.model.Run;
+import hudson.model.TaskListener;
+import java.io.PrintStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import net.sf.json.JSONNull;
+import net.sf.json.JSONObject;
+import org.jenkins.plugins.lockableresources.remote.RemoteApiClient;
+import org.jenkins.plugins.lockableresources.remote.RemoteApiException;
+import org.jenkins.plugins.lockableresources.remote.RemoteClientRegistry;
+import org.jenkins.plugins.lockableresources.remote.RemoteCredentials;
+import org.jenkins.plugins.lockableresources.remote.RemoteLockRouting;
+import org.jenkinsci.plugins.workflow.steps.StepContext;
+import org.jenkinsci.plugins.workflow.steps.SynchronousNonBlockingStepExecution;
+
+/**
+ * {@link UpdateLockStep} for a resource that lives on a remote server: the build sends the update to the server,
+ * for a resource that its enclosing remote {@code lock()} holds.
+ *
+ * &lt;p&gt;The step is routed the way {@code lock()} is (a {@code serverId}, or a Forced server ID in delegated mode),
+ * and the server carries the options out with the same code as a local {@code updateLock}, so they mean the same
+ * there. What a remote update can not do is reach a resource the build does not hold on that server, which also
+ * keeps the rule that a remote request never creates a resource. Failures fail the step, as for the remote
+ * {@code lock()}: a change that was not made never looks as if it was.
+ *
+ * &lt;p&gt;It runs on a pool thread because it is an HTTP call.
+ */
+public class RemoteUpdateLockStepExecution extends SynchronousNonBlockingStepExecution&lt;Void&gt; {
+
+    private static final long serialVersionUID = 4208115526371204869L;
+<span class="fc" id="L41">    private static final Logger LOGGER = Logger.getLogger(RemoteUpdateLockStepExecution.class.getName());</span>
+
+    /** The error code the server answers with, as a 404, when the lock does not hold the resource. */
+    private static final String RESOURCE_NOT_HELD = &quot;RESOURCE_NOT_HELD&quot;;
+
+    private final UpdateLockStep step;
+
+    public RemoteUpdateLockStepExecution(UpdateLockStep step, StepContext context) {
+<span class="fc" id="L49">        super(context);</span>
+<span class="fc" id="L50">        this.step = step;</span>
+<span class="fc" id="L51">    }</span>
+
+    @Override
+    protected Void run() throws Exception {
+        // the same rules as locally, checked before anything is sent; the server checks them again
+<span class="fc" id="L56">        step.validate();</span>
+
+<span class="fc" id="L58">        PrintStream logger = getContext().get(TaskListener.class).getLogger();</span>
+<span class="fc" id="L59">        Run&lt;?, ?&gt; run = getContext().get(Run.class);</span>
+<span class="fc" id="L60">        LockableResourcesManager lrm = LockableResourcesManager.get();</span>
+<span class="fc" id="L61">        String serverId = RemoteLockRouting.effectiveServerId(step.getServerId(), lrm, logger);</span>
+<span class="fc" id="L62">        String resource = step.getResource();</span>
+
+<span class="fc" id="L64">        RemoteConnection remote = RemoteLockRouting.findConnection(lrm, serverId);</span>
+<span class="fc" id="L65">        List&lt;RemoteClientRegistry.Entry&gt; holders = holders(run, serverId, resource);</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (holders.isEmpty()) {</span>
+<span class="fc" id="L67">            throw notHeld(step, serverId);</span>
+        }
+
+<span class="fc" id="L70">        String authorizationHeader = RemoteCredentials.basicAuthHeader(remote, run);</span>
+<span class="fc" id="L71">        JSONObject fields = toJson(step);</span>
+<span class="fc" id="L72">        RemoteApiClient client = new RemoteApiClient();</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        for (RemoteClientRegistry.Entry holder : holders) {</span>
+            try {
+<span class="fc" id="L75">                client.updateLease(remote, authorizationHeader, holder.getLockId(), fields);</span>
+<span class="fc" id="L76">            } catch (RemoteApiException e) {</span>
+<span class="fc bfc" id="L77" title="All 4 branches covered.">                if (e.getHttpStatus() == 404 &amp;&amp; RESOURCE_NOT_HELD.equals(e.getRemoteCode())) {</span>
+                    // not this lock: when the names are not known (a resumed build, an older server), the
+                    // server is the one that says which of the build's locks holds the resource
+<span class="fc" id="L80">                    continue;</span>
+                }
+<span class="fc" id="L82">                throw failure(serverId, e);</span>
+<span class="fc" id="L83">            }</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">            if (step.isDisabledCauseSet()) {</span>
+<span class="fc" id="L85">                LockableResourcesManager.printLogs(</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">                        step.getDisabledCause() == null</span>
+<span class="fc" id="L87">                                ? &quot;Resource [&quot; + resource + &quot;] enabled on server [&quot; + serverId + &quot;].&quot;</span>
+                                : &quot;Resource [&quot; + resource + &quot;] disabled on server [&quot; + serverId + &quot;]: &quot;
+<span class="fc" id="L89">                                        + step.getDisabledCause(),</span>
+                        Level.FINE,
+                        LOGGER,
+                        logger);
+            }
+<span class="fc" id="L94">            LockableResourcesManager.printLogs(</span>
+                    &quot;Resource [&quot; + resource + &quot;] updated on server [&quot; + serverId + &quot;].&quot;, Level.FINE, LOGGER, logger);
+<span class="fc" id="L96">            return null;</span>
+        }
+<span class="fc" id="L98">        throw notHeld(step, serverId);</span>
+    }
+
+    /**
+     * The options in the server's field names, which are the step's. Only what was given is sent, so that
+     * &quot;not given&quot; stays different from &quot;given and empty&quot; where the step makes that difference: an explicit
+     * {@code disabledCause: null} goes as JSON {@code null}, which enables the resource.
+     */
+    static JSONObject toJson(UpdateLockStep update) {
+<span class="fc" id="L107">        JSONObject fields = new JSONObject();</span>
+<span class="fc" id="L108">        fields.put(&quot;resource&quot;, update.getResource());</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (update.isCreateResource()) {</span>
+<span class="fc" id="L110">            fields.put(&quot;createResource&quot;, true);</span>
+        }
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        if (update.isDeleteResource()) {</span>
+<span class="fc" id="L113">            fields.put(&quot;deleteResource&quot;, true);</span>
+        }
+<span class="fc" id="L115">        putIfGiven(fields, &quot;setLabels&quot;, update.getSetLabels());</span>
+<span class="fc" id="L116">        putIfGiven(fields, &quot;addLabels&quot;, update.getAddLabels());</span>
+<span class="fc" id="L117">        putIfGiven(fields, &quot;removeLabels&quot;, update.getRemoveLabels());</span>
+<span class="fc" id="L118">        putIfGiven(fields, &quot;setNote&quot;, update.getSetNote());</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (update.isDisabledCauseSet()) {</span>
+<span class="fc" id="L120">            fields.put(</span>
+                    &quot;disabledCause&quot;,
+<span class="fc bfc" id="L122" title="All 2 branches covered.">                    update.getDisabledCause() == null ? JSONNull.getInstance() : update.getDisabledCause());</span>
+        }
+<span class="fc" id="L124">        return fields;</span>
+    }
+
+    private static void putIfGiven(JSONObject fields, String key, String value) {
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        if (value != null) {</span>
+<span class="fc" id="L129">            fields.put(key, value);</span>
+        }
+<span class="fc" id="L131">    }</span>
+
+    /**
+     * The remote locks this build holds on the server that can hold the resource: the ones that name it
+     * come first, then the ones whose names are not known.
+     */
+    private static List&lt;RemoteClientRegistry.Entry&gt; holders(Run&lt;?, ?&gt; run, String serverId, String resource) {
+<span class="fc" id="L138">        String buildId = run.getExternalizableId();</span>
+<span class="fc" id="L139">        List&lt;RemoteClientRegistry.Entry&gt; named = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L140">        List&lt;RemoteClientRegistry.Entry&gt; unnamed = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        for (RemoteClientRegistry.Entry entry : RemoteClientRegistry.get().forServer(serverId)) {</span>
+<span class="fc" id="L142">            Run&lt;?, ?&gt; holder = entry.getBuild();</span>
+<span class="pc bpc" id="L143" title="3 of 6 branches missed.">            if (!entry.isAcquired() || holder == null || !buildId.equals(holder.getExternalizableId())) {</span>
+<span class="nc" id="L144">                continue;</span>
+            }
+<span class="fc bfc" id="L146" title="All 2 branches covered.">            if (entry.getResourceNames().contains(resource)) {</span>
+<span class="fc" id="L147">                named.add(entry);</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">            } else if (entry.getResourceNames().isEmpty()) {</span>
+<span class="fc" id="L149">                unnamed.add(entry);</span>
+            }
+<span class="fc" id="L151">        }</span>
+<span class="fc" id="L152">        named.addAll(unnamed);</span>
+<span class="fc" id="L153">        return named;</span>
+    }
+
+    private static AbortException notHeld(UpdateLockStep update, String serverId) {
+<span class="fc" id="L157">        String message = Messages.UpdateLockStep_error_remoteNotHeld(update.getResource(), serverId);</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        if (update.isCreateResource()) {</span>
+<span class="fc" id="L159">            message += &quot; &quot; + Messages.UpdateLockStep_error_remoteNeverCreates();</span>
+        }
+<span class="fc" id="L161">        return new AbortException(message);</span>
+    }
+
+    private static AbortException failure(String serverId, RemoteApiException e) {
+<span class="pc bpc" id="L165" title="1 of 4 branches missed.">        if (e.getHttpStatus() == 404 &amp;&amp; e.getRemoteCode() == null) {</span>
+            // a 404 without an error code is the server not knowing the route at all, as an older plugin
+            // does not: the server's own 404s carry a code
+<span class="fc" id="L168">            return new AbortException(Messages.UpdateLockStep_error_remoteUnsupportedByServer(serverId));</span>
+        }
+<span class="fc bfc" id="L170" title="All 2 branches covered.">        if (e.getHttpStatus() == 410) {</span>
+<span class="fc" id="L171">            return new AbortException(Messages.UpdateLockStep_error_remoteLockNotActive(serverId));</span>
+        }
+<span class="fc" id="L173">        return new AbortException(e.getMessage());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

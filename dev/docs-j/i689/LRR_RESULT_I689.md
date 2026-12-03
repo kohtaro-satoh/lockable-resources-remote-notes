@@ -34,12 +34,30 @@
 
 ## 検証
 
-どちらも `--debug` なし（plugin・notes ともコミット済みの状態から再現できるレポート）。
+すべて `--debug` なし（plugin・notes ともコミット済みの状態から再現できるレポート）。load・カバレッジ・
+UI capture は notes `d5eb8e1` で回した。
 
 | 検証 | 結果 | レポート |
 |---|---|---|
 | `run-mvn-verify.sh`（CI と同じ `mvn clean install`、in-place） | **BUILD SUCCESS**。711 件・失敗 0・エラー 0・スキップ 1（既知の `LockStepInversePrecedenceTest`）。35 分 | `dev/reports/20261203073804-mvn-verify.md` |
 | `run-e2e.sh`（全件） | **33/33 PASS**（function 21 / data 4 / time 6 / scale 2）。新規 S23 は 23 チェックポイントすべて PASS | `dev/reports/20261203071123-e2e-test.md` |
+| `run-load.sh --preset stress`（4×50=200 ジョブ） | 179 SUCCESS / 21 FAILURE。失敗はすべて待ち時間切れで安全側に倒れた `LOCK_WAIT_TIMEOUT`。**重なり 0・HUNG 0** | `dev/reports/20261203095829-load-test-stress.md` |
+| `run-load.sh --preset timeout-race` | 99 SUCCESS / 101 FAILURE。失敗はすべて `LOCK_WAIT_TIMEOUT`（この preset は期限切れを大量に起こすのが目的）。**重なり 0・HUNG 0** | `dev/reports/20261203101041-load-test-timeout-race.md` |
+| カバレッジ（ユニット・E2E・load の 3 層と和） | remote 関連の行 / 分岐: ユニット 91.6% / 79.2%、E2E 81.3% / 60.1%、load 47.2% / 27.7%、**和 93.9% / 82.7%**。未到達の remote クラスなし | `dev/reports/20261203113826-coverage-union.md` ほか |
+| UI capture（upstream `f79dbf95` と `e74b033b`） | 7 組中 5 組がバイト単位で同一、残り 2 組も経過秒数の表示だけが違う。**見た目の変化なし** | `dev/reports/20261203113829-ui-capture.md` |
+| Windows コンテナでの単体テスト | 未実施（Windows 側のセッションで実施予定） | — |
+
+- load の stress は失敗数が回ごとに揺れる（8 月の `111a767` で 10、今回の計装付きの回で 12）。資源を借りに行く
+  サーバーをランダムに選ぶため。正しさの判定は失敗数ではなく、サーバー自身の監査ログから見た重なりと HUNG で行う
+- load はロックと解放の経路に負荷をかけるもので、`updateLock` は呼ばない。#689 の変更が既存の経路を壊して
+  いないことの確認にあたる
+- #689 のクラスの到達（3 層の和、行）: `RemoteUpdateLockStepExecution` 71/72、`RemoteApiV1Action` 49/51、
+  `RemoteLockManager` 109/111、`UpdateLockStepExecution` 79/83
+- カバレッジのユニット層（`mvn -P enable-jacoco clean verify`）も 711 件・失敗 0、計装付きの E2E も 33/33 PASS。
+  計装付きで回した E2E と load のレポートは、8 月と同じく残していない（計装が時間を歪めるため）
+- UI 上の #689 の変更は `updateLock` の設定にある *Server ID* 欄だけで、撮影スクリプトはスニペット生成の画面を
+  撮らない。サーバー側で disabled になった資源の理由（`[remote: <clientId>] <cause>`）は E2E S23 が API で確かめて
+  いるが、画面は撮っていない
 
 - verify では spotless（129 ファイル clean）、spotbugs（`BugInstance size is 0`）、javadoc、enforcer、surefire が
   実際に走ったことを Maven のログで確認した。checkstyle と pmd は POM に紐づいておらず走らない（レポートの
@@ -72,7 +90,8 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
 - plugin: `feature/689-remote-update-lock` `e74b033b`「Let updateLock change a resource held on a remote server」。
   origin に push 済み
 - notes: S23 シナリオ（`73b59d7`）、レポートの入れ替えと README・E2E 仕様のシリーズ表（`2932224`）、
-  本サイクルの文書（DESIGN / RESULT の日英、E2E 仕様 S19〜S23、README）
+  本サイクルの文書（DESIGN / RESULT の日英、E2E 仕様 S19〜S23、README。`d5eb8e1`）、load・カバレッジ・
+  UI capture のレポートの入れ替え
 
 ## 残課題・次
 

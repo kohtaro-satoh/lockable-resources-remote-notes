@@ -1,0 +1,1795 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LockableResourcesRootAction.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Remote lock harness coverage report</a> &gt; <a href="index.source.html" class="el_package">org.jenkins.plugins.lockableresources.actions</a> &gt; <span class="el_source">LockableResourcesRootAction.java</span></div><h1>LockableResourcesRootAction.java</h1><pre class="source lang-java linenums">package org.jenkins.plugins.lockableresources.actions;
+
+import edu.umd.cs.findbugs.annotations.CheckForNull;
+import edu.umd.cs.findbugs.annotations.NonNull;
+import hudson.Extension;
+import hudson.ExtensionList;
+import hudson.Util;
+import hudson.model.Api;
+import hudson.model.Descriptor;
+import hudson.model.RootAction;
+import hudson.model.Run;
+import hudson.security.AccessDeniedException3;
+import hudson.security.Permission;
+import hudson.security.PermissionGroup;
+import hudson.security.PermissionScope;
+import jakarta.servlet.ServletException;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.logging.Logger;
+import java.util.stream.Collectors;
+import jenkins.model.Jenkins;
+import org.jenkins.plugins.lockableresources.FreeDeadJobs;
+import org.jenkins.plugins.lockableresources.LockableResource;
+import org.jenkins.plugins.lockableresources.LockableResourceProperty;
+import org.jenkins.plugins.lockableresources.LockableResourcesManager;
+import org.jenkins.plugins.lockableresources.Messages;
+import org.jenkins.plugins.lockableresources.RemoteConnection;
+import org.jenkins.plugins.lockableresources.ResourceGroup;
+import org.jenkins.plugins.lockableresources.queue.LockableResourcesStruct;
+import org.jenkins.plugins.lockableresources.queue.QueuedContextStruct;
+import org.jenkins.plugins.lockableresources.remote.RemoteCatalog;
+import org.jenkins.plugins.lockableresources.remote.RemoteCatalogCache;
+import org.jenkins.plugins.lockableresources.remote.RemoteClientRegistry;
+import org.jenkins.plugins.lockableresources.remote.RemoteLockManager;
+import org.jenkins.plugins.lockableresources.remote.RemoteLockRequest;
+import org.jenkins.plugins.lockableresources.remote.RemoteQueueEntry;
+import org.jenkinsci.plugins.scriptsecurity.sandbox.groovy.SecureGroovyScript;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
+import org.kohsuke.stapler.StaplerRequest2;
+import org.kohsuke.stapler.StaplerResponse2;
+import org.kohsuke.stapler.export.Exported;
+import org.kohsuke.stapler.export.ExportedBean;
+import org.kohsuke.stapler.interceptor.RequirePOST;
+import org.kohsuke.stapler.verb.GET;
+
+@Extension
+@ExportedBean
+<span class="fc" id="L58">public class LockableResourcesRootAction implements RootAction {</span>
+
+<span class="fc" id="L60">    private static final Logger LOGGER = Logger.getLogger(LockableResourcesRootAction.class.getName());</span>
+
+<span class="fc" id="L62">    public static final PermissionGroup PERMISSIONS_GROUP = new PermissionGroup(</span>
+<span class="fc" id="L63">            LockableResourcesManager.class, Messages._LockableResourcesRootAction_PermissionGroup());</span>
+<span class="fc" id="L64">    public static final Permission UNLOCK = new Permission(</span>
+            PERMISSIONS_GROUP,
+            &quot;Unlock&quot;,
+<span class="fc" id="L67">            Messages._LockableResourcesRootAction_UnlockPermission_Description(),</span>
+            Jenkins.ADMINISTER,
+            PermissionScope.JENKINS);
+<span class="fc" id="L70">    public static final Permission RESERVE = new Permission(</span>
+            PERMISSIONS_GROUP,
+            &quot;Reserve&quot;,
+<span class="fc" id="L73">            Messages._LockableResourcesRootAction_ReservePermission_Description(),</span>
+            Jenkins.ADMINISTER,
+            PermissionScope.JENKINS);
+<span class="fc" id="L76">    public static final Permission STEAL = new Permission(</span>
+            PERMISSIONS_GROUP,
+            &quot;Steal&quot;,
+<span class="fc" id="L79">            Messages._LockableResourcesRootAction_StealPermission_Description(),</span>
+            Jenkins.ADMINISTER,
+            PermissionScope.JENKINS);
+<span class="fc" id="L82">    public static final Permission VIEW = new Permission(</span>
+            PERMISSIONS_GROUP,
+            &quot;View&quot;,
+<span class="fc" id="L85">            Messages._LockableResourcesRootAction_ViewPermission_Description(),</span>
+            Jenkins.READ,
+            PermissionScope.JENKINS);
+<span class="fc" id="L88">    public static final Permission QUEUE = new Permission(</span>
+            PERMISSIONS_GROUP,
+            &quot;Queue&quot;,
+<span class="fc" id="L91">            Messages._LockableResourcesRootAction_QueueChangeOrderPermission_Description(),</span>
+            Jenkins.ADMINISTER,
+            PermissionScope.JENKINS);
+<span class="fc" id="L94">    public static final Permission CONFIGURE = new Permission(</span>
+            PERMISSIONS_GROUP,
+            &quot;Configure&quot;,
+<span class="fc" id="L97">            Messages._LockableResourcesRootAction_ConfigurePermission_Description(),</span>
+            Jenkins.ADMINISTER,
+            PermissionScope.JENKINS);
+    /**
+     * Gates the remote lock REST API ({@code /lockable-resources/remote/v1/}).
+     * Grant this to the machine users whose API tokens remote client controllers
+     * use as {@code credentialsId}; this makes remote clients auditable in the
+     * authorization matrix instead of being implied by plain READ.
+     */
+<span class="fc" id="L106">    public static final Permission REMOTE = new Permission(</span>
+            PERMISSIONS_GROUP,
+            &quot;RemoteUse&quot;,
+<span class="fc" id="L109">            Messages._LockableResourcesRootAction_RemoteUsePermission_Description(),</span>
+            Jenkins.ADMINISTER,
+            PermissionScope.JENKINS);
+
+    public static final String ICON = &quot;symbol-lock-closed&quot;;
+
+    @CheckForNull
+    @Override
+    public String getIconFileName() {
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        return Jenkins.get().hasPermission(VIEW) ? ICON : null;</span>
+    }
+
+    /**
+     * Returns the ManagementLink instance for use by the Jelly view when rendering
+     * within the Manage Jenkins layout.
+     * Used by {@code index.jelly}.
+     */
+    @Restricted(NoExternalUse.class)
+    public LockableResourcesManagementLink getManagementLink() {
+<span class="fc" id="L128">        return ExtensionList.lookupSingleton(LockableResourcesManagementLink.class);</span>
+    }
+
+    public Api getApi() {
+<span class="fc" id="L132">        return new Api(this);</span>
+    }
+
+    @CheckForNull
+    public String getUserName() {
+<span class="fc" id="L137">        return LockableResource.getUserName();</span>
+    }
+
+    @CheckForNull
+    @Override
+    public String getDisplayName() {
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">        return Jenkins.get().hasPermission(VIEW) ? Messages.LockableResourcesRootAction_PermissionGroup() : null;</span>
+    }
+
+    @Override
+    public String getUrlName() {
+<span class="fc" id="L148">        return &quot;lockable-resources&quot;;</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    private static String formatDuration(long millis) {
+<span class="fc" id="L153">        long seconds = millis / 1000;</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">        if (seconds &lt; 60) return seconds + &quot;s&quot;;</span>
+<span class="fc" id="L155">        long minutes = seconds / 60;</span>
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">        if (minutes &lt; 60) return minutes + &quot;m&quot;;</span>
+<span class="nc" id="L157">        long hours = minutes / 60;</span>
+<span class="nc" id="L158">        long remainingMin = minutes % 60;</span>
+<span class="nc bnc" id="L159" title="All 2 branches missed.">        if (hours &lt; 24) return hours + &quot;h &quot; + remainingMin + &quot;m&quot;;</span>
+<span class="nc" id="L160">        long days = hours / 24;</span>
+<span class="nc" id="L161">        long remainingHours = hours % 24;</span>
+<span class="nc" id="L162">        return days + &quot;d &quot; + remainingHours + &quot;h&quot;;</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    /** Returns a summary of resource states for the overview tab. */
+    @Restricted(NoExternalUse.class) // used by jelly
+    public Summary getSummary() {
+<span class="fc" id="L169">        Jenkins.get().checkPermission(VIEW);</span>
+
+<span class="fc" id="L171">        int locked = 0;</span>
+<span class="fc" id="L172">        int reserved = 0;</span>
+<span class="fc" id="L173">        int queued = 0;</span>
+<span class="fc" id="L174">        int free = 0;</span>
+<span class="fc" id="L175">        int disabled = 0;</span>
+<span class="fc" id="L176">        int total = 0;</span>
+
+<span class="fc bfc" id="L178" title="All 2 branches covered.">        for (LockableResource r : LockableResourcesManager.get().getReadOnlyResources()) {</span>
+<span class="fc" id="L179">            total++;</span>
+<span class="fc bfc" id="L180" title="All 2 branches covered.">            if (r.getReservedBy() != null) {</span>
+<span class="fc" id="L181">                reserved++;</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">            } else if (r.isLocked()) {</span>
+<span class="fc" id="L183">                locked++;</span>
+<span class="fc bfc" id="L184" title="All 2 branches covered.">            } else if (r.isDisabled()) {</span>
+                // not free: new lock requests and manual reservations can not take it
+<span class="fc" id="L186">                disabled++;</span>
+            } else {
+                // Queued resources are counted as free since the queued state
+                // is transient and nearly invisible in practice.
+<span class="fc" id="L190">                free++;</span>
+            }
+<span class="fc" id="L192">        }</span>
+
+<span class="fc" id="L194">        int queueItems = 0;</span>
+<span class="fc" id="L195">        int distinctBuildsWaiting = 0;</span>
+<span class="fc" id="L196">        String oldestBuildName = null;</span>
+<span class="fc" id="L197">        String oldestBuildUrl = null;</span>
+<span class="fc" id="L198">        long oldestQueuedAt = Long.MAX_VALUE;</span>
+<span class="fc" id="L199">        Map&lt;String, Integer&gt; resourceDemand = new HashMap&lt;&gt;();</span>
+<span class="pc bpc" id="L200" title="1 of 2 branches missed.">        for (QueuedContextStruct context : LockableResourcesManager.get().getCurrentQueuedContext()) {</span>
+<span class="nc" id="L201">            queueItems += context.getResources().size();</span>
+<span class="nc" id="L202">            distinctBuildsWaiting++;</span>
+<span class="nc" id="L203">            Run&lt;?, ?&gt; run = context.getBuild();</span>
+<span class="nc bnc" id="L204" title="All 2 branches missed.">            for (LockableResourcesStruct rs : context.getResources()) {</span>
+<span class="nc bnc" id="L205" title="All 4 branches missed.">                if (rs.queuedAt &gt; 0 &amp;&amp; rs.queuedAt &lt; oldestQueuedAt) {</span>
+<span class="nc" id="L206">                    oldestQueuedAt = rs.queuedAt;</span>
+<span class="nc bnc" id="L207" title="All 2 branches missed.">                    oldestBuildName = (run != null) ? run.getFullDisplayName() : null;</span>
+<span class="nc bnc" id="L208" title="All 2 branches missed.">                    oldestBuildUrl = (run != null) ? run.getUrl() : null;</span>
+                }
+<span class="nc bnc" id="L210" title="All 2 branches missed.">                for (LockableResource r : rs.required) {</span>
+<span class="nc" id="L211">                    resourceDemand.merge(r.getName(), 1, (a, b) -&gt; a + b);</span>
+<span class="nc" id="L212">                }</span>
+<span class="nc" id="L213">            }</span>
+<span class="nc" id="L214">        }</span>
+<span class="fc" id="L215">        String oldestWaitTime = null;</span>
+<span class="pc bpc" id="L216" title="3 of 4 branches missed.">        if (oldestBuildName != null &amp;&amp; oldestQueuedAt &lt; Long.MAX_VALUE) {</span>
+<span class="nc" id="L217">            long elapsed = System.currentTimeMillis() - oldestQueuedAt;</span>
+<span class="nc" id="L218">            oldestWaitTime = formatDuration(elapsed);</span>
+        }
+<span class="fc" id="L220">        String mostContendedResource = null;</span>
+<span class="fc" id="L221">        int mostContendedCount = 0;</span>
+<span class="pc bpc" id="L222" title="1 of 2 branches missed.">        for (Map.Entry&lt;String, Integer&gt; entry : resourceDemand.entrySet()) {</span>
+<span class="nc bnc" id="L223" title="All 2 branches missed.">            if (entry.getValue() &gt; mostContendedCount) {</span>
+<span class="nc" id="L224">                mostContendedCount = entry.getValue();</span>
+<span class="nc" id="L225">                mostContendedResource = entry.getKey();</span>
+            }
+<span class="nc" id="L227">        }</span>
+
+<span class="fc" id="L229">        int labelsCount = getLabelsList().size();</span>
+
+<span class="fc" id="L231">        List&lt;LockableResourcesLabel&gt; topLabels = getLabelsList().values().stream()</span>
+<span class="fc" id="L232">                .sorted((a, b) -&gt; Integer.compare(b.getAssigned(), a.getAssigned()))</span>
+<span class="fc" id="L233">                .limit(3)</span>
+<span class="fc" id="L234">                .collect(Collectors.toList());</span>
+
+<span class="fc" id="L236">        return new Summary(</span>
+                total,
+                locked,
+                reserved,
+                queued,
+                free,
+                disabled,
+                queueItems,
+                distinctBuildsWaiting,
+                labelsCount,
+                topLabels,
+                oldestBuildName,
+                oldestBuildUrl,
+                oldestWaitTime,
+                mostContendedResource,
+                mostContendedCount);
+    }
+
+    // ---------------------------------------------------------------------------
+    @Restricted(NoExternalUse.class)
+    public static final class Summary {
+        private final int total;
+        private final int locked;
+        private final int reserved;
+        private final int queued;
+        private final int free;
+        private final int disabled;
+        private final int queueItems;
+        private final int distinctBuildsWaiting;
+        private final int labelsCount;
+        private final List&lt;LockableResourcesLabel&gt; topLabels;
+        private final String oldestBuildName;
+        private final String oldestBuildUrl;
+        private final String oldestWaitTime;
+        private final String mostContendedResource;
+        private final int mostContendedCount;
+
+        Summary(
+                int total,
+                int locked,
+                int reserved,
+                int queued,
+                int free,
+                int disabled,
+                int queueItems,
+                int distinctBuildsWaiting,
+                int labelsCount,
+                List&lt;LockableResourcesLabel&gt; topLabels,
+                String oldestBuildName,
+                String oldestBuildUrl,
+                String oldestWaitTime,
+                String mostContendedResource,
+<span class="fc" id="L288">                int mostContendedCount) {</span>
+<span class="fc" id="L289">            this.total = total;</span>
+<span class="fc" id="L290">            this.locked = locked;</span>
+<span class="fc" id="L291">            this.reserved = reserved;</span>
+<span class="fc" id="L292">            this.queued = queued;</span>
+<span class="fc" id="L293">            this.free = free;</span>
+<span class="fc" id="L294">            this.disabled = disabled;</span>
+<span class="fc" id="L295">            this.queueItems = queueItems;</span>
+<span class="fc" id="L296">            this.distinctBuildsWaiting = distinctBuildsWaiting;</span>
+<span class="fc" id="L297">            this.labelsCount = labelsCount;</span>
+<span class="fc" id="L298">            this.topLabels = topLabels;</span>
+<span class="fc" id="L299">            this.oldestBuildName = oldestBuildName;</span>
+<span class="fc" id="L300">            this.oldestBuildUrl = oldestBuildUrl;</span>
+<span class="fc" id="L301">            this.oldestWaitTime = oldestWaitTime;</span>
+<span class="fc" id="L302">            this.mostContendedResource = mostContendedResource;</span>
+<span class="fc" id="L303">            this.mostContendedCount = mostContendedCount;</span>
+<span class="fc" id="L304">        }</span>
+
+        public int getTotal() {
+<span class="fc" id="L307">            return total;</span>
+        }
+
+        public int getLocked() {
+<span class="fc" id="L311">            return locked;</span>
+        }
+
+        public int getReserved() {
+<span class="fc" id="L315">            return reserved;</span>
+        }
+
+        public int getQueued() {
+<span class="nc" id="L319">            return queued;</span>
+        }
+
+        public int getFree() {
+<span class="fc" id="L323">            return free;</span>
+        }
+
+        /** Disabled resources that are not locked or reserved (they are not counted as free). */
+        public int getDisabled() {
+<span class="fc" id="L328">            return disabled;</span>
+        }
+
+        public int getQueueItems() {
+<span class="fc" id="L332">            return queueItems;</span>
+        }
+
+        public int getDistinctBuildsWaiting() {
+<span class="nc" id="L336">            return distinctBuildsWaiting;</span>
+        }
+
+        public int getLabelsCount() {
+<span class="fc" id="L340">            return labelsCount;</span>
+        }
+
+        public List&lt;LockableResourcesLabel&gt; getTopLabels() {
+<span class="fc" id="L344">            return topLabels;</span>
+        }
+
+        public int getLockedPct() {
+<span class="fc bfc" id="L348" title="All 2 branches covered.">            return total &gt; 0 ? (locked * 100) / total : 0;</span>
+        }
+
+        public int getReservedPct() {
+<span class="fc bfc" id="L352" title="All 2 branches covered.">            return total &gt; 0 ? (reserved * 100) / total : 0;</span>
+        }
+
+        public int getFreePct() {
+<span class="fc bfc" id="L356" title="All 2 branches covered.">            return total &gt; 0 ? (free * 100) / total : 0;</span>
+        }
+
+        public int getDisabledPct() {
+<span class="pc bpc" id="L360" title="1 of 2 branches missed.">            return total &gt; 0 ? (disabled * 100) / total : 0;</span>
+        }
+
+        public String getOldestBuildName() {
+<span class="nc" id="L364">            return oldestBuildName;</span>
+        }
+
+        public String getOldestBuildUrl() {
+<span class="nc" id="L368">            return oldestBuildUrl;</span>
+        }
+
+        public String getOldestWaitTime() {
+<span class="nc" id="L372">            return oldestWaitTime;</span>
+        }
+
+        public String getMostContendedResource() {
+<span class="nc" id="L376">            return mostContendedResource;</span>
+        }
+
+        public int getMostContendedCount() {
+<span class="nc" id="L380">            return mostContendedCount;</span>
+        }
+    }
+
+    // ---------------------------------------------------------------------------
+    /**
+     * Get a list of resources
+     *
+     * @return All resources.
+     */
+    @Exported
+    @Restricted(NoExternalUse.class) // used by jelly
+    public List&lt;LockableResource&gt; getResources() {
+<span class="fc" id="L393">        return LockableResourcesManager.get().getReadOnlyResources();</span>
+    }
+
+    /** Group names and resource counts. Used by {@code _content.jelly}. */
+    @Restricted(NoExternalUse.class)
+    public Map&lt;String, Integer&gt; getGroups() {
+<span class="fc" id="L399">        Jenkins.get().checkPermission(VIEW);</span>
+<span class="fc" id="L400">        Map&lt;String, Integer&gt; groups = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L401" title="All 2 branches covered.">        for (ResourceGroup group : LockableResourcesManager.get().getResourceGroups()) {</span>
+<span class="fc" id="L402">            groups.put(group.getName(), 0);</span>
+<span class="fc" id="L403">        }</span>
+<span class="fc bfc" id="L404" title="All 2 branches covered.">        for (LockableResource resource : getResources()) {</span>
+<span class="fc" id="L405">            groups.merge(resource.getGroup(), 1, Integer::sum);</span>
+<span class="fc" id="L406">        }</span>
+<span class="fc" id="L407">        return groups;</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    /**
+     * Get a list of all labels
+     *
+     * @return All possible labels.
+     */
+    @Restricted(NoExternalUse.class) // used by jelly
+    public LinkedHashMap&lt;String, LockableResourcesLabel&gt; getLabelsList() {
+<span class="fc" id="L418">        return getLabelsList(null);</span>
+    }
+
+    /** Label counts for All and each resource group. Used by {@code tableLabels/table.jelly}. */
+    @Restricted(NoExternalUse.class)
+    public Map&lt;String, LinkedHashMap&lt;String, LockableResourcesLabel&gt;&gt; getLabelsByGroup() {
+<span class="fc" id="L424">        Map&lt;String, LinkedHashMap&lt;String, LockableResourcesLabel&gt;&gt; groups = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L425">        groups.put(&quot;&quot;, getLabelsList());</span>
+<span class="fc bfc" id="L426" title="All 2 branches covered.">        for (String group : getGroups().keySet()) {</span>
+<span class="fc" id="L427">            groups.put(group, getLabelsList(group));</span>
+<span class="fc" id="L428">        }</span>
+<span class="fc" id="L429">        return groups;</span>
+    }
+
+    private LinkedHashMap&lt;String, LockableResourcesLabel&gt; getLabelsList(String group) {
+<span class="fc" id="L433">        LinkedHashMap&lt;String, LockableResourcesLabel&gt; map = new LinkedHashMap&lt;&gt;();</span>
+
+<span class="fc bfc" id="L435" title="All 2 branches covered.">        for (LockableResource r : LockableResourcesManager.get().getReadOnlyResources()) {</span>
+<span class="pc bpc" id="L436" title="2 of 4 branches missed.">            if (r == null || r.getName().isEmpty()) {</span>
+<span class="nc" id="L437">                continue; // defensive, shall never happens, but ...</span>
+            }
+<span class="fc bfc" id="L439" title="All 4 branches covered.">            if (group != null &amp;&amp; !group.equals(r.getGroup())) {</span>
+<span class="fc" id="L440">                continue;</span>
+            }
+<span class="fc" id="L442">            List&lt;String&gt; assignedLabels = r.getLabelsAsList();</span>
+<span class="fc bfc" id="L443" title="All 2 branches covered.">            if (assignedLabels.isEmpty()) {</span>
+<span class="fc" id="L444">                continue;</span>
+            }
+
+<span class="fc bfc" id="L447" title="All 2 branches covered.">            for (String labelString : assignedLabels) {</span>
+<span class="pc bpc" id="L448" title="2 of 4 branches missed.">                if (labelString == null || labelString.isEmpty()) {</span>
+<span class="nc" id="L449">                    continue; // defensive, shall never happens, but ...</span>
+                }
+<span class="fc" id="L451">                LockableResourcesLabel label = map.get(labelString);</span>
+<span class="fc bfc" id="L452" title="All 2 branches covered.">                if (label == null) {</span>
+<span class="fc" id="L453">                    label = new LockableResourcesLabel(labelString);</span>
+                }
+
+<span class="fc" id="L456">                label.update(r);</span>
+
+<span class="fc" id="L458">                map.put(labelString, label);</span>
+<span class="fc" id="L459">            }</span>
+<span class="fc" id="L460">        }</span>
+
+<span class="fc" id="L462">        return map;</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    public static class LockableResourcesLabel {
+        String name;
+        int free;
+        int available;
+        int assigned;
+
+        // -------------------------------------------------------------------------
+<span class="fc" id="L473">        public LockableResourcesLabel(String _name) {</span>
+<span class="fc" id="L474">            this.name = _name;</span>
+<span class="fc" id="L475">            this.free = 0;</span>
+<span class="fc" id="L476">            this.available = 0;</span>
+<span class="fc" id="L477">            this.assigned = 0;</span>
+<span class="fc" id="L478">        }</span>
+
+        // -------------------------------------------------------------------------
+        public void update(LockableResource resource) {
+<span class="fc" id="L482">            this.assigned++;</span>
+<span class="fc bfc" id="L483" title="All 2 branches covered.">            if (resource.isFree()) {</span>
+<span class="fc" id="L484">                free++;</span>
+<span class="fc bfc" id="L485" title="All 2 branches covered.">                if (!resource.isDisabled()) available++;</span>
+            }
+<span class="fc" id="L487">        }</span>
+
+        // -------------------------------------------------------------------------
+        public String getName() {
+<span class="fc" id="L491">            return this.name;</span>
+        }
+
+        // -------------------------------------------------------------------------
+        public int getFree() {
+<span class="fc" id="L496">            return this.free;</span>
+        }
+
+        // -------------------------------------------------------------------------
+        public int getAssigned() {
+<span class="fc" id="L501">            return this.assigned;</span>
+        }
+
+        // -------------------------------------------------------------------------
+        public int getPercentage() {
+<span class="pc bpc" id="L506" title="1 of 2 branches missed.">            if (this.assigned == 0) {</span>
+<span class="nc" id="L507">                return this.assigned;</span>
+            }
+<span class="fc" id="L509">            return (int) ((double) this.free / (double) this.assigned * 100);</span>
+        }
+
+        // -------------------------------------------------------------------------
+        /** Like {@link #getFree()}, but a disabled resource is not counted. Used by the labels table. */
+        @Restricted(NoExternalUse.class) // used by jelly
+        public int getAvailable() {
+<span class="fc" id="L516">            return this.available;</span>
+        }
+
+        // -------------------------------------------------------------------------
+        /** Like {@link #getPercentage()}, but a disabled resource is not counted as free. */
+        @Restricted(NoExternalUse.class) // used by jelly
+        public int getAvailablePercentage() {
+<span class="pc bpc" id="L523" title="1 of 2 branches missed.">            if (this.assigned == 0) {</span>
+<span class="nc" id="L524">                return this.assigned;</span>
+            }
+<span class="fc" id="L526">            return (int) ((double) this.available / (double) this.assigned * 100);</span>
+        }
+    }
+
+    // ---------------------------------------------------------------------------
+    // used by by
+    // src\main\resources\org\jenkins\plugins\lockableresources\actions\LockableResourcesRootAction\tableResources\table.jelly
+    @Restricted(NoExternalUse.class)
+    public LockableResource getResource(final String resourceName) {
+<span class="fc" id="L535">        return LockableResourcesManager.get().fromName(resourceName);</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    /**
+     * Get amount of free resources assigned to given *labelString*
+     *
+     * @param labelString Label to search.
+     * @return Amount of free labels.
+     */
+    @Restricted(NoExternalUse.class) // used by jelly
+    @Deprecated // slow down plugin execution due concurrent modification checks
+    public int getFreeResourceAmount(final String labelString) {
+<span class="fc" id="L548">        this.informPerformanceIssue();</span>
+<span class="fc" id="L549">        LockableResourcesLabel label = this.getLabelsList().get(labelString);</span>
+<span class="fc bfc" id="L550" title="All 2 branches covered.">        return (label == null) ? 0 : label.getFree();</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    /**
+     * Get percentage (0-100) usage of resources assigned to given *labelString*
+     *
+     * &lt;p&gt;Used by {@code actions/LockableResourcesRootAction/index.jelly}
+     *
+     * @since 2.19
+     * @param labelString Label to search.
+     * @return Percentage usages of *labelString* around all resources
+     */
+    @Restricted(NoExternalUse.class) // used by jelly
+    @Deprecated // slow down plugin execution due concurrent modification checks
+    public int getFreeResourcePercentage(final String labelString) {
+<span class="fc" id="L566">        this.informPerformanceIssue();</span>
+<span class="fc" id="L567">        LockableResourcesLabel label = this.getLabelsList().get(labelString);</span>
+<span class="fc bfc" id="L568" title="All 2 branches covered.">        return (label == null) ? 0 : label.getPercentage();</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    /**
+     * Get all existing labels as list.
+     *
+     * @return All possible labels.
+     */
+    @Restricted(NoExternalUse.class) // used by jelly
+    @Deprecated // slow down plugin execution due concurrent modification checks
+    public Set&lt;String&gt; getAllLabels() {
+<span class="fc" id="L580">        this.informPerformanceIssue();</span>
+<span class="fc" id="L581">        return LockableResourcesManager.get().getAllLabels();</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    /**
+     * Get amount of all labels.
+     *
+     * @return Amount of all labels.
+     */
+    @Restricted(NoExternalUse.class) // used by jelly
+    @Deprecated // slow down plugin execution due concurrent modification checks
+    public int getNumberOfAllLabels() {
+<span class="fc" id="L593">        this.informPerformanceIssue();</span>
+<span class="fc" id="L594">        return this.getLabelsList().size();</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    /**
+     * Get amount of resources assigned to given *labelString*
+     *
+     * &lt;p&gt;Used by {@code actions/LockableResourcesRootAction/index.jelly}
+     *
+     * @param labelString Label to search.
+     * @return Amount of assigned resources.
+     */
+    @Restricted(NoExternalUse.class) // used by jelly
+    @Deprecated // slow down plugin execution due concurrent modification checks
+    public int getAssignedResourceAmount(String labelString) {
+<span class="fc" id="L609">        this.informPerformanceIssue();</span>
+<span class="fc" id="L610">        return LockableResourcesManager.get().getResourcesWithLabel(labelString).size();</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    private void informPerformanceIssue() {
+<span class="fc" id="L615">        String method = Thread.currentThread().getStackTrace()[2].getMethodName();</span>
+<span class="fc" id="L616">        StringBuilder buf = new StringBuilder();</span>
+<span class="fc bfc" id="L617" title="All 2 branches covered.">        for (StackTraceElement st : Thread.currentThread().getStackTrace()) {</span>
+<span class="fc" id="L618">            buf.append(&quot;\n&quot;).append(st);</span>
+        }
+<span class="fc" id="L620">        LOGGER.warning(&quot;lockable-resources-plugin: The method &quot;</span>
+                + method
+                + &quot; has been deprecated due performance issues. When you see this message, please inform plugin developers:&quot;
+                + buf);
+<span class="fc" id="L624">    }</span>
+
+    // ---------------------------------------------------------------------------
+    /**
+     * Remote locks this controller currently holds or waits for on other controllers.
+     *
+     * &lt;p&gt;This is the client side of the picture: the resources listed elsewhere on this page belong to
+     * this controller, while these belong to someone else. The state shown here is what this controller
+     * last observed, not the remote's own record - the view says so.
+     */
+    @Restricted(NoExternalUse.class) // used by jelly
+    public List&lt;RemoteClientRegistry.Entry&gt; getRemoteLocks() {
+<span class="fc" id="L636">        Jenkins.get().checkPermission(VIEW);</span>
+<span class="fc" id="L637">        return RemoteClientRegistry.get().getAll();</span>
+    }
+
+    /**
+     * True when this controller serves resources remotely but has stopped handing out new locks.
+     *
+     * &lt;p&gt;Only interesting while the remote API is on: with it off, nothing is being served either way,
+     * and a banner about paused acquires would be noise.
+     */
+    @Restricted(NoExternalUse.class) // used by jelly
+    public boolean isRemoteAcquiresPaused() {
+<span class="fc" id="L648">        LockableResourcesManager lrm = LockableResourcesManager.get();</span>
+<span class="fc bfc" id="L649" title="All 4 branches covered.">        return lrm.isRemoteApiEnabled() &amp;&amp; !lrm.isAcceptNewAcquires();</span>
+    }
+
+    /** True when this controller delegates every lock() to one remote server. */
+    @Restricted(NoExternalUse.class) // used by jelly
+    public boolean isDelegatedMode() {
+<span class="fc" id="L655">        String forced = getForcedServerId();</span>
+<span class="pc bpc" id="L656" title="1 of 4 branches missed.">        return forced != null &amp;&amp; !forced.isEmpty();</span>
+    }
+
+    /**
+     * What the delegated target publishes, as last observed, or {@code null} when nothing has been
+     * fetched yet. Never blocks: a stale snapshot is refreshed in the background.
+     */
+    @CheckForNull
+    @Restricted(NoExternalUse.class) // used by jelly
+    public RemoteCatalog getDelegatedCatalog() {
+<span class="fc" id="L666">        Jenkins.get().checkPermission(VIEW);</span>
+<span class="fc" id="L667">        String forced = getForcedServerId();</span>
+<span class="pc bpc" id="L668" title="1 of 4 branches missed.">        if (forced == null || forced.isEmpty()) {</span>
+<span class="fc" id="L669">            return null;</span>
+        }
+<span class="fc" id="L671">        return RemoteCatalogCache.get().get(forced);</span>
+    }
+
+    /** True when a connection exists for this serverId but has been switched off. */
+    @Restricted(NoExternalUse.class) // used by jelly
+    public boolean isServerDisabled(String serverId) {
+        RemoteConnection remote =
+<span class="fc" id="L678">                LockableResourcesManager.get().getRemotesAsMap().get(serverId);</span>
+<span class="pc bpc" id="L679" title="2 of 4 branches missed.">        return remote != null &amp;&amp; !remote.isEnabled();</span>
+    }
+
+    /** Human-readable age of a timestamp, for the remote view. */
+    @Restricted(NoExternalUse.class) // used by jelly
+    public String getElapsedSince(long timestampMillis) {
+<span class="pc bpc" id="L685" title="1 of 2 branches missed.">        if (timestampMillis &lt;= 0) {</span>
+<span class="nc" id="L686">            return &quot;&quot;;</span>
+        }
+<span class="fc" id="L688">        return formatDuration(System.currentTimeMillis() - timestampMillis);</span>
+    }
+
+    /** True when this controller has any remote relation at all - server side or client side. */
+    @Restricted(NoExternalUse.class) // used by jelly
+    public boolean isRemoteConfigured() {
+<span class="fc" id="L694">        LockableResourcesManager lrm = LockableResourcesManager.get();</span>
+<span class="fc bfc" id="L695" title="All 4 branches covered.">        return lrm.isRemoteApiEnabled() || !lrm.getRemotes().isEmpty();</span>
+    }
+
+    /** The serverId every lock() on this controller is routed to, or empty when not delegating. */
+    @Restricted(NoExternalUse.class) // used by jelly
+    public String getForcedServerId() {
+<span class="fc" id="L701">        return LockableResourcesManager.get().getForcedServerId();</span>
+    }
+
+    /** Base URL of the delegated target, for the badge; empty when not delegating or unknown. */
+    @Restricted(NoExternalUse.class) // used by jelly
+    public String getForcedServerUrl() {
+<span class="fc" id="L707">        String forced = getForcedServerId();</span>
+<span class="pc bpc" id="L708" title="2 of 4 branches missed.">        if (forced == null || forced.isEmpty()) {</span>
+<span class="nc" id="L709">            return &quot;&quot;;</span>
+        }
+        RemoteConnection remote =
+<span class="fc" id="L712">                LockableResourcesManager.get().getRemotesAsMap().get(forced);</span>
+<span class="pc bpc" id="L713" title="1 of 2 branches missed.">        return remote != null ? remote.getUrl() : &quot;&quot;;</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    @Restricted(NoExternalUse.class) // used by jelly
+    public Queue getQueue() throws Descriptor.FormException {
+        List&lt;QueuedContextStruct&gt; currentQueueContext =
+<span class="fc" id="L720">                List.copyOf(LockableResourcesManager.get().getCurrentQueuedContext());</span>
+<span class="fc" id="L721">        Queue queue = new Queue();</span>
+
+<span class="fc bfc" id="L723" title="All 2 branches covered.">        for (QueuedContextStruct context : currentQueueContext) {</span>
+<span class="fc bfc" id="L724" title="All 2 branches covered.">            for (LockableResourcesStruct resourceStruct : context.getResources()) {</span>
+<span class="fc" id="L725">                queue.add(resourceStruct, context);</span>
+<span class="fc" id="L726">            }</span>
+<span class="fc" id="L727">        }</span>
+
+<span class="fc bfc" id="L729" title="All 2 branches covered.">        for (RemoteQueueEntry remoteEntry : LockableResourcesManager.get().getCurrentRemoteQueueEntries()) {</span>
+<span class="fc" id="L730">            queue.add(remoteEntry);</span>
+<span class="fc" id="L731">        }</span>
+
+<span class="fc" id="L733">        queue.sortByPromotionOrder();</span>
+<span class="fc" id="L734">        return queue;</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    public static class Queue {
+
+        List&lt;QueueStruct&gt; queue;
+        QueueStruct oldest;
+
+        // -------------------------------------------------------------------------
+        @Restricted(NoExternalUse.class) // used by jelly
+<span class="fc" id="L745">        public Queue() {</span>
+<span class="fc" id="L746">            this.queue = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L747">        }</span>
+
+        // -------------------------------------------------------------------------
+        @Restricted(NoExternalUse.class) // used by jelly
+        public void add(final LockableResourcesStruct resourceStruct, final QueuedContextStruct context)
+                throws Descriptor.FormException {
+<span class="fc" id="L753">            QueueStruct queueStruct = new QueueStruct(resourceStruct, context);</span>
+<span class="fc" id="L754">            queue.add(queueStruct);</span>
+<span class="pc bpc" id="L755" title="1 of 2 branches missed.">            if (resourceStruct.queuedAt == 0) {</span>
+                // Older versions of this plugin might miss this information.
+                // Therefore skip it here.
+<span class="nc" id="L758">                return;</span>
+            }
+<span class="fc bfc" id="L760" title="All 4 branches covered.">            if (oldest == null || oldest.getQueuedAt() &gt; queueStruct.getQueuedAt()) {</span>
+<span class="fc" id="L761">                oldest = queueStruct;</span>
+            }
+<span class="fc" id="L763">        }</span>
+
+        @Restricted(NoExternalUse.class) // used by jelly
+        public void add(final RemoteQueueEntry remoteEntry) {
+<span class="fc" id="L767">            QueueStruct queueStruct = new QueueStruct(remoteEntry);</span>
+<span class="fc" id="L768">            queue.add(queueStruct);</span>
+<span class="pc bpc" id="L769" title="1 of 2 branches missed.">            if (queueStruct.getQueuedAt() == 0) {</span>
+<span class="nc" id="L770">                return;</span>
+            }
+<span class="pc bpc" id="L772" title="2 of 4 branches missed.">            if (oldest == null || oldest.getQueuedAt() &gt; queueStruct.getQueuedAt()) {</span>
+<span class="nc" id="L773">                oldest = queueStruct;</span>
+            }
+<span class="fc" id="L775">        }</span>
+
+        // -------------------------------------------------------------------------
+        /**
+         * Orders the merged local and remote entries the way they will actually be promoted.
+         *
+         * &lt;p&gt;Local and remote entries arrive as two separately ordered lists, so simply concatenating
+         * them showed every remote entry behind every local one no matter its priority. Promotion
+         * ({@code LockableResourcesManager#proceedNextContext}) compares the heads of both queues and
+         * takes the higher priority, favouring local on a tie - which is exactly a stable sort by
+         * descending priority over &quot;locals first, then remotes&quot;.
+         */
+        @Restricted(NoExternalUse.class)
+        public void sortByPromotionOrder() {
+<span class="fc" id="L789">            this.queue.sort(Comparator.comparingInt(QueueStruct::getPriority).reversed());</span>
+<span class="fc" id="L790">        }</span>
+
+        // -------------------------------------------------------------------------
+        @Restricted(NoExternalUse.class) // used by jelly
+        public List&lt;QueueStruct&gt; getAll() {
+<span class="fc" id="L795">            return Collections.unmodifiableList(this.queue);</span>
+        }
+
+        // -------------------------------------------------------------------------
+        @Restricted(NoExternalUse.class) // used by jelly
+        public QueueStruct getOldest() {
+<span class="fc" id="L801">            return this.oldest;</span>
+        }
+
+        // -------------------------------------------------------------------------
+        @Restricted(NoExternalUse.class) // used by jelly
+        public static class QueueStruct {
+            List&lt;LockableResource&gt; requiredResources;
+            String requiredLabel;
+            String groovyScript;
+            String requiredNumber;
+<span class="fc" id="L811">            long queuedAt = 0;</span>
+<span class="fc" id="L812">            int priority = 0;</span>
+<span class="fc" id="L813">            String id = null;</span>
+            Run&lt;?, ?&gt; build;
+<span class="fc" id="L815">            boolean remote = false;</span>
+            String requestedBy;
+            String requestedByUrl;
+            String remoteReason;
+            String remoteRequest;
+
+            public QueueStruct(final LockableResourcesStruct resourceStruct, final QueuedContextStruct context)
+<span class="fc" id="L822">                    throws Descriptor.FormException {</span>
+<span class="fc" id="L823">                this.requiredResources = resourceStruct.required;</span>
+<span class="fc" id="L824">                this.requiredLabel = resourceStruct.label;</span>
+<span class="fc" id="L825">                this.requiredNumber = resourceStruct.requiredNumber;</span>
+<span class="fc" id="L826">                this.queuedAt = resourceStruct.queuedAt;</span>
+<span class="fc" id="L827">                this.build = context.getBuild();</span>
+<span class="fc" id="L828">                this.priority = context.getPriority();</span>
+<span class="fc" id="L829">                this.id = context.getId();</span>
+<span class="pc bpc" id="L830" title="1 of 2 branches missed.">                this.requestedBy = build != null ? build.getFullDisplayName() : &quot;&quot;;</span>
+<span class="pc bpc" id="L831" title="1 of 2 branches missed.">                this.requestedByUrl = build != null ? build.getUrl() : &quot;&quot;;</span>
+
+<span class="fc" id="L833">                final SecureGroovyScript systemGroovyScript = resourceStruct.getResourceMatchScript();</span>
+<span class="pc bpc" id="L834" title="1 of 2 branches missed.">                if (systemGroovyScript != null) {</span>
+<span class="nc" id="L835">                    this.groovyScript = systemGroovyScript.getScript();</span>
+                }
+<span class="fc" id="L837">            }</span>
+
+<span class="fc" id="L839">            public QueueStruct(@NonNull final RemoteQueueEntry remoteEntry) {</span>
+<span class="fc" id="L840">                this.queuedAt = remoteEntry.getRecord().getEnqueuedAt();</span>
+<span class="fc" id="L841">                this.priority = remoteEntry.getPriority();</span>
+<span class="fc" id="L842">                this.id = remoteEntry.getLockId();</span>
+<span class="fc" id="L843">                this.remote = true;</span>
+
+<span class="fc" id="L845">                RemoteLockRequest lr = remoteEntry.getLockRequest();</span>
+<span class="fc" id="L846">                this.remoteReason = Util.fixEmptyAndTrim(lr.getReason());</span>
+<span class="fc" id="L847">                this.remoteRequest = buildRemoteRequestText(lr);</span>
+
+<span class="fc" id="L849">                String cid = Util.fixEmptyAndTrim(remoteEntry.getRecord().getClientId());</span>
+<span class="pc bpc" id="L850" title="1 of 2 branches missed.">                this.requestedBy = cid != null ? cid : &quot;Remote API&quot;;</span>
+<span class="fc" id="L851">                this.requestedByUrl = &quot;&quot;;</span>
+<span class="fc" id="L852">            }</span>
+
+            // -----------------------------------------------------------------------
+            /** */
+            @Restricted(NoExternalUse.class) // used by jelly
+            public List&lt;LockableResource&gt; getRequiredResources() {
+<span class="fc" id="L858">                return this.requiredResources;</span>
+            }
+
+            // -----------------------------------------------------------------------
+            /** */
+            @NonNull
+            @Restricted(NoExternalUse.class) // used by jelly
+            public String getRequiredLabel() {
+<span class="nc bnc" id="L866" title="All 2 branches missed.">                return this.requiredLabel == null ? &quot;N/A&quot; : this.requiredLabel;</span>
+            }
+
+            // -----------------------------------------------------------------------
+            /** */
+            @NonNull
+            @Restricted(NoExternalUse.class) // used by jelly
+            public String getRequiredNumber() {
+<span class="nc bnc" id="L874" title="All 2 branches missed.">                return this.requiredNumber == null ? &quot;0&quot; : this.requiredNumber;</span>
+            }
+
+            // -----------------------------------------------------------------------
+            /** */
+            @NonNull
+            @Restricted(NoExternalUse.class) // used by jelly
+            public String getGroovyScript() {
+<span class="nc bnc" id="L882" title="All 2 branches missed.">                return this.groovyScript == null ? &quot;N/A&quot; : this.groovyScript;</span>
+            }
+
+            // -----------------------------------------------------------------------
+            /** */
+            @Restricted(NoExternalUse.class) // used by jelly
+            public Run&lt;?, ?&gt; getBuild() {
+<span class="nc" id="L889">                return this.build;</span>
+            }
+
+            // -----------------------------------------------------------------------
+            /** */
+            @Restricted(NoExternalUse.class) // used by jelly
+            public long getQueuedAt() {
+<span class="fc" id="L896">                return this.queuedAt;</span>
+            }
+
+            // -----------------------------------------------------------------------
+            /** Check if the queue takes too long. At the moment &quot;too long&quot; means over 1 hour. */
+            @Restricted(NoExternalUse.class) // used by jelly
+            public boolean takeTooLong() {
+<span class="pc bpc" id="L903" title="1 of 2 branches missed.">                return (new Date().getTime() - this.queuedAt) &gt; 3600000L;</span>
+            }
+
+            // -----------------------------------------------------------------------
+            /** Returns timestamp when the resource has been added into queue. */
+            @Restricted(NoExternalUse.class) // used by jelly
+            public Date getQueuedTimestamp() {
+<span class="nc" id="L910">                return new Date(this.queuedAt);</span>
+            }
+
+            // -----------------------------------------------------------------------
+            /** Returns queue priority. */
+            @Restricted(NoExternalUse.class) // used by jelly
+            public int getPriority() {
+<span class="pc bpc" id="L917" title="1 of 2 branches missed.">                if (this.id == null) {</span>
+                    // defensive
+                    // in case of jenkins update from older version and you have some queue
+                    // might happens, that there are no priority set
+<span class="nc" id="L921">                    return 0;</span>
+                }
+<span class="fc" id="L923">                return this.priority;</span>
+            }
+
+            // -----------------------------------------------------------------------
+            /** Returns queue ID. */
+            @Restricted(NoExternalUse.class)
+            public String getId() {
+<span class="pc bpc" id="L930" title="1 of 2 branches missed.">                if (this.id == null) {</span>
+                    // defensive
+                    // in case of jenkins update from older version and you have some queue
+                    // might happens, that there are no priority set
+<span class="nc" id="L934">                    return &quot;NN&quot;;</span>
+                }
+<span class="fc" id="L936">                return this.id;</span>
+            }
+
+            @Restricted(NoExternalUse.class)
+            public boolean isRemote() {
+<span class="fc" id="L941">                return this.remote;</span>
+            }
+
+            @Restricted(NoExternalUse.class)
+            public String getRequestedBy() {
+<span class="pc bpc" id="L946" title="1 of 2 branches missed.">                return this.requestedBy == null ? &quot;&quot; : this.requestedBy;</span>
+            }
+
+            @Restricted(NoExternalUse.class)
+            public String getRequestedByUrl() {
+<span class="pc bpc" id="L951" title="1 of 2 branches missed.">                return this.requestedByUrl == null ? &quot;&quot; : this.requestedByUrl;</span>
+            }
+
+            @Restricted(NoExternalUse.class)
+            public String getRemoteReason() {
+<span class="nc bnc" id="L956" title="All 2 branches missed.">                return this.remoteReason == null ? &quot;&quot; : this.remoteReason;</span>
+            }
+
+            @Restricted(NoExternalUse.class)
+            public String getRemoteRequest() {
+<span class="nc bnc" id="L961" title="All 2 branches missed.">                return this.remoteRequest == null ? &quot;&quot; : this.remoteRequest;</span>
+            }
+
+            @Restricted(NoExternalUse.class) // used by jelly
+            public boolean resourcesMatch() {
+<span class="pc bpc" id="L966" title="2 of 4 branches missed.">                return (requiredResources != null &amp;&amp; requiredResources.size() &gt; 0);</span>
+            }
+
+            // -----------------------------------------------------------------------
+            @Restricted(NoExternalUse.class) // used by jelly
+            public boolean labelsMatch() {
+<span class="nc bnc" id="L972" title="All 2 branches missed.">                return (requiredLabel != null);</span>
+            }
+
+            // -----------------------------------------------------------------------
+            @Restricted(NoExternalUse.class) // used by jelly
+            public boolean scriptMatch() {
+<span class="nc bnc" id="L978" title="All 4 branches missed.">                return (groovyScript != null &amp;&amp; !groovyScript.isEmpty());</span>
+            }
+
+            private static String buildRemoteRequestText(@NonNull RemoteLockRequest lr) {
+<span class="fc" id="L982">                List&lt;String&gt; parts = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L983" title="1 of 2 branches missed.">                if (Util.fixEmptyAndTrim(lr.getResource()) != null) {</span>
+<span class="fc" id="L984">                    parts.add(&quot;resource=&quot; + lr.getResource());</span>
+                }
+<span class="pc bpc" id="L986" title="1 of 2 branches missed.">                if (Util.fixEmptyAndTrim(lr.getLabel()) != null) {</span>
+<span class="nc" id="L987">                    parts.add(&quot;label=&quot; + lr.getLabel());</span>
+<span class="nc bnc" id="L988" title="All 2 branches missed.">                    if (lr.getQuantity() &gt; 0) {</span>
+<span class="nc" id="L989">                        parts.add(&quot;quantity=&quot; + lr.getQuantity());</span>
+                    }
+                }
+<span class="fc" id="L992">                List&lt;RemoteLockRequest.ExtraResource&gt; extra = lr.getExtra();</span>
+<span class="pc bpc" id="L993" title="3 of 4 branches missed.">                if (extra != null &amp;&amp; !extra.isEmpty()) {</span>
+<span class="nc" id="L994">                    parts.add(&quot;extra=&quot; + extra.size());</span>
+                }
+<span class="pc bpc" id="L996" title="1 of 2 branches missed.">                if (parts.isEmpty()) {</span>
+<span class="nc" id="L997">                    return &quot;remote request&quot;;</span>
+                }
+<span class="fc" id="L999">                return String.join(&quot;, &quot;, parts);</span>
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------------
+    /** Returns current queue */
+    @Restricted(NoExternalUse.class) // used by jelly
+    @Deprecated // slow down plugin execution due concurrent modification checks
+    public List&lt;QueuedContextStruct&gt; getCurrentQueuedContext() {
+<span class="nc" id="L1009">        return LockableResourcesManager.get().getCurrentQueuedContext();</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    /** Returns current queue */
+    @Restricted(NoExternalUse.class) // used by jelly
+    @CheckForNull
+    @Deprecated // slow down plugin execution due concurrent modification checks
+    public LockableResourcesStruct getOldestQueue() {
+<span class="nc" id="L1018">        LockableResourcesStruct oldest = null;</span>
+<span class="nc bnc" id="L1019" title="All 2 branches missed.">        for (QueuedContextStruct context : this.getCurrentQueuedContext()) {</span>
+<span class="nc bnc" id="L1020" title="All 2 branches missed.">            for (LockableResourcesStruct resourceStruct : context.getResources()) {</span>
+<span class="nc bnc" id="L1021" title="All 2 branches missed.">                if (resourceStruct.queuedAt == 0) {</span>
+                    // Older versions of this plugin might miss this information.
+                    // Therefore skip it here.
+<span class="nc" id="L1024">                    continue;</span>
+                }
+<span class="nc bnc" id="L1026" title="All 4 branches missed.">                if (oldest == null || oldest.queuedAt &gt; resourceStruct.queuedAt) {</span>
+<span class="nc" id="L1027">                    oldest = resourceStruct;</span>
+                }
+<span class="nc" id="L1029">            }</span>
+<span class="nc" id="L1030">        }</span>
+<span class="nc" id="L1031">        return oldest;</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    @RequirePOST
+    public void doUnlock(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
+<span class="fc" id="L1037">        Jenkins.get().checkPermission(UNLOCK);</span>
+
+<span class="fc" id="L1039">        List&lt;LockableResource&gt; resources = this.getResourcesFromRequest(req, rsp);</span>
+<span class="pc bpc" id="L1040" title="1 of 2 branches missed.">        if (resources == null) {</span>
+<span class="nc" id="L1041">            return;</span>
+        }
+
+<span class="fc" id="L1044">        LockableResourcesManager.get().unlockResources(resources);</span>
+
+<span class="fc" id="L1046">        rsp.forwardToPreviousPage(req);</span>
+<span class="fc" id="L1047">    }</span>
+
+    // ---------------------------------------------------------------------------
+    /**
+     * Force-releases a resource that is held by a remote lock (e.g. STALE lock with no active client).
+     * Called by the &quot;Force Release Remote Lock&quot; button in the resource table.
+     */
+    @RequirePOST
+    public void doReleaseRemoteLock(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
+<span class="fc" id="L1056">        Jenkins.get().checkPermission(UNLOCK);</span>
+
+<span class="fc" id="L1058">        List&lt;LockableResource&gt; resources = this.getResourcesFromRequest(req, rsp);</span>
+<span class="pc bpc" id="L1059" title="1 of 2 branches missed.">        if (resources == null) {</span>
+<span class="nc" id="L1060">            return;</span>
+        }
+
+<span class="fc bfc" id="L1063" title="All 2 branches covered.">        for (LockableResource resource : resources) {</span>
+<span class="fc" id="L1064">            String lockId = resource.getRemoteLockedBy();</span>
+<span class="pc bpc" id="L1065" title="1 of 2 branches missed.">            if (lockId != null) {</span>
+<span class="fc" id="L1066">                LOGGER.info(&quot;doReleaseRemoteLock: force-releasing remote lock lockId=&quot; + lockId + &quot; resource=&quot;</span>
+<span class="fc" id="L1067">                        + resource.getName());</span>
+<span class="fc" id="L1068">                RemoteLockManager.get().release(lockId);</span>
+            }
+<span class="fc" id="L1070">        }</span>
+
+<span class="fc" id="L1072">        rsp.forwardToPreviousPage(req);</span>
+<span class="fc" id="L1073">    }</span>
+
+    // ---------------------------------------------------------------------------
+    @RequirePOST
+    public void doReserve(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
+<span class="fc" id="L1078">        Jenkins.get().checkPermission(RESERVE);</span>
+
+<span class="fc" id="L1080">        List&lt;LockableResource&gt; resources = this.getResourcesFromRequest(req, rsp);</span>
+<span class="fc bfc" id="L1081" title="All 4 branches covered.">        if (resources == null || sendErrorIfDisabled(resources, rsp)) {</span>
+<span class="fc" id="L1082">            return;</span>
+        }
+
+<span class="fc" id="L1085">        String reason = Util.fixEmptyAndTrim(req.getParameter(&quot;reason&quot;));</span>
+
+<span class="fc" id="L1087">        LOGGER.info(&quot;doReserve called for resources=&quot; + LockableResourcesManager.getResourcesNames(resources)</span>
+<span class="fc" id="L1088">                + &quot; reason='&quot; + reason + &quot;' fromIP=&quot; + req.getRemoteAddr());</span>
+
+<span class="fc" id="L1090">        String userName = getUserName();</span>
+<span class="pc bpc" id="L1091" title="1 of 2 branches missed.">        if (userName == null) {</span>
+<span class="nc" id="L1092">            LOGGER.warning(&quot;doReserve: userName is null (unauthenticated?) for resources=&quot;</span>
+<span class="nc" id="L1093">                    + LockableResourcesManager.getResourcesNames(resources));</span>
+<span class="nc" id="L1094">            rsp.sendError(401, Messages.error_notAuthenticated());</span>
+<span class="nc" id="L1095">            return;</span>
+        }
+
+<span class="fc" id="L1098">        boolean ok = LockableResourcesManager.get().reserve(resources, userName, reason);</span>
+<span class="fc bfc" id="L1099" title="All 2 branches covered.">        if (!ok) {</span>
+<span class="fc" id="L1100">            LOGGER.info(&quot;doReserve failed - resource already locked: &quot;</span>
+<span class="fc" id="L1101">                    + LockableResourcesManager.getResourcesNames(resources));</span>
+<span class="fc" id="L1102">            rsp.sendError(</span>
+<span class="fc" id="L1103">                    423, Messages.error_resourceAlreadyLocked(LockableResourcesManager.getResourcesNames(resources)));</span>
+<span class="fc" id="L1104">            return;</span>
+        }
+<span class="fc" id="L1106">        LOGGER.info(&quot;doReserve succeeded for user='&quot; + userName + &quot;' resources=&quot;</span>
+<span class="fc" id="L1107">                + LockableResourcesManager.getResourcesNames(resources));</span>
+<span class="fc" id="L1108">        rsp.forwardToPreviousPage(req);</span>
+<span class="fc" id="L1109">    }</span>
+
+    // ---------------------------------------------------------------------------
+    @RequirePOST
+    public void doSteal(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
+<span class="fc" id="L1114">        Jenkins.get().checkPermission(STEAL);</span>
+
+<span class="fc" id="L1116">        List&lt;LockableResource&gt; resources = this.getResourcesFromRequest(req, rsp);</span>
+<span class="fc bfc" id="L1117" title="All 4 branches covered.">        if (resources == null || sendErrorIfDisabled(resources, rsp)) {</span>
+<span class="fc" id="L1118">            return;</span>
+        }
+
+<span class="fc" id="L1121">        String reason = Util.fixEmptyAndTrim(req.getParameter(&quot;reason&quot;));</span>
+
+<span class="fc" id="L1123">        String userName = getUserName();</span>
+<span class="pc bpc" id="L1124" title="1 of 2 branches missed.">        if (userName == null) {</span>
+<span class="nc" id="L1125">            rsp.sendError(401, Messages.error_notAuthenticated());</span>
+<span class="nc" id="L1126">            return;</span>
+        }
+
+<span class="pc bpc" id="L1129" title="1 of 2 branches missed.">        if (!LockableResourcesManager.get().steal(resources, userName, reason)) {</span>
+            // disabled in the meantime
+<span class="nc" id="L1131">            sendErrorIfDisabled(resources, rsp);</span>
+<span class="nc" id="L1132">            return;</span>
+        }
+<span class="fc" id="L1134">        rsp.forwardToPreviousPage(req);</span>
+<span class="fc" id="L1135">    }</span>
+
+    // ---------------------------------------------------------------------------
+    @RequirePOST
+    public void doReassign(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
+<span class="fc" id="L1140">        Jenkins.get().checkPermission(STEAL);</span>
+
+<span class="fc" id="L1142">        String userName = getUserName();</span>
+<span class="pc bpc" id="L1143" title="1 of 2 branches missed.">        if (userName == null) {</span>
+            // defensive: this can not happens because we check you permissions few lines before
+            // therefore you must be logged in
+<span class="nc" id="L1146">            throw new AccessDeniedException3(Jenkins.getAuthentication2(), STEAL);</span>
+        }
+
+<span class="fc" id="L1149">        List&lt;LockableResource&gt; resources = this.getResourcesFromRequest(req, rsp);</span>
+<span class="fc bfc" id="L1150" title="All 4 branches covered.">        if (resources == null || sendErrorIfDisabled(resources, rsp)) {</span>
+<span class="fc" id="L1151">            return;</span>
+        }
+
+<span class="fc bfc" id="L1154" title="All 2 branches covered.">        for (LockableResource resource : resources) {</span>
+<span class="fc bfc" id="L1155" title="All 2 branches covered.">            if (userName.equals(resource.getReservedBy())) {</span>
+                // Can not achieve much by re-assigning the
+                // resource I already hold to myself again,
+                // that would just burn the compute resources.
+                // ...unless something catches the event? (TODO?)
+<span class="fc" id="L1160">                return;</span>
+            }
+<span class="fc" id="L1162">        }</span>
+
+<span class="fc" id="L1164">        LockableResourcesManager.get().reassign(resources, userName);</span>
+
+<span class="fc" id="L1166">        rsp.forwardToPreviousPage(req);</span>
+<span class="fc" id="L1167">    }</span>
+
+    // ---------------------------------------------------------------------------
+    @RequirePOST
+    public void doUnreserve(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
+<span class="fc" id="L1172">        Jenkins.get().checkPermission(RESERVE);</span>
+
+<span class="fc" id="L1174">        List&lt;LockableResource&gt; resources = this.getResourcesFromRequest(req, rsp);</span>
+<span class="pc bpc" id="L1175" title="1 of 2 branches missed.">        if (resources == null) {</span>
+<span class="nc" id="L1176">            return;</span>
+        }
+
+<span class="fc" id="L1179">        String userName = getUserName();</span>
+<span class="fc bfc" id="L1180" title="All 2 branches covered.">        for (LockableResource resource : resources) {</span>
+<span class="pc bpc" id="L1181" title="1 of 4 branches missed.">            if ((userName == null || !userName.equals(resource.getReservedBy()))</span>
+<span class="pc bpc" id="L1182" title="1 of 2 branches missed.">                    &amp;&amp; !Jenkins.get().hasPermission(Jenkins.ADMINISTER)) {</span>
+<span class="nc" id="L1183">                throw new AccessDeniedException3(Jenkins.getAuthentication2(), RESERVE);</span>
+            }
+<span class="fc" id="L1185">        }</span>
+
+<span class="fc" id="L1187">        LockableResourcesManager.get().unreserve(resources);</span>
+
+<span class="fc" id="L1189">        rsp.forwardToPreviousPage(req);</span>
+<span class="fc" id="L1190">    }</span>
+
+    // ---------------------------------------------------------------------------
+    @RequirePOST
+    public void doReset(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
+<span class="fc" id="L1195">        Jenkins.get().checkPermission(UNLOCK);</span>
+        // Should this also be permitted by &quot;STEAL&quot;?..
+
+<span class="fc" id="L1198">        List&lt;LockableResource&gt; resources = this.getResourcesFromRequest(req, rsp);</span>
+<span class="fc bfc" id="L1199" title="All 2 branches covered.">        if (resources == null) {</span>
+<span class="fc" id="L1200">            return;</span>
+        }
+
+<span class="fc" id="L1203">        LockableResourcesManager.get().reset(resources);</span>
+
+<span class="fc" id="L1205">        rsp.forwardToPreviousPage(req);</span>
+<span class="fc" id="L1206">    }</span>
+
+    // ---------------------------------------------------------------------------
+    @RequirePOST
+    public void doRecycleDeadLocks(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
+<span class="nc" id="L1211">        Jenkins.get().checkPermission(Jenkins.ADMINISTER);</span>
+<span class="nc" id="L1212">        FreeDeadJobs.freePostMortemResources();</span>
+<span class="nc" id="L1213">        rsp.forwardToPreviousPage(req);</span>
+<span class="nc" id="L1214">    }</span>
+
+    // ---------------------------------------------------------------------------
+    @RequirePOST
+    public void doSaveNote(final StaplerRequest2 req, final StaplerResponse2 rsp) throws IOException, ServletException {
+<span class="fc" id="L1219">        Jenkins.get().checkPermission(RESERVE);</span>
+
+<span class="fc" id="L1221">        String resourceName = req.getParameter(&quot;resource&quot;);</span>
+<span class="fc bfc" id="L1222" title="All 2 branches covered.">        if (resourceName == null) {</span>
+<span class="fc" id="L1223">            resourceName = req.getParameter(&quot;resourceName&quot;);</span>
+        }
+
+<span class="fc" id="L1226">        final LockableResource resource = getResource(resourceName);</span>
+<span class="fc bfc" id="L1227" title="All 2 branches covered.">        if (resource == null) {</span>
+<span class="fc" id="L1228">            rsp.sendError(404, Messages.error_resourceDoesNotExist(resourceName));</span>
+        } else {
+<span class="fc" id="L1230">            String resourceNote = req.getParameter(&quot;note&quot;);</span>
+<span class="fc bfc" id="L1231" title="All 2 branches covered.">            if (resourceNote == null) {</span>
+<span class="fc" id="L1232">                resourceNote = req.getParameter(&quot;resourceNote&quot;);</span>
+            }
+<span class="fc" id="L1234">            resource.setNote(resourceNote);</span>
+<span class="fc" id="L1235">            LockableResourcesManager.get().save();</span>
+
+<span class="fc" id="L1237">            rsp.forwardToPreviousPage(req);</span>
+        }
+<span class="fc" id="L1239">    }</span>
+
+    // ---------------------------------------------------------------------------
+    /**
+     * Disables a resource with the given {@code cause}. A disabled resource is not given to new lock
+     * requests and can not be reserved or stolen; a build that already holds it keeps it.
+     */
+    @RequirePOST
+    public void doDisable(final StaplerRequest2 req, final StaplerResponse2 rsp) throws IOException, ServletException {
+<span class="fc" id="L1248">        Jenkins.get().checkPermission(CONFIGURE);</span>
+
+<span class="fc" id="L1250">        List&lt;LockableResource&gt; resources = this.getResourcesFromRequest(req, rsp);</span>
+<span class="fc bfc" id="L1251" title="All 2 branches covered.">        if (resources == null) {</span>
+<span class="fc" id="L1252">            return;</span>
+        }
+
+<span class="fc" id="L1255">        String cause = Util.fixEmptyAndTrim(req.getParameter(&quot;cause&quot;));</span>
+<span class="fc bfc" id="L1256" title="All 2 branches covered.">        if (cause == null) {</span>
+            // an empty cause means enabled, so it can not be used to disable
+<span class="fc" id="L1258">            rsp.sendError(400, Messages.error_disabledCauseRequired());</span>
+<span class="fc" id="L1259">            return;</span>
+        }
+
+<span class="fc" id="L1262">        LockableResourcesManager lrm = LockableResourcesManager.get();</span>
+<span class="fc bfc" id="L1263" title="All 2 branches covered.">        for (LockableResource resource : resources) {</span>
+<span class="fc" id="L1264">            LOGGER.info(&quot;doDisable: user='&quot; + getUserName() + &quot;' resource=&quot; + resource.getName() + &quot; cause='&quot; + cause</span>
+                    + &quot;'&quot;);
+<span class="fc" id="L1266">            lrm.setDisabledCause(resource, cause);</span>
+<span class="fc" id="L1267">        }</span>
+
+<span class="fc" id="L1269">        rsp.forwardToPreviousPage(req);</span>
+<span class="fc" id="L1270">    }</span>
+
+    // ---------------------------------------------------------------------------
+    /** Enables a disabled resource again and lets waiting builds take it. */
+    @RequirePOST
+    public void doEnable(final StaplerRequest2 req, final StaplerResponse2 rsp) throws IOException, ServletException {
+<span class="fc" id="L1276">        Jenkins.get().checkPermission(CONFIGURE);</span>
+
+<span class="fc" id="L1278">        List&lt;LockableResource&gt; resources = this.getResourcesFromRequest(req, rsp);</span>
+<span class="fc bfc" id="L1279" title="All 2 branches covered.">        if (resources == null) {</span>
+<span class="fc" id="L1280">            return;</span>
+        }
+
+<span class="fc" id="L1283">        LockableResourcesManager lrm = LockableResourcesManager.get();</span>
+<span class="fc bfc" id="L1284" title="All 2 branches covered.">        for (LockableResource resource : resources) {</span>
+<span class="fc bfc" id="L1285" title="All 2 branches covered.">            if (resource.isDisabled()) {</span>
+<span class="fc" id="L1286">                LOGGER.info(&quot;doEnable: user='&quot; + getUserName() + &quot;' resource=&quot; + resource.getName());</span>
+<span class="fc" id="L1287">                lrm.setDisabledCause(resource, null);</span>
+            }
+<span class="fc" id="L1289">        }</span>
+
+<span class="fc" id="L1291">        rsp.forwardToPreviousPage(req);</span>
+<span class="fc" id="L1292">    }</span>
+
+    // ---------------------------------------------------------------------------
+    /** Returns resource names matching a Jenkins label expression as JSON. */
+    @Restricted(NoExternalUse.class)
+    @GET
+    public void doGetResourcesByLabelExpression(final StaplerRequest2 req, final StaplerResponse2 rsp)
+            throws IOException {
+<span class="fc" id="L1300">        Jenkins.get().checkPermission(VIEW);</span>
+
+<span class="fc" id="L1302">        String expr = Util.fixEmptyAndTrim(req.getParameter(&quot;expr&quot;));</span>
+
+        final List&lt;LockableResource&gt; resources;
+        try {
+<span class="pc bpc" id="L1306" title="1 of 2 branches missed.">            resources = (expr == null)</span>
+<span class="nc" id="L1307">                    ? LockableResourcesManager.get().getReadOnlyResources()</span>
+<span class="fc" id="L1308">                    : LockableResourcesManager.get().getResourcesWithLabel(expr);</span>
+<span class="nc" id="L1309">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L1310">            rsp.sendError(400, &quot;Invalid label expression: &quot; + e.getMessage());</span>
+<span class="nc" id="L1311">            return;</span>
+<span class="fc" id="L1312">        }</span>
+
+<span class="fc" id="L1314">        net.sf.json.JSONArray items = new net.sf.json.JSONArray();</span>
+<span class="fc bfc" id="L1315" title="All 2 branches covered.">        for (LockableResource r : resources) {</span>
+<span class="pc bpc" id="L1316" title="2 of 4 branches missed.">            if (r == null || r.getName().isEmpty()) {</span>
+<span class="nc" id="L1317">                continue;</span>
+            }
+<span class="fc" id="L1319">            net.sf.json.JSONObject obj = new net.sf.json.JSONObject();</span>
+<span class="fc" id="L1320">            obj.put(&quot;name&quot;, r.getName());</span>
+<span class="fc" id="L1321">            items.add(obj);</span>
+<span class="fc" id="L1322">        }</span>
+
+<span class="fc" id="L1324">        net.sf.json.JSONObject result = new net.sf.json.JSONObject();</span>
+<span class="pc bpc" id="L1325" title="1 of 2 branches missed.">        result.put(&quot;expr&quot;, expr == null ? &quot;&quot; : expr);</span>
+<span class="fc" id="L1326">        result.put(&quot;total&quot;, items.size());</span>
+<span class="fc" id="L1327">        result.put(&quot;items&quot;, items);</span>
+
+<span class="fc" id="L1329">        rsp.setContentType(&quot;application/json;charset=UTF-8&quot;);</span>
+<span class="fc" id="L1330">        rsp.getWriter().write(result.toString());</span>
+<span class="fc" id="L1331">    }</span>
+
+    // ---------------------------------------------------------------------------
+    /** Change queue order (item position) */
+    @Restricted(NoExternalUse.class) // used by jelly
+    @RequirePOST
+    public void doChangeQueueOrder(final StaplerRequest2 req, final StaplerResponse2 rsp)
+            throws IOException, ServletException {
+<span class="fc" id="L1339">        Jenkins.get().checkPermission(QUEUE);</span>
+
+<span class="fc" id="L1341">        final String queueId = req.getParameter(&quot;id&quot;);</span>
+<span class="fc" id="L1342">        final String newIndexStr = req.getParameter(&quot;index&quot;);</span>
+
+<span class="fc" id="L1344">        LOGGER.fine(&quot;doChangeQueueOrder, id: &quot; + queueId + &quot; newIndexStr: &quot; + newIndexStr);</span>
+
+        final int newIndex;
+        try {
+<span class="fc" id="L1348">            newIndex = Integer.parseInt(newIndexStr);</span>
+<span class="fc" id="L1349">        } catch (NumberFormatException e) {</span>
+<span class="fc" id="L1350">            rsp.sendError(423, Messages.error_isNotANumber(newIndexStr));</span>
+<span class="fc" id="L1351">            return;</span>
+<span class="fc" id="L1352">        }</span>
+
+        try {
+<span class="fc" id="L1355">            LockableResourcesManager.get().changeQueueOrder(queueId, newIndex - 1);</span>
+<span class="fc" id="L1356">        } catch (IOException e) {</span>
+<span class="fc" id="L1357">            rsp.sendError(423, e.toString().replace(&quot;java.io.IOException: &quot;, &quot;&quot;));</span>
+<span class="fc" id="L1358">            return;</span>
+<span class="fc" id="L1359">        }</span>
+
+<span class="fc" id="L1361">        rsp.forwardToPreviousPage(req);</span>
+<span class="fc" id="L1362">    }</span>
+
+    // ---------------------------------------------------------------------------
+    /** Returns a page of queue items as JSON for server-side pagination. */
+    @Restricted(NoExternalUse.class)
+    @RequirePOST
+    public void doGetQueuePage(final StaplerRequest2 req, final StaplerResponse2 rsp)
+            throws IOException, ServletException {
+<span class="fc" id="L1370">        Jenkins.get().checkPermission(VIEW);</span>
+
+<span class="fc" id="L1372">        int page = 1;</span>
+<span class="fc" id="L1373">        int size = 25;</span>
+<span class="fc" id="L1374">        String filter = Util.fixEmptyAndTrim(req.getParameter(&quot;filter&quot;));</span>
+<span class="fc" id="L1375">        String typeFilter = Util.fixEmptyAndTrim(req.getParameter(&quot;type&quot;));</span>
+<span class="fc" id="L1376">        String requestFilter = Util.fixEmptyAndTrim(req.getParameter(&quot;request&quot;));</span>
+<span class="fc" id="L1377">        String requestedByFilter = Util.fixEmptyAndTrim(req.getParameter(&quot;requestedBy&quot;));</span>
+
+        try {
+<span class="fc" id="L1380">            String pageParam = req.getParameter(&quot;page&quot;);</span>
+<span class="fc bfc" id="L1381" title="All 2 branches covered.">            if (pageParam != null) page = Math.max(1, Integer.parseInt(pageParam));</span>
+<span class="nc" id="L1382">        } catch (NumberFormatException ignored) {</span>
+<span class="fc" id="L1383">        }</span>
+        try {
+<span class="fc" id="L1385">            String sizeParam = req.getParameter(&quot;size&quot;);</span>
+<span class="fc bfc" id="L1386" title="All 2 branches covered.">            if (sizeParam != null) size = Math.max(1, Math.min(200, Integer.parseInt(sizeParam)));</span>
+<span class="nc" id="L1387">        } catch (NumberFormatException ignored) {</span>
+<span class="fc" id="L1388">        }</span>
+
+        Queue queue;
+        try {
+<span class="fc" id="L1392">            queue = getQueue();</span>
+<span class="nc" id="L1393">        } catch (Descriptor.FormException e) {</span>
+<span class="nc" id="L1394">            rsp.sendError(500, e.getMessage());</span>
+<span class="nc" id="L1395">            return;</span>
+<span class="fc" id="L1396">        }</span>
+
+<span class="fc" id="L1398">        List&lt;Queue.QueueStruct&gt; allItems = queue.getAll();</span>
+
+        // Apply filter if provided
+<span class="pc bpc" id="L1401" title="1 of 8 branches missed.">        if (filter != null || typeFilter != null || requestFilter != null || requestedByFilter != null) {</span>
+<span class="fc bfc" id="L1402" title="All 2 branches covered.">            final String lowerFilter = filter != null ? filter.toLowerCase(Locale.ENGLISH) : null;</span>
+<span class="fc bfc" id="L1403" title="All 2 branches covered.">            final String lowerTypeFilter = typeFilter != null ? typeFilter.toLowerCase(Locale.ENGLISH) : null;</span>
+<span class="fc bfc" id="L1404" title="All 2 branches covered.">            final String lowerRequestFilter = requestFilter != null ? requestFilter.toLowerCase(Locale.ENGLISH) : null;</span>
+            final String lowerRequestedByFilter =
+<span class="fc bfc" id="L1406" title="All 2 branches covered.">                    requestedByFilter != null ? requestedByFilter.toLowerCase(Locale.ENGLISH) : null;</span>
+<span class="fc" id="L1407">            allItems = allItems.stream()</span>
+<span class="fc" id="L1408">                    .filter(item -&gt; {</span>
+<span class="fc bfc" id="L1409" title="All 2 branches covered.">                        if (lowerTypeFilter != null</span>
+<span class="fc" id="L1410">                                &amp;&amp; !getQueueItemType(item)</span>
+<span class="fc" id="L1411">                                        .toLowerCase(Locale.ENGLISH)</span>
+<span class="pc bpc" id="L1412" title="1 of 2 branches missed.">                                        .contains(lowerTypeFilter)) {</span>
+<span class="nc" id="L1413">                            return false;</span>
+                        }
+<span class="fc bfc" id="L1415" title="All 2 branches covered.">                        if (lowerRequestFilter != null</span>
+<span class="fc" id="L1416">                                &amp;&amp; !getQueueItemRequestText(item)</span>
+<span class="fc" id="L1417">                                        .toLowerCase(Locale.ENGLISH)</span>
+<span class="pc bpc" id="L1418" title="1 of 2 branches missed.">                                        .contains(lowerRequestFilter)) {</span>
+<span class="nc" id="L1419">                            return false;</span>
+                        }
+<span class="fc bfc" id="L1421" title="All 2 branches covered.">                        if (lowerRequestedByFilter != null) {</span>
+<span class="fc" id="L1422">                            String requestedByText = item.getRequestedBy();</span>
+<span class="fc bfc" id="L1423" title="All 2 branches covered.">                            if (!requestedByText.toLowerCase(Locale.ENGLISH).contains(lowerRequestedByFilter)) {</span>
+<span class="fc" id="L1424">                                return false;</span>
+                            }
+                        }
+
+<span class="fc bfc" id="L1428" title="All 2 branches covered.">                        if (lowerFilter == null) {</span>
+<span class="fc" id="L1429">                            return true;</span>
+                        }
+
+<span class="pc bpc" id="L1432" title="1 of 2 branches missed.">                        if (item.resourcesMatch()) {</span>
+<span class="pc bpc" id="L1433" title="1 of 2 branches missed.">                            for (LockableResource r : item.getRequiredResources()) {</span>
+<span class="pc bpc" id="L1434" title="1 of 2 branches missed.">                                if (r.getName().toLowerCase(Locale.ENGLISH).contains(lowerFilter)) return true;</span>
+<span class="nc" id="L1435">                            }</span>
+                        }
+<span class="nc bnc" id="L1437" title="All 2 branches missed.">                        if (item.labelsMatch()</span>
+<span class="nc" id="L1438">                                &amp;&amp; item.getRequiredLabel()</span>
+<span class="nc" id="L1439">                                        .toLowerCase(Locale.ENGLISH)</span>
+<span class="nc bnc" id="L1440" title="All 2 branches missed.">                                        .contains(lowerFilter)) {</span>
+<span class="nc" id="L1441">                            return true;</span>
+                        }
+<span class="nc" id="L1443">                        Run&lt;?, ?&gt; b = item.getBuild();</span>
+<span class="nc bnc" id="L1444" title="All 2 branches missed.">                        if (b != null</span>
+<span class="nc" id="L1445">                                &amp;&amp; b.getFullDisplayName()</span>
+<span class="nc" id="L1446">                                        .toLowerCase(Locale.ENGLISH)</span>
+<span class="nc bnc" id="L1447" title="All 2 branches missed.">                                        .contains(lowerFilter)) {</span>
+<span class="nc" id="L1448">                            return true;</span>
+                        }
+                        // Remote rows have no resource list, no label and no build, so without these two
+                        // the free-text filter could only ever match their lock id.
+<span class="nc" id="L1452">                        if (getQueueItemRequestText(item)</span>
+<span class="nc" id="L1453">                                .toLowerCase(Locale.ENGLISH)</span>
+<span class="nc bnc" id="L1454" title="All 2 branches missed.">                                .contains(lowerFilter)) {</span>
+<span class="nc" id="L1455">                            return true;</span>
+                        }
+<span class="nc bnc" id="L1457" title="All 2 branches missed.">                        if (item.getRequestedBy().toLowerCase(Locale.ENGLISH).contains(lowerFilter)) {</span>
+<span class="nc" id="L1458">                            return true;</span>
+                        }
+<span class="nc" id="L1460">                        return item.getId().toLowerCase(Locale.ENGLISH).contains(lowerFilter);</span>
+                    })
+<span class="fc" id="L1462">                    .collect(Collectors.toList());</span>
+        }
+
+<span class="fc" id="L1465">        int total = allItems.size();</span>
+<span class="fc" id="L1466">        int pages = (int) Math.ceil((double) total / size);</span>
+<span class="fc" id="L1467">        int fromIndex = Math.min((page - 1) * size, total);</span>
+<span class="fc" id="L1468">        int toIndex = Math.min(fromIndex + size, total);</span>
+<span class="fc" id="L1469">        List&lt;Queue.QueueStruct&gt; pageItems = allItems.subList(fromIndex, toIndex);</span>
+
+        // Build JSON response
+<span class="fc" id="L1472">        net.sf.json.JSONObject result = new net.sf.json.JSONObject();</span>
+<span class="fc" id="L1473">        result.put(&quot;page&quot;, page);</span>
+<span class="fc" id="L1474">        result.put(&quot;size&quot;, size);</span>
+<span class="fc" id="L1475">        result.put(&quot;total&quot;, total);</span>
+<span class="fc" id="L1476">        result.put(&quot;pages&quot;, pages);</span>
+
+<span class="fc" id="L1478">        net.sf.json.JSONArray items = new net.sf.json.JSONArray();</span>
+<span class="fc" id="L1479">        int index = fromIndex;</span>
+<span class="fc bfc" id="L1480" title="All 2 branches covered.">        for (Queue.QueueStruct item : pageItems) {</span>
+<span class="fc" id="L1481">            net.sf.json.JSONObject obj = new net.sf.json.JSONObject();</span>
+<span class="fc" id="L1482">            obj.put(&quot;index&quot;, index + 1);</span>
+<span class="fc" id="L1483">            obj.put(&quot;id&quot;, item.getId());</span>
+<span class="fc" id="L1484">            obj.put(&quot;priority&quot;, item.getPriority());</span>
+<span class="fc" id="L1485">            obj.put(&quot;queuedAt&quot;, item.getQueuedAt());</span>
+<span class="fc" id="L1486">            obj.put(&quot;requestText&quot;, getQueueItemRequestText(item));</span>
+<span class="fc" id="L1487">            obj.put(</span>
+                    &quot;queuedAtHuman&quot;,
+<span class="pc bpc" id="L1489" title="1 of 2 branches missed.">                    item.getQueuedAt() &gt; 0</span>
+<span class="fc" id="L1490">                            ? Util.getTimeSpanString(System.currentTimeMillis() - item.getQueuedAt())</span>
+<span class="nc" id="L1491">                            : &quot;&quot;);</span>
+
+<span class="fc" id="L1493">            obj.put(&quot;requestedBy&quot;, item.getRequestedBy());</span>
+<span class="fc" id="L1494">            obj.put(&quot;requestedByUrl&quot;, item.getRequestedByUrl());</span>
+
+<span class="pc bpc" id="L1496" title="1 of 2 branches missed.">            if (item.isRemote()) {</span>
+<span class="nc" id="L1497">                obj.put(&quot;type&quot;, &quot;remote&quot;);</span>
+<span class="nc" id="L1498">                obj.put(&quot;request&quot;, item.getRemoteRequest());</span>
+<span class="nc" id="L1499">                obj.put(&quot;reason&quot;, item.getRemoteReason());</span>
+<span class="pc bpc" id="L1500" title="1 of 2 branches missed.">            } else if (item.resourcesMatch()) {</span>
+<span class="fc" id="L1501">                obj.put(&quot;type&quot;, &quot;resources&quot;);</span>
+<span class="fc" id="L1502">                net.sf.json.JSONArray resources = new net.sf.json.JSONArray();</span>
+<span class="fc bfc" id="L1503" title="All 2 branches covered.">                for (LockableResource r : item.getRequiredResources()) {</span>
+<span class="fc" id="L1504">                    net.sf.json.JSONObject ro = new net.sf.json.JSONObject();</span>
+<span class="fc" id="L1505">                    ro.put(&quot;name&quot;, r.getName());</span>
+<span class="fc" id="L1506">                    ro.put(&quot;ephemeral&quot;, r.isEphemeral());</span>
+<span class="pc bpc" id="L1507" title="1 of 2 branches missed.">                    ro.put(&quot;description&quot;, r.getDescription() != null ? r.getDescription() : &quot;&quot;);</span>
+<span class="fc" id="L1508">                    resources.add(ro);</span>
+<span class="fc" id="L1509">                }</span>
+<span class="fc" id="L1510">                obj.put(&quot;request&quot;, resources);</span>
+<span class="fc" id="L1511">                obj.put(&quot;reason&quot;, &quot;&quot;);</span>
+<span class="pc bnc" id="L1512" title="All 2 branches missed.">            } else if (item.labelsMatch()) {</span>
+<span class="nc" id="L1513">                obj.put(&quot;type&quot;, &quot;label&quot;);</span>
+<span class="nc" id="L1514">                obj.put(&quot;request&quot;, item.getRequiredLabel());</span>
+<span class="nc" id="L1515">                String requiredNum = item.getRequiredNumber();</span>
+<span class="nc bnc" id="L1516" title="All 2 branches missed.">                obj.put(&quot;reason&quot;, &quot;0&quot;.equals(requiredNum) ? &quot;all&quot; : requiredNum + &quot; required&quot;);</span>
+<span class="nc" id="L1517">            } else {</span>
+<span class="nc" id="L1518">                obj.put(&quot;type&quot;, &quot;groovy&quot;);</span>
+<span class="nc" id="L1519">                obj.put(&quot;request&quot;, &quot;Groovy expression&quot;);</span>
+<span class="nc" id="L1520">                obj.put(&quot;reason&quot;, &quot;&quot;);</span>
+            }
+
+<span class="fc" id="L1523">            items.add(obj);</span>
+<span class="fc" id="L1524">            index++;</span>
+<span class="fc" id="L1525">        }</span>
+<span class="fc" id="L1526">        result.put(&quot;items&quot;, items);</span>
+
+        // Warning info
+<span class="fc" id="L1529">        Queue.QueueStruct oldest = queue.getOldest();</span>
+<span class="pc bpc" id="L1530" title="2 of 4 branches missed.">        if (oldest != null &amp;&amp; oldest.takeTooLong()) {</span>
+<span class="nc" id="L1531">            result.put(&quot;warningCount&quot;, allItems.size());</span>
+<span class="nc" id="L1532">            result.put(&quot;warningAge&quot;, Util.getTimeSpanString(System.currentTimeMillis() - oldest.getQueuedAt()));</span>
+        }
+
+<span class="fc" id="L1535">        rsp.setContentType(&quot;application/json;charset=UTF-8&quot;);</span>
+<span class="fc" id="L1536">        rsp.getWriter().write(result.toString());</span>
+<span class="fc" id="L1537">    }</span>
+
+    private String getQueueItemType(final Queue.QueueStruct item) {
+<span class="pc bpc" id="L1540" title="1 of 2 branches missed.">        if (item.isRemote()) {</span>
+<span class="nc" id="L1541">            return &quot;remote&quot;;</span>
+        }
+<span class="pc bpc" id="L1543" title="1 of 2 branches missed.">        if (item.resourcesMatch()) {</span>
+<span class="fc" id="L1544">            return &quot;resources&quot;;</span>
+        }
+<span class="nc bnc" id="L1546" title="All 2 branches missed.">        if (item.labelsMatch()) {</span>
+<span class="nc" id="L1547">            return &quot;label&quot;;</span>
+        }
+<span class="nc" id="L1549">        return &quot;groovy&quot;;</span>
+    }
+
+    private String getQueueItemRequestText(final Queue.QueueStruct item) {
+<span class="pc bpc" id="L1553" title="1 of 2 branches missed.">        if (item.isRemote()) {</span>
+<span class="nc" id="L1554">            return item.getRemoteRequest();</span>
+        }
+<span class="pc bpc" id="L1556" title="1 of 2 branches missed.">        if (item.resourcesMatch()) {</span>
+<span class="fc" id="L1557">            return item.getRequiredResources().stream()</span>
+<span class="fc" id="L1558">                    .map(LockableResource::getName)</span>
+<span class="fc" id="L1559">                    .collect(Collectors.joining(&quot;, &quot;));</span>
+        }
+<span class="nc bnc" id="L1561" title="All 2 branches missed.">        if (item.labelsMatch()) {</span>
+<span class="nc" id="L1562">            return item.getRequiredLabel();</span>
+        }
+<span class="nc" id="L1564">        return &quot;Groovy expression&quot;;</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    /** Parse properties from a JSON array. */
+    private List&lt;LockableResourceProperty&gt; parsePropertiesFromJson(net.sf.json.JSONObject json) {
+<span class="fc" id="L1570">        List&lt;LockableResourceProperty&gt; properties = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L1571">        net.sf.json.JSONArray propsArr = json.optJSONArray(&quot;properties&quot;);</span>
+<span class="fc bfc" id="L1572" title="All 2 branches covered.">        if (propsArr != null) {</span>
+<span class="fc bfc" id="L1573" title="All 2 branches covered.">            for (int i = 0; i &lt; propsArr.size(); i++) {</span>
+<span class="fc" id="L1574">                net.sf.json.JSONObject p = propsArr.getJSONObject(i);</span>
+<span class="fc" id="L1575">                String pName = Util.fixEmptyAndTrim(p.optString(&quot;name&quot;, null));</span>
+<span class="fc" id="L1576">                String pValue = p.optString(&quot;value&quot;, &quot;&quot;);</span>
+<span class="pc bpc" id="L1577" title="1 of 2 branches missed.">                if (pName != null) {</span>
+<span class="fc" id="L1578">                    LockableResourceProperty prop = new LockableResourceProperty();</span>
+<span class="fc" id="L1579">                    prop.setName(pName);</span>
+<span class="fc" id="L1580">                    prop.setValue(pValue);</span>
+<span class="fc" id="L1581">                    properties.add(prop);</span>
+                }
+            }
+        }
+<span class="fc" id="L1585">        return properties;</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    /** Create a new lockable resource from the management page. */
+    @Restricted(NoExternalUse.class)
+    @RequirePOST
+    public void doCreateResource(final StaplerRequest2 req, final StaplerResponse2 rsp)
+            throws IOException, ServletException {
+<span class="fc" id="L1594">        Jenkins.get().checkPermission(CONFIGURE);</span>
+
+        String name;
+        String description;
+        String labels;
+        String group;
+<span class="fc" id="L1600">        List&lt;LockableResourceProperty&gt; properties = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L1602">        String contentType = req.getContentType();</span>
+<span class="pc bpc" id="L1603" title="1 of 4 branches missed.">        if (contentType != null &amp;&amp; contentType.contains(&quot;application/json&quot;)) {</span>
+            // JSON body from the inline dialog
+<span class="fc" id="L1605">            net.sf.json.JSONObject json = net.sf.json.JSONObject.fromObject(</span>
+<span class="fc" id="L1606">                    new String(req.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));</span>
+<span class="fc" id="L1607">            name = Util.fixEmptyAndTrim(json.optString(&quot;name&quot;, null));</span>
+<span class="fc" id="L1608">            description = Util.fixEmptyAndTrim(json.optString(&quot;description&quot;, null));</span>
+<span class="fc" id="L1609">            labels = Util.fixEmptyAndTrim(json.optString(&quot;labels&quot;, null));</span>
+<span class="fc" id="L1610">            group = Util.fixEmptyAndTrim(json.optString(&quot;group&quot;, null));</span>
+<span class="fc" id="L1611">            properties = parsePropertiesFromJson(json);</span>
+<span class="fc" id="L1612">        } else {</span>
+            // Form-encoded (e.g. from tests)
+<span class="fc" id="L1614">            name = Util.fixEmptyAndTrim(req.getParameter(&quot;name&quot;));</span>
+<span class="fc" id="L1615">            description = Util.fixEmptyAndTrim(req.getParameter(&quot;description&quot;));</span>
+<span class="fc" id="L1616">            labels = Util.fixEmptyAndTrim(req.getParameter(&quot;labels&quot;));</span>
+<span class="fc" id="L1617">            group = Util.fixEmptyAndTrim(req.getParameter(&quot;group&quot;));</span>
+        }
+
+<span class="fc bfc" id="L1620" title="All 2 branches covered.">        if (name == null) {</span>
+<span class="fc" id="L1621">            rsp.sendError(400, &quot;Resource name is required.&quot;);</span>
+<span class="fc" id="L1622">            return;</span>
+        }
+
+<span class="fc" id="L1625">        LockableResourcesManager manager = LockableResourcesManager.get();</span>
+<span class="fc bfc" id="L1626" title="All 2 branches covered.">        if (manager.fromName(name) != null) {</span>
+<span class="fc" id="L1627">            rsp.sendError(409, Messages.error_resourceAlreadyExists(name));</span>
+<span class="fc" id="L1628">            return;</span>
+        }
+
+<span class="fc" id="L1631">        LockableResource resource = new LockableResource(name);</span>
+<span class="fc" id="L1632">        resource.setGroup(group);</span>
+
+<span class="fc bfc" id="L1634" title="All 2 branches covered.">        if (description != null) {</span>
+<span class="fc" id="L1635">            resource.setDescription(description);</span>
+        }
+<span class="fc bfc" id="L1637" title="All 2 branches covered.">        if (labels != null) {</span>
+<span class="fc" id="L1638">            resource.setLabelsFromString(labels);</span>
+        }
+<span class="fc bfc" id="L1640" title="All 2 branches covered.">        if (!properties.isEmpty()) {</span>
+<span class="fc" id="L1641">            resource.setProperties(properties);</span>
+        }
+
+<span class="fc" id="L1644">        boolean added = manager.addResource(resource, /*doSave*/ true);</span>
+<span class="pc bpc" id="L1645" title="1 of 2 branches missed.">        if (!added) {</span>
+<span class="nc" id="L1646">            rsp.sendError(409, Messages.error_resourceAlreadyExists(name));</span>
+<span class="nc" id="L1647">            return;</span>
+        }
+
+<span class="fc" id="L1650">        rsp.forwardToPreviousPage(req);</span>
+<span class="fc" id="L1651">    }</span>
+
+    // ---------------------------------------------------------------------------
+    /** Edit an existing lockable resource from the management page. */
+    @Restricted(NoExternalUse.class)
+    @RequirePOST
+    public void doEditResource(final StaplerRequest2 req, final StaplerResponse2 rsp)
+            throws IOException, ServletException {
+<span class="fc" id="L1659">        Jenkins.get().checkPermission(CONFIGURE);</span>
+
+<span class="fc" id="L1661">        String contentType = req.getContentType();</span>
+<span class="pc bpc" id="L1662" title="1 of 4 branches missed.">        if (contentType == null || !contentType.contains(&quot;application/json&quot;)) {</span>
+<span class="fc" id="L1663">            rsp.sendError(400, &quot;JSON body required.&quot;);</span>
+<span class="fc" id="L1664">            return;</span>
+        }
+
+<span class="fc" id="L1667">        net.sf.json.JSONObject json = net.sf.json.JSONObject.fromObject(</span>
+<span class="fc" id="L1668">                new String(req.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));</span>
+
+<span class="fc" id="L1670">        String name = Util.fixEmptyAndTrim(json.optString(&quot;name&quot;, null));</span>
+<span class="fc bfc" id="L1671" title="All 2 branches covered.">        if (name == null) {</span>
+<span class="fc" id="L1672">            rsp.sendError(400, &quot;Resource name is required.&quot;);</span>
+<span class="fc" id="L1673">            return;</span>
+        }
+
+<span class="fc" id="L1676">        LockableResourcesManager manager = LockableResourcesManager.get();</span>
+<span class="fc" id="L1677">        synchronized (LockableResourcesManager.syncResources) {</span>
+<span class="fc" id="L1678">            LockableResource resource = manager.fromName(name);</span>
+<span class="fc bfc" id="L1679" title="All 2 branches covered.">            if (resource == null) {</span>
+<span class="fc" id="L1680">                rsp.sendError(404, Messages.error_resourceDoesNotExist(name));</span>
+<span class="fc" id="L1681">                return;</span>
+            }
+
+<span class="fc bfc" id="L1684" title="All 2 branches covered.">            if (resource.isEphemeral()</span>
+<span class="pc bpc" id="L1685" title="1 of 2 branches missed.">                    &amp;&amp; json.has(&quot;group&quot;)</span>
+<span class="pc bpc" id="L1686" title="1 of 2 branches missed.">                    &amp;&amp; !ResourceGroup.DEFAULT_NAME.equals(</span>
+<span class="fc" id="L1687">                            LockableResource.normalizeGroup(json.optString(&quot;group&quot;, null)))) {</span>
+<span class="fc" id="L1688">                rsp.sendError(400, Messages.error_ephemeralResourceGroup(name));</span>
+<span class="fc" id="L1689">                return;</span>
+            }
+
+<span class="fc" id="L1692">            resource.setDescription(Util.fixEmptyAndTrim(json.optString(&quot;description&quot;, null)));</span>
+<span class="fc" id="L1693">            resource.setLabelsFromString(Util.fixEmptyAndTrim(json.optString(&quot;labels&quot;, null)));</span>
+<span class="fc bfc" id="L1694" title="All 2 branches covered.">            if (json.has(&quot;group&quot;)) {</span>
+<span class="fc" id="L1695">                resource.setGroup(Util.fixEmptyAndTrim(json.optString(&quot;group&quot;, null)));</span>
+            }
+<span class="fc" id="L1697">            resource.setProperties(parsePropertiesFromJson(json));</span>
+
+<span class="fc" id="L1699">            manager.save();</span>
+<span class="fc" id="L1700">        }</span>
+<span class="fc" id="L1701">        manager.refreshQueue();</span>
+<span class="fc" id="L1702">        rsp.forwardToPreviousPage(req);</span>
+<span class="fc" id="L1703">    }</span>
+
+    // ---------------------------------------------------------------------------
+    /** Delete a lockable resource from the management page. */
+    @Restricted(NoExternalUse.class)
+    @RequirePOST
+    public void doDeleteResource(final StaplerRequest2 req, final StaplerResponse2 rsp)
+            throws IOException, ServletException {
+<span class="fc" id="L1711">        Jenkins.get().checkPermission(CONFIGURE);</span>
+
+<span class="fc" id="L1713">        String name = req.getParameter(&quot;resource&quot;);</span>
+<span class="fc" id="L1714">        LockableResourcesManager manager = LockableResourcesManager.get();</span>
+<span class="fc" id="L1715">        synchronized (LockableResourcesManager.syncResources) {</span>
+<span class="fc" id="L1716">            LockableResource resource = manager.fromName(name);</span>
+<span class="fc bfc" id="L1717" title="All 2 branches covered.">            if (resource == null) {</span>
+<span class="fc" id="L1718">                rsp.sendError(404, Messages.error_resourceDoesNotExist(name));</span>
+<span class="fc" id="L1719">                return;</span>
+            }
+
+<span class="fc bfc" id="L1722" title="All 2 branches covered.">            if (!resource.isFree()) {</span>
+<span class="pc bpc" id="L1723" title="2 of 4 branches missed.">                String cause = resource.isLocked() ? &quot;locked&quot; : resource.isReserved() ? &quot;reserved&quot; : &quot;queued&quot;;</span>
+<span class="fc" id="L1724">                rsp.sendError(423, Messages.error_resourceAlreadyLocked(name) + &quot; (&quot; + cause + &quot;)&quot;);</span>
+<span class="fc" id="L1725">                return;</span>
+            }
+
+<span class="fc" id="L1728">            List&lt;LockableResource&gt; toRemove = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L1729">            toRemove.add(resource);</span>
+<span class="fc" id="L1730">            manager.removeResources(toRemove);</span>
+<span class="fc" id="L1731">            manager.save();</span>
+<span class="fc" id="L1732">        }</span>
+<span class="fc" id="L1733">        rsp.forwardToPreviousPage(req);</span>
+<span class="fc" id="L1734">    }</span>
+
+    // ---------------------------------------------------------------------------
+    private List&lt;LockableResource&gt; getResourcesFromRequest(final StaplerRequest2 req, final StaplerResponse2 rsp)
+            throws IOException, ServletException {
+        // todo, when you try to improve the API to use multiple resources (a list instead of single
+        // one)
+        // this will be the best place to change it. Probably it will be enough to add a code piece here
+        // like req.getParameter(&quot;resources&quot;); And split the content by some delimiter like ' ' (space)
+<span class="fc" id="L1743">        String name = req.getParameter(&quot;resource&quot;);</span>
+<span class="fc" id="L1744">        LockableResource r = LockableResourcesManager.get().fromName(name);</span>
+<span class="fc bfc" id="L1745" title="All 2 branches covered.">        if (r == null) {</span>
+<span class="fc" id="L1746">            rsp.sendError(404, Messages.error_resourceDoesNotExist(name));</span>
+<span class="fc" id="L1747">            return null;</span>
+        }
+
+<span class="fc" id="L1750">        List&lt;LockableResource&gt; resources = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L1751">        resources.add(r);</span>
+<span class="fc" id="L1752">        return resources;</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    /**
+     * Sends 423 with the disabled cause when one of the resources is disabled.
+     *
+     * @return {@code true} if an error has been sent.
+     */
+    private static boolean sendErrorIfDisabled(final List&lt;LockableResource&gt; resources, final StaplerResponse2 rsp)
+            throws IOException {
+<span class="fc bfc" id="L1763" title="All 2 branches covered.">        for (LockableResource resource : resources) {</span>
+<span class="fc" id="L1764">            String cause = resource.getDisabledCause();</span>
+<span class="fc bfc" id="L1765" title="All 2 branches covered.">            if (cause != null) {</span>
+<span class="fc" id="L1766">                rsp.sendError(423, Messages.error_resourceDisabled(resource.getName(), cause));</span>
+<span class="fc" id="L1767">                return true;</span>
+            }
+<span class="fc" id="L1769">        }</span>
+<span class="fc" id="L1770">        return false;</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    /**
+     * Routes {@code /lockable-resources/remote/*} to the remote lock API.
+     */
+    public Object getDynamic(String token) {
+<span class="pc bpc" id="L1778" title="1 of 2 branches missed.">        if (&quot;remote&quot;.equals(token)) {</span>
+<span class="fc" id="L1779">            return new RemoteRouterAction();</span>
+        }
+<span class="nc" id="L1781">        return null;</span>
+    }
+
+    /** Routes {@code /lockable-resources/remote/v1/*} to {@link RemoteApiV1Action}. */
+    @Restricted(NoExternalUse.class)
+<span class="fc" id="L1786">    public static final class RemoteRouterAction {</span>
+        public Object getDynamic(String token) {
+<span class="pc bpc" id="L1788" title="1 of 2 branches missed.">            if (&quot;v1&quot;.equals(token)) {</span>
+<span class="fc" id="L1789">                return new RemoteApiV1Action();</span>
+            }
+<span class="nc" id="L1791">            return null;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,761 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RemoteApiV1Action.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Remote lock harness coverage report</a> &gt; <a href="index.source.html" class="el_package">org.jenkins.plugins.lockableresources.actions</a> &gt; <span class="el_source">RemoteApiV1Action.java</span></div><h1>RemoteApiV1Action.java</h1><pre class="source lang-java linenums">/*
+ * The MIT License
+ *
+ * See the &quot;LICENSE.txt&quot; file for full copyright and license information.
+ */
+package org.jenkins.plugins.lockableresources.actions;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Logger;
+import jenkins.model.Jenkins;
+import net.sf.json.JSONArray;
+import net.sf.json.JSONNull;
+import net.sf.json.JSONObject;
+import org.jenkins.plugins.lockableresources.LockableResource;
+import org.jenkins.plugins.lockableresources.LockableResourcesManager;
+import org.jenkins.plugins.lockableresources.UpdateLockStep;
+import org.jenkins.plugins.lockableresources.remote.RemoteLockManager;
+import org.jenkins.plugins.lockableresources.remote.RemoteLockRecord;
+import org.jenkins.plugins.lockableresources.remote.RemoteLockRequest;
+import org.jenkins.plugins.lockableresources.remote.RemoteLockState;
+import org.jenkins.plugins.lockableresources.remote.RemoteResolver;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
+import org.kohsuke.stapler.StaplerRequest2;
+import org.kohsuke.stapler.StaplerResponse2;
+import org.kohsuke.stapler.interceptor.RequirePOST;
+import org.kohsuke.stapler.verb.GET;
+
+/**
+ * Serves the remote lock REST API under {@code /lockable-resources/remote/v1/}.
+ *
+ * &lt;p&gt;Endpoints:
+ * &lt;ul&gt;
+ *   &lt;li&gt;{@code POST /acquire} - enqueue an acquire request&lt;/li&gt;
+ *   &lt;li&gt;{@code GET  /acquire/{lockId}} - poll acquire status&lt;/li&gt;
+ *   &lt;li&gt;{@code POST /lease/{lockId}/heartbeat} - renew lease&lt;/li&gt;
+ *   &lt;li&gt;{@code POST /lease/{lockId}/release} - release lock&lt;/li&gt;
+ *   &lt;li&gt;{@code POST /lease/{lockId}/update} - updateLock for a resource the lock holds&lt;/li&gt;
+ * &lt;/ul&gt;
+ *
+ * &lt;p&gt;All endpoints require the dedicated {@link LockableResourcesRootAction#REMOTE}
+ * permission (implied by ADMINISTER). Grant it to the machine users whose API
+ * tokens remote client controllers use as {@code credentialsId}.
+ * If Remote API is disabled (see {@link LockableResourcesManager#isRemoteApiEnabled()})
+ * every endpoint returns 403.
+ */
+@Restricted(NoExternalUse.class)
+<span class="fc" id="L54">public class RemoteApiV1Action {</span>
+
+<span class="fc" id="L56">    private static final Logger LOGGER = Logger.getLogger(RemoteApiV1Action.class.getName());</span>
+
+    // -----------------------------------------------------------------------
+    // Dynamic routing for /acquire/{lockId} and /lease/{lockId}/*
+    // -----------------------------------------------------------------------
+
+    public Object getDynamic(String token) {
+<span class="pc bpc" id="L63" title="1 of 4 branches missed.">        switch (token) {</span>
+            case &quot;acquire&quot;:
+<span class="fc" id="L65">                return new AcquireRouter();</span>
+            case &quot;lease&quot;:
+<span class="fc" id="L67">                return new LeaseRouter();</span>
+            case &quot;resources&quot;:
+<span class="fc" id="L69">                return new ResourcesResource();</span>
+            default:
+<span class="nc" id="L71">                return null;</span>
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Routes POST /acquire and GET /acquire/{lockId}
+    // -----------------------------------------------------------------------
+
+<span class="fc" id="L79">    public static final class AcquireRouter {</span>
+        @RequirePOST
+        public void doIndex(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+<span class="fc" id="L82">            Jenkins.get().checkPermission(LockableResourcesRootAction.REMOTE);</span>
+
+<span class="fc" id="L84">            LockableResourcesManager lrm = LockableResourcesManager.get();</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">            if (!lrm.isRemoteApiEnabled()) {</span>
+<span class="fc" id="L86">                sendJsonError(rsp, 403, &quot;REMOTE_API_DISABLED&quot;, &quot;Remote API is not enabled on this server&quot;);</span>
+<span class="fc" id="L87">                return;</span>
+            }
+<span class="fc bfc" id="L89" title="All 2 branches covered.">            if (!lrm.isAcceptNewAcquires()) {</span>
+                // Maintenance switch: only new acquires are refused. Status, heartbeat and release stay
+                // available so leases in flight are undisturbed, and 503 tells the client to come back
+                // rather than to give up.
+<span class="fc" id="L93">                sendJsonError(</span>
+                        rsp, 503, &quot;ACQUIRES_PAUSED&quot;, &quot;This server is not accepting new acquire requests right now&quot;);
+<span class="fc" id="L95">                return;</span>
+            }
+
+            JSONObject body;
+            try {
+<span class="fc" id="L100">                body = parseJsonBody(req);</span>
+<span class="fc" id="L101">            } catch (PayloadTooLargeException e) {</span>
+                // Bound the request body so an authenticated client cannot OOM the server.
+<span class="fc" id="L103">                sendJsonError(</span>
+                        rsp,
+                        413,
+                        &quot;PAYLOAD_TOO_LARGE&quot;,
+                        &quot;Request body exceeds the maximum allowed size of &quot; + MAX_BODY_CHARS + &quot; characters&quot;);
+<span class="fc" id="L108">                return;</span>
+<span class="fc" id="L109">            } catch (Exception e) {</span>
+<span class="fc" id="L110">                sendJsonError(rsp, 400, &quot;INVALID_JSON&quot;, &quot;Request body must be valid JSON&quot;);</span>
+<span class="fc" id="L111">                return;</span>
+<span class="fc" id="L112">            }</span>
+
+<span class="fc" id="L114">            JSONObject lockRequestJson = body.optJSONObject(&quot;lockRequest&quot;);</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">            if (lockRequestJson == null) {</span>
+<span class="fc" id="L116">                sendJsonError(rsp, 400, &quot;MISSING_LOCK_REQUEST&quot;, &quot;Field 'lockRequest' is required&quot;);</span>
+<span class="fc" id="L117">                return;</span>
+            }
+
+<span class="fc" id="L120">            String resource = stringField(lockRequestJson, &quot;resource&quot;);</span>
+<span class="fc" id="L121">            String label = stringField(lockRequestJson, &quot;label&quot;);</span>
+<span class="fc" id="L122">            String group = stringField(lockRequestJson, &quot;group&quot;);</span>
+
+            // Whether a request without any target is acceptable depends on allowEmptyOrNullValues, and
+            // whether the parameters make sense together is lock() semantics - both are canonical rules,
+            // checked inside enqueue() rather than re-implemented here (see LockStepResource.validate).
+            //
+            // Exposure/existence is enforced by the admission check inside enqueue (validateRemoteSelectors):
+            // a selector referencing something this client can't lock (unknown/unexposed) comes back
+            // as a terminal UNKNOWN_* record, which we map to HTTP 404 below. This endpoint only parses the
+            // request; &quot;all matching visible&quot; resolution stays on the canonical lock() path.
+
+<span class="fc" id="L133">            boolean skipIfLocked = lockRequestJson.optBoolean(&quot;skipIfLocked&quot;, false);</span>
+            // quantity 0 (or absent) means &quot;all matching&quot; for label requests, matching local lock()
+            // (LockableResourcesManager &quot;0 means all&quot;); must NOT default to 1.
+            int quantity;
+            int priority;
+            long timeoutForAllocateResource;
+            String timeoutUnit;
+            try {
+<span class="fc" id="L141">                quantity = intField(lockRequestJson, &quot;quantity&quot;, 0);</span>
+<span class="fc" id="L142">                priority = intField(lockRequestJson, &quot;priority&quot;, 0);</span>
+<span class="fc" id="L143">                timeoutForAllocateResource = longField(lockRequestJson, &quot;timeoutForAllocateResource&quot;, 0);</span>
+<span class="fc" id="L144">                timeoutUnit = timeUnitField(lockRequestJson);</span>
+<span class="fc" id="L145">            } catch (InvalidFieldException e) {</span>
+<span class="fc" id="L146">                sendJsonError(rsp, 400, &quot;INVALID_FIELD_VALUE&quot;, e.getMessage());</span>
+<span class="fc" id="L147">                return;</span>
+<span class="fc" id="L148">            }</span>
+<span class="fc" id="L149">            String variable = stringField(lockRequestJson, &quot;variable&quot;);</span>
+<span class="fc" id="L150">            boolean inversePrecedence = lockRequestJson.optBoolean(&quot;inversePrecedence&quot;, false);</span>
+<span class="fc" id="L151">            String resourceSelectStrategy = stringField(lockRequestJson, &quot;resourceSelectStrategy&quot;);</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">            if (resourceSelectStrategy == null) resourceSelectStrategy = &quot;SEQUENTIAL&quot;;</span>
+<span class="fc" id="L153">            String reason = stringField(lockRequestJson, &quot;reason&quot;);</span>
+
+            // Parse extra resources (optional - additional resources to lock atomically)
+<span class="fc" id="L156">            List&lt;RemoteLockRequest.ExtraResource&gt; extra = null;</span>
+<span class="fc" id="L157">            JSONArray extraArray = lockRequestJson.optJSONArray(&quot;extra&quot;);</span>
+<span class="pc bpc" id="L158" title="1 of 4 branches missed.">            if (extraArray != null &amp;&amp; !extraArray.isEmpty()) {</span>
+<span class="fc" id="L159">                extra = new ArrayList&lt;&gt;(extraArray.size());</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">                for (int i = 0; i &lt; extraArray.size(); i++) {</span>
+<span class="fc" id="L161">                    JSONObject extraEntry = extraArray.getJSONObject(i);</span>
+<span class="fc" id="L162">                    String extraResource = stringField(extraEntry, &quot;resource&quot;);</span>
+<span class="fc" id="L163">                    String extraLabel = stringField(extraEntry, &quot;label&quot;);</span>
+<span class="fc bfc" id="L164" title="All 4 branches covered.">                    if (extraResource == null</span>
+                            &amp;&amp; extraLabel == null
+<span class="pc bpc" id="L166" title="1 of 4 branches missed.">                            &amp;&amp; stringField(extraEntry, &quot;group&quot;) == null</span>
+                            &amp;&amp; group == null) {
+<span class="fc" id="L168">                        sendJsonError(</span>
+                                rsp,
+                                400,
+                                &quot;INVALID_EXTRA&quot;,
+                                &quot;extra[&quot; + i + &quot;] must contain at least one of: resource, label, group&quot;
+                                        + &quot; (or inherit the request group)&quot;);
+<span class="fc" id="L174">                        return;</span>
+                    }
+                    // Exposure/existence of this extra selector is checked by admission in enqueue (see above).
+                    int extraQuantity; // 0/absent = all (label)
+                    try {
+<span class="fc" id="L179">                        extraQuantity = intField(extraEntry, &quot;quantity&quot;, 0);</span>
+<span class="fc" id="L180">                    } catch (InvalidFieldException e) {</span>
+<span class="fc" id="L181">                        sendJsonError(rsp, 400, &quot;INVALID_FIELD_VALUE&quot;, &quot;extra[&quot; + i + &quot;]: &quot; + e.getMessage());</span>
+<span class="fc" id="L182">                        return;</span>
+<span class="fc" id="L183">                    }</span>
+<span class="fc" id="L184">                    extra.add(new RemoteLockRequest.ExtraResource(</span>
+<span class="fc" id="L185">                            extraResource, extraLabel, extraQuantity, stringField(extraEntry, &quot;group&quot;)));</span>
+                }
+            }
+
+            // clientId is optional - identifies the calling Jenkins instance (e.g. root URL)
+<span class="fc" id="L190">            String clientId = stringField(body, &quot;clientId&quot;);</span>
+
+            // heartbeatIntervalSeconds is optional but must be a positive integer when present
+<span class="fc bfc" id="L193" title="All 2 branches covered.">            if (body.containsKey(&quot;heartbeatIntervalSeconds&quot;)) {</span>
+                int hbi;
+                try {
+<span class="fc" id="L196">                    hbi = body.getInt(&quot;heartbeatIntervalSeconds&quot;);</span>
+<span class="fc" id="L197">                } catch (Exception e) {</span>
+<span class="fc" id="L198">                    sendJsonError(</span>
+                            rsp,
+                            400,
+                            &quot;INVALID_HEARTBEAT_INTERVAL&quot;,
+                            &quot;heartbeatIntervalSeconds must be a positive integer&quot;);
+<span class="fc" id="L203">                    return;</span>
+<span class="fc" id="L204">                }</span>
+<span class="fc bfc" id="L205" title="All 2 branches covered.">                if (hbi &lt;= 0) {</span>
+<span class="fc" id="L206">                    sendJsonError(</span>
+                            rsp, 400, &quot;INVALID_HEARTBEAT_INTERVAL&quot;, &quot;heartbeatIntervalSeconds must be greater than 0&quot;);
+<span class="fc" id="L208">                    return;</span>
+                }
+                // issue #1025 phase 1: the server uses its own heartbeat/STALE constant; a valid
+                // client-supplied heartbeatIntervalSeconds is accepted but ignored (per-request
+                // configurability is out of phase 1 scope).
+            }
+
+<span class="fc" id="L215">            RemoteLockRequest lockRequest = new RemoteLockRequest(</span>
+                    resource,
+                    label,
+                    quantity,
+                    variable,
+                    inversePrecedence,
+                    resourceSelectStrategy,
+                    skipIfLocked,
+                    extra,
+                    priority,
+                    timeoutForAllocateResource,
+                    timeoutUnit,
+                    reason,
+                    group);
+
+            RemoteLockRecord record;
+            try {
+<span class="fc" id="L232">                record = RemoteLockManager.get().enqueue(lockRequest, clientId);</span>
+<span class="fc" id="L233">            } catch (IllegalArgumentException ex) {</span>
+                // The canonical validator rejected the request (lock() semantics: no target while
+                // allowEmptyOrNullValues is off, resource and label together, priority with
+                // inversePrecedence, an unknown select strategy). Its message is the same one a local
+                // lock() would print, so pass it through rather than inventing a remote-only wording.
+<span class="fc" id="L238">                sendJsonError(rsp, 400, &quot;INVALID_REQUEST&quot;, ex.getMessage());</span>
+<span class="fc" id="L239">                return;</span>
+<span class="fc" id="L240">            }</span>
+<span class="fc bfc" id="L241" title="All 2 branches covered.">            String logTarget = resource != null ? resource : &quot;label:&quot; + label;</span>
+<span class="fc" id="L242">            LOGGER.fine(&quot;POST /acquire target=&quot; + logTarget + &quot; lockId=&quot; + record.getLockId() + &quot; clientId=&quot;</span>
+<span class="fc" id="L243">                    + record.getClientId() + &quot; state=&quot; + record.getState());</span>
+
+            // Admission rejected the request - nothing this client can lock (unknown/unexposed).
+            // Uniform 404 (errorCode distinguishes resource vs label); existence is not otherwise revealed.
+            // Any other terminal FAILED from enqueue must map to a 4xx, never fall through to a
+            // 202 success (defensive - malformed requests are already rejected as INVALID_REQUEST).
+<span class="fc bfc" id="L249" title="All 2 branches covered.">            if (record.getState() == RemoteLockState.FAILED) {</span>
+<span class="fc" id="L250">                String ec = record.getErrorCode();</span>
+<span class="pc bpc" id="L251" title="1 of 6 branches missed.">                if (&quot;UNKNOWN_RESOURCE&quot;.equals(ec) || &quot;UNKNOWN_LABEL&quot;.equals(ec) || &quot;UNKNOWN_GROUP&quot;.equals(ec)) {</span>
+<span class="fc" id="L252">                    sendJsonError(rsp, 404, ec, &quot;No lockable resource matches the request&quot;);</span>
+                } else {
+<span class="nc bnc" id="L254" title="All 2 branches missed.">                    sendJsonError(rsp, 400, ec != null ? ec : &quot;ACQUIRE_FAILED&quot;, &quot;Remote acquire request was rejected&quot;);</span>
+                }
+<span class="fc" id="L256">                return;</span>
+            }
+
+<span class="fc" id="L259">            JSONObject response = new JSONObject();</span>
+<span class="fc" id="L260">            response.put(&quot;lockId&quot;, record.getLockId());</span>
+<span class="fc" id="L261">            response.put(&quot;state&quot;, record.getState().name());</span>
+
+<span class="fc" id="L263">            rsp.setStatus(202);</span>
+<span class="fc" id="L264">            rsp.setContentType(&quot;application/json;charset=UTF-8&quot;);</span>
+<span class="fc" id="L265">            rsp.getWriter().write(response.toString());</span>
+<span class="fc" id="L266">        }</span>
+
+        public Object getDynamic(String lockId) {
+<span class="fc" id="L269">            return new AcquireStatusResource(lockId);</span>
+        }
+    }
+
+    /** Serves {@code GET /acquire/{lockId}}. */
+    public static final class AcquireStatusResource {
+
+        private final String lockId;
+
+<span class="fc" id="L278">        AcquireStatusResource(String lockId) {</span>
+<span class="fc" id="L279">            this.lockId = lockId;</span>
+<span class="fc" id="L280">        }</span>
+
+        @GET
+        public void doIndex(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+<span class="fc" id="L284">            Jenkins.get().checkPermission(LockableResourcesRootAction.REMOTE);</span>
+
+<span class="fc bfc" id="L286" title="All 2 branches covered.">            if (!LockableResourcesManager.get().isRemoteApiEnabled()) {</span>
+<span class="fc" id="L287">                sendJsonError(rsp, 403, &quot;REMOTE_API_DISABLED&quot;, &quot;Remote API is not enabled&quot;);</span>
+<span class="fc" id="L288">                return;</span>
+            }
+
+            // Pure read: GET /acquire/{lockId} only observes state. QUEUED lifetime is owned entirely by
+            // the server-side unified queue (promotion via proceedNextContext, expiry via the
+            // RemoteQueueEntry timeout) - polling does not drive or keep alive the queue entry.
+<span class="fc" id="L294">            RemoteLockRecord record = RemoteLockManager.get().find(lockId);</span>
+<span class="fc bfc" id="L295" title="All 2 branches covered.">            if (record == null) {</span>
+<span class="fc" id="L296">                sendJsonError(rsp, 404, &quot;LOCK_NOT_FOUND&quot;, &quot;Lock not found: &quot; + lockId);</span>
+<span class="fc" id="L297">                return;</span>
+            }
+
+<span class="fc" id="L300">            JSONObject response = new JSONObject();</span>
+<span class="fc" id="L301">            response.put(&quot;lockId&quot;, record.getLockId());</span>
+<span class="fc" id="L302">            response.put(&quot;state&quot;, record.getState().name());</span>
+<span class="fc bfc" id="L303" title="All 2 branches covered.">            if (record.getErrorCode() != null) {</span>
+<span class="fc" id="L304">                response.put(&quot;errorCode&quot;, record.getErrorCode());</span>
+            }
+<span class="fc bfc" id="L306" title="All 2 branches covered.">            if (record.getAcquiredResourceNames() != null) {</span>
+                // The client shows what it holds on its own lockable resources page, and this is the only
+                // place it can learn the names: lockEnvVars only carries them when a variable was asked for.
+<span class="fc" id="L309">                response.put(&quot;resources&quot;, JSONArray.fromObject(record.getAcquiredResourceNames()));</span>
+            }
+<span class="fc bfc" id="L311" title="All 2 branches covered.">            if (record.getLockEnvVars() != null) {</span>
+<span class="fc" id="L312">                JSONObject envVarsJson = new JSONObject();</span>
+<span class="fc" id="L313">                envVarsJson.putAll(record.getLockEnvVars());</span>
+<span class="fc" id="L314">                response.put(&quot;lockEnvVars&quot;, envVarsJson);</span>
+            }
+
+<span class="fc" id="L317">            rsp.setStatus(200);</span>
+<span class="fc" id="L318">            rsp.setContentType(&quot;application/json;charset=UTF-8&quot;);</span>
+<span class="fc" id="L319">            rsp.getWriter().write(response.toString());</span>
+<span class="fc" id="L320">        }</span>
+    }
+
+    // -----------------------------------------------------------------------
+    // Routes /lease/{lockId}/heartbeat, /release and /update
+    // -----------------------------------------------------------------------
+
+<span class="fc" id="L327">    public static final class LeaseRouter {</span>
+        public Object getDynamic(String lockId) {
+<span class="fc" id="L329">            return new LeaseResource(lockId);</span>
+        }
+    }
+
+    /** Serves {@code POST /lease/{lockId}/heartbeat}, {@code /release} and {@code /update}. */
+    public static final class LeaseResource {
+
+        /**
+         * The options of {@code updateLock}, which {@code POST /lease/{lockId}/update} takes. Anything else is
+         * refused rather than ignored, so that a client never takes &quot;nothing happened&quot; for success - for
+         * instance an option a newer {@code updateLock} has and this server does not know yet.
+         */
+<span class="fc" id="L341">        private static final List&lt;String&gt; UPDATE_FIELDS = List.of(</span>
+                &quot;resource&quot;,
+                &quot;createResource&quot;,
+                &quot;deleteResource&quot;,
+                &quot;setLabels&quot;,
+                &quot;addLabels&quot;,
+                &quot;removeLabels&quot;,
+                &quot;setNote&quot;,
+                &quot;disabledCause&quot;);
+
+        private final String lockId;
+
+<span class="fc" id="L353">        LeaseResource(String lockId) {</span>
+<span class="fc" id="L354">            this.lockId = lockId;</span>
+<span class="fc" id="L355">        }</span>
+
+        @RequirePOST
+        public void doHeartbeat(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+<span class="fc" id="L359">            Jenkins.get().checkPermission(LockableResourcesRootAction.REMOTE);</span>
+
+<span class="fc bfc" id="L361" title="All 2 branches covered.">            if (!LockableResourcesManager.get().isRemoteApiEnabled()) {</span>
+<span class="fc" id="L362">                sendJsonError(rsp, 403, &quot;REMOTE_API_DISABLED&quot;, &quot;Remote API is not enabled&quot;);</span>
+<span class="fc" id="L363">                return;</span>
+            }
+
+<span class="fc" id="L366">            boolean ok = RemoteLockManager.get().heartbeat(lockId);</span>
+<span class="fc bfc" id="L367" title="All 2 branches covered.">            if (!ok) {</span>
+                // Record gone, not ACQUIRED (STALE/QUEUED), or never existed
+<span class="fc" id="L369">                RemoteLockRecord record = RemoteLockManager.get().find(lockId);</span>
+<span class="pc bpc" id="L370" title="1 of 4 branches missed.">                if (record != null &amp;&amp; record.getState() == RemoteLockState.STALE) {</span>
+<span class="nc" id="L371">                    sendJsonError(rsp, 410, &quot;LOCK_STALE&quot;, &quot;Lock is STALE; contact administrator: &quot; + lockId);</span>
+                } else {
+<span class="fc" id="L373">                    sendJsonError(rsp, 410, &quot;LOCK_NOT_FOUND&quot;, &quot;Lock not found or not active: &quot; + lockId);</span>
+                }
+<span class="fc" id="L375">                return;</span>
+            }
+
+<span class="fc" id="L378">            rsp.setStatus(204);</span>
+<span class="fc" id="L379">        }</span>
+
+        @RequirePOST
+        public void doRelease(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+<span class="fc" id="L383">            Jenkins.get().checkPermission(LockableResourcesRootAction.REMOTE);</span>
+
+<span class="fc bfc" id="L385" title="All 2 branches covered.">            if (!LockableResourcesManager.get().isRemoteApiEnabled()) {</span>
+<span class="fc" id="L386">                sendJsonError(rsp, 403, &quot;REMOTE_API_DISABLED&quot;, &quot;Remote API is not enabled&quot;);</span>
+<span class="fc" id="L387">                return;</span>
+            }
+
+<span class="fc" id="L390">            RemoteLockManager.get().release(lockId); // idempotent</span>
+<span class="fc" id="L391">            rsp.setStatus(204);</span>
+<span class="fc" id="L392">        }</span>
+
+        /**
+         * Serves {@code POST /lease/{lockId}/update}: {@code updateLock} for a resource that this lock holds.
+         *
+         * &lt;p&gt;The body has the options of the {@code updateLock} step, with the same names and the same meaning,
+         * and they are carried out by the same code as the step
+         * ({@link org.jenkins.plugins.lockableresources.UpdateLockStepExecution#apply}): a pipeline on a client
+         * is trusted with the resource it holds as far as a pipeline on this server is trusted with any resource.
+         * What a remote request can not do is name a resource that the lock does not hold, which also keeps the
+         * rule that a remote request never creates a resource here.
+         *
+         * &lt;p&gt;Absent means &quot;not given&quot; for every field. For {@code disabledCause}, an explicit {@code null} or a
+         * blank text means &quot;enable&quot;, as {@code disabledCause: null} does for the step. A value of the wrong type
+         * is refused instead of being read as something else.
+         */
+        @RequirePOST
+        public void doUpdate(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+<span class="fc" id="L410">            Jenkins.get().checkPermission(LockableResourcesRootAction.REMOTE);</span>
+
+<span class="fc bfc" id="L412" title="All 2 branches covered.">            if (!LockableResourcesManager.get().isRemoteApiEnabled()) {</span>
+<span class="fc" id="L413">                sendJsonError(rsp, 403, &quot;REMOTE_API_DISABLED&quot;, &quot;Remote API is not enabled&quot;);</span>
+<span class="fc" id="L414">                return;</span>
+            }
+
+            JSONObject body;
+            try {
+<span class="fc" id="L419">                body = parseJsonBody(req);</span>
+<span class="nc" id="L420">            } catch (PayloadTooLargeException e) {</span>
+<span class="nc" id="L421">                sendJsonError(</span>
+                        rsp,
+                        413,
+                        &quot;PAYLOAD_TOO_LARGE&quot;,
+                        &quot;Request body exceeds the maximum allowed size of &quot; + MAX_BODY_CHARS + &quot; characters&quot;);
+<span class="nc" id="L426">                return;</span>
+<span class="fc" id="L427">            } catch (Exception e) {</span>
+<span class="fc" id="L428">                sendJsonError(rsp, 400, &quot;INVALID_JSON&quot;, &quot;Request body must be valid JSON&quot;);</span>
+<span class="fc" id="L429">                return;</span>
+<span class="fc" id="L430">            }</span>
+
+<span class="fc" id="L432">            List&lt;String&gt; unsupported = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L433" title="All 2 branches covered.">            for (Object key : body.keySet()) {</span>
+<span class="fc bfc" id="L434" title="All 2 branches covered.">                if (!UPDATE_FIELDS.contains(String.valueOf(key))) {</span>
+<span class="fc" id="L435">                    unsupported.add(String.valueOf(key));</span>
+                }
+<span class="fc" id="L437">            }</span>
+<span class="fc bfc" id="L438" title="All 2 branches covered.">            if (!unsupported.isEmpty()) {</span>
+<span class="fc" id="L439">                sendJsonError(</span>
+                        rsp,
+                        400,
+                        &quot;UNSUPPORTED_FIELD&quot;,
+<span class="fc" id="L443">                        &quot;Unknown field(s): &quot; + String.join(&quot;, &quot;, unsupported) + &quot;. Supported: &quot;</span>
+<span class="fc" id="L444">                                + String.join(&quot;, &quot;, UPDATE_FIELDS));</span>
+<span class="fc" id="L445">                return;</span>
+            }
+
+<span class="fc" id="L448">            String resource = stringField(body, &quot;resource&quot;);</span>
+<span class="fc bfc" id="L449" title="All 2 branches covered.">            if (resource == null) {</span>
+<span class="fc" id="L450">                sendJsonError(rsp, 400, &quot;MISSING_RESOURCE&quot;, &quot;Field 'resource' is required&quot;);</span>
+<span class="fc" id="L451">                return;</span>
+            }
+
+            // The step itself carries the request: its setters give every option the meaning it has in a
+            // pipeline (blank is &quot;not given&quot;, a blank or null disabledCause is &quot;enable&quot;), and validate() applies
+            // the same rules on how they combine.
+<span class="fc" id="L457">            UpdateLockStep update = new UpdateLockStep();</span>
+            try {
+<span class="fc" id="L459">                update.setResource(resource);</span>
+<span class="fc" id="L460">                update.setCreateResource(booleanField(body, &quot;createResource&quot;));</span>
+<span class="fc" id="L461">                update.setDeleteResource(booleanField(body, &quot;deleteResource&quot;));</span>
+<span class="fc" id="L462">                update.setSetLabels(textField(body, &quot;setLabels&quot;));</span>
+<span class="fc" id="L463">                update.setAddLabels(textField(body, &quot;addLabels&quot;));</span>
+<span class="fc" id="L464">                update.setRemoveLabels(textField(body, &quot;removeLabels&quot;));</span>
+<span class="fc" id="L465">                update.setSetNote(textField(body, &quot;setNote&quot;));</span>
+<span class="fc bfc" id="L466" title="All 2 branches covered.">                if (body.containsKey(&quot;disabledCause&quot;)) {</span>
+<span class="fc" id="L467">                    Object cause = body.get(&quot;disabledCause&quot;);</span>
+<span class="fc bfc" id="L468" title="All 2 branches covered.">                    if (JSONNull.getInstance().equals(cause)) {</span>
+<span class="fc" id="L469">                        update.setDisabledCause(null);</span>
+<span class="fc bfc" id="L470" title="All 2 branches covered.">                    } else if (cause instanceof String) {</span>
+<span class="fc" id="L471">                        update.setDisabledCause((String) cause);</span>
+                    } else {
+<span class="fc" id="L473">                        throw new InvalidFieldException(&quot;disabledCause must be a string or null, got: &quot; + cause);</span>
+                    }
+                }
+<span class="fc" id="L476">            } catch (InvalidFieldException e) {</span>
+<span class="fc" id="L477">                sendJsonError(rsp, 400, &quot;INVALID_FIELD_VALUE&quot;, e.getMessage());</span>
+<span class="fc" id="L478">                return;</span>
+<span class="fc" id="L479">            }</span>
+            try {
+<span class="fc" id="L481">                update.validate();</span>
+<span class="fc" id="L482">            } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L483">                sendJsonError(rsp, 400, &quot;INVALID_REQUEST&quot;, e.getMessage());</span>
+<span class="fc" id="L484">                return;</span>
+<span class="fc" id="L485">            }</span>
+
+            RemoteLockManager.UpdateResult result;
+            try {
+<span class="fc" id="L489">                result = RemoteLockManager.get().updateHeldResource(lockId, update);</span>
+<span class="fc" id="L490">            } catch (IllegalStateException e) {</span>
+                // what the step would fail with too, e.g. deleting the resource while it is locked
+<span class="fc" id="L492">                sendJsonError(rsp, 409, &quot;UPDATE_REJECTED&quot;, e.getMessage());</span>
+<span class="fc" id="L493">                return;</span>
+<span class="fc" id="L494">            }</span>
+<span class="fc bfc" id="L495" title="All 3 branches covered.">            switch (result) {</span>
+                case UPDATED:
+<span class="fc" id="L497">                    rsp.setStatus(204);</span>
+<span class="fc" id="L498">                    return;</span>
+                case NOT_HELD:
+<span class="fc" id="L500">                    sendJsonError(</span>
+                            rsp,
+                            404,
+                            &quot;RESOURCE_NOT_HELD&quot;,
+                            &quot;Lock &quot; + lockId + &quot; does not hold resource: &quot; + resource
+                                    + &quot;. A remote request only changes a resource its lock holds, and never creates&quot;
+                                    + &quot; one.&quot;);
+<span class="fc" id="L507">                    return;</span>
+                default:
+<span class="fc" id="L509">                    sendJsonError(rsp, 410, &quot;LOCK_NOT_FOUND&quot;, &quot;Lock not found or not active: &quot; + lockId);</span>
+            }
+<span class="fc" id="L511">        }</span>
+
+        /** A boolean option: absent and null are {@code false}; anything but a JSON boolean is refused. */
+        private static boolean booleanField(JSONObject json, String key) throws InvalidFieldException {
+<span class="fc bfc" id="L515" title="All 2 branches covered.">            if (isAbsent(json, key)) {</span>
+<span class="fc" id="L516">                return false;</span>
+            }
+<span class="fc" id="L518">            Object value = json.get(key);</span>
+<span class="fc bfc" id="L519" title="All 2 branches covered.">            if (value instanceof Boolean) {</span>
+<span class="fc" id="L520">                return (Boolean) value;</span>
+            }
+<span class="fc" id="L522">            throw new InvalidFieldException(key + &quot; must be true or false, got: &quot; + value);</span>
+        }
+
+        /** A text option: absent and null are &quot;not given&quot; (blank too, as for the step); a non-string is refused. */
+        @edu.umd.cs.findbugs.annotations.CheckForNull
+        private static String textField(JSONObject json, String key) throws InvalidFieldException {
+<span class="fc bfc" id="L528" title="All 2 branches covered.">            if (isAbsent(json, key)) {</span>
+<span class="fc" id="L529">                return null;</span>
+            }
+<span class="fc" id="L531">            Object value = json.get(key);</span>
+<span class="fc bfc" id="L532" title="All 2 branches covered.">            if (value instanceof String) {</span>
+<span class="fc" id="L533">                return (String) value;</span>
+            }
+<span class="fc" id="L535">            throw new InvalidFieldException(key + &quot; must be a string, got: &quot; + value);</span>
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Serves GET /resources
+    // -----------------------------------------------------------------------
+
+    /**
+     * Lists what this server exposes, plus whether it is currently accepting new acquires.
+     *
+     * &lt;p&gt;The two travel together on purpose: split across endpoints, two client-side caches could
+     * disagree and the page would claim a resource is free while the server has stopped handing out
+     * leases. Resource state stays truthful while paused - saying &quot;you cannot take this right now&quot; is
+     * the client page's job.
+     *
+     * &lt;p&gt;Holder details stop at the kind. The server's admin published resources, not the names of the
+     * builds using them, and this list is rendered on a controller whose viewers may have no account
+     * here at all.
+     */
+<span class="fc" id="L555">    public static final class ResourcesResource {</span>
+
+        // Read-only: this lists what the server exposes and changes nothing. Annotated so Stapler
+        // refuses anything but GET, matching the acquire status endpoint (#1076).
+        @GET
+        public void doIndex(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+<span class="fc" id="L561">            Jenkins.get().checkPermission(LockableResourcesRootAction.REMOTE);</span>
+
+<span class="fc" id="L563">            LockableResourcesManager lrm = LockableResourcesManager.get();</span>
+<span class="fc bfc" id="L564" title="All 2 branches covered.">            if (!lrm.isRemoteApiEnabled()) {</span>
+<span class="fc" id="L565">                sendJsonError(rsp, 403, &quot;REMOTE_API_DISABLED&quot;, &quot;Remote API is not enabled&quot;);</span>
+<span class="fc" id="L566">                return;</span>
+            }
+
+<span class="fc" id="L569">            JSONArray resources = new JSONArray();</span>
+<span class="fc" id="L570">            synchronized (LockableResourcesManager.syncResources) {</span>
+<span class="fc bfc" id="L571" title="All 2 branches covered.">                for (LockableResource r : new RemoteResolver(lrm).exposedResources()) {</span>
+<span class="fc" id="L572">                    resources.add(describe(r));</span>
+<span class="fc" id="L573">                }</span>
+<span class="fc" id="L574">            }</span>
+
+<span class="fc" id="L576">            JSONObject response = new JSONObject();</span>
+<span class="fc" id="L577">            response.put(&quot;acceptNewAcquires&quot;, lrm.isAcceptNewAcquires());</span>
+<span class="fc" id="L578">            response.put(&quot;resources&quot;, resources);</span>
+
+<span class="fc" id="L580">            rsp.setStatus(200);</span>
+<span class="fc" id="L581">            rsp.setContentType(&quot;application/json;charset=UTF-8&quot;);</span>
+<span class="fc" id="L582">            rsp.getWriter().write(response.toString());</span>
+<span class="fc" id="L583">        }</span>
+
+        private static JSONObject describe(LockableResource r) {
+<span class="fc" id="L586">            JSONObject json = new JSONObject();</span>
+<span class="fc" id="L587">            json.put(&quot;name&quot;, r.getName());</span>
+<span class="fc" id="L588">            json.put(&quot;labels&quot;, JSONArray.fromObject(r.getLabelsAsList()));</span>
+<span class="fc" id="L589">            json.put(&quot;group&quot;, r.getGroup());</span>
+<span class="pc bpc" id="L590" title="1 of 2 branches missed.">            json.put(&quot;description&quot;, r.getDescription() == null ? &quot;&quot; : r.getDescription());</span>
+
+<span class="fc bfc" id="L592" title="All 2 branches covered.">            if (r.getReservedBy() != null) {</span>
+<span class="fc" id="L593">                json.put(&quot;state&quot;, &quot;RESERVED&quot;);</span>
+<span class="fc" id="L594">                json.put(&quot;heldByKind&quot;, &quot;ADMIN&quot;);</span>
+<span class="fc" id="L595">                Date since = r.getReservedTimestamp();</span>
+<span class="pc bpc" id="L596" title="1 of 2 branches missed.">                if (since != null) {</span>
+<span class="fc" id="L597">                    json.put(&quot;since&quot;, since.getTime());</span>
+                }
+<span class="fc bfc" id="L599" title="All 2 branches covered.">            } else if (r.isLocked()) {</span>
+<span class="fc" id="L600">                json.put(&quot;state&quot;, &quot;LOCKED&quot;);</span>
+<span class="fc" id="L601">                RemoteLockRecord record = r.getRemoteLockRecord();</span>
+<span class="pc bpc" id="L602" title="1 of 2 branches missed.">                if (r.getRemoteLockedBy() != null) {</span>
+<span class="fc" id="L603">                    json.put(&quot;heldByKind&quot;, &quot;REMOTE_CLIENT&quot;);</span>
+<span class="pc bpc" id="L604" title="1 of 4 branches missed.">                    if (record != null &amp;&amp; record.getClientId() != null) {</span>
+<span class="fc" id="L605">                        json.put(&quot;heldByClientId&quot;, record.getClientId());</span>
+                    }
+<span class="pc bpc" id="L607" title="2 of 4 branches missed.">                    if (record != null &amp;&amp; record.getAcquiredAt() &gt; 0) {</span>
+<span class="fc" id="L608">                        json.put(&quot;since&quot;, record.getAcquiredAt());</span>
+                    }
+                } else {
+<span class="nc" id="L611">                    json.put(&quot;heldByKind&quot;, &quot;LOCAL_BUILD&quot;);</span>
+                }
+<span class="pc bpc" id="L613" title="1 of 2 branches missed.">            } else if (r.isQueued()) {</span>
+<span class="nc" id="L614">                json.put(&quot;state&quot;, &quot;QUEUED&quot;);</span>
+            } else {
+<span class="fc" id="L616">                json.put(&quot;state&quot;, &quot;FREE&quot;);</span>
+            }
+            // The state stays as it is (a disabled resource nobody holds is still FREE, so clients that
+            // only know the existing states keep working); this field tells that it will not be given out.
+            // The disabled cause is free text, like the note and the lock reason, so it is not included.
+<span class="fc" id="L621">            json.put(&quot;disabled&quot;, r.isDisabled());</span>
+<span class="fc" id="L622">            return json;</span>
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Helpers
+    // -----------------------------------------------------------------------
+
+    // -----------------------------------------------------------------------
+    // Typed field parsing
+    //
+    // The lock() DSL gets its types from Java: a pipeline cannot pass &quot;abc&quot; where an int is declared,
+    // and LockStep#setTimeoutUnit rejects a unit that is not a TimeUnit. JSON has no such guarantee,
+    // and reading these fields with optInt/optLong/optString means an uninterpretable value silently
+    // becomes the default instead of being refused. That is not a smaller version of the same
+    // behaviour - it changes what the request means, in the direction of doing more:
+    //
+    //   * quantity that is not a number becomes 0, and 0 on a label means &quot;every match&quot;, so a typo
+    //     asks for the whole pool rather than the one machine that was meant;
+    //   * timeoutForAllocateResource that is not a number becomes 0, and a timeoutUnit that is not a
+    //     TimeUnit disables the deadline outright, so a bounded wait silently becomes unbounded.
+    //
+    // Neither is reachable through a local lock(), so both arrived with this endpoint. Parse strictly
+    // instead, and let the caller hear about it.
+    //
+    // Strict does not mean brittle. A numeric string (&quot;2&quot;) still parses, because json-lib accepts it
+    // and clients in the wild send it; an explicit null is treated as absent, because serialisers
+    // routinely emit null for an unset field and refusing those would break callers over nothing.
+    // -----------------------------------------------------------------------
+
+    /** Signals a field whose value cannot be interpreted as its type; mapped to HTTP 400. */
+    private static final class InvalidFieldException extends Exception {
+        private static final long serialVersionUID = 1L;
+
+        InvalidFieldException(String message) {
+<span class="fc" id="L657">            super(message);</span>
+<span class="fc" id="L658">        }</span>
+    }
+
+    /** True when the key is absent or explicitly null - both mean &quot;not supplied&quot;. */
+    private static boolean isAbsent(JSONObject json, String key) {
+<span class="fc bfc" id="L663" title="All 4 branches covered.">        return !json.containsKey(key) || JSONNull.getInstance().equals(json.get(key));</span>
+    }
+
+    /**
+     * A string field, where absent, explicitly null, and blank all mean &quot;not supplied&quot;.
+     *
+     * &lt;p&gt;The null case is why this exists rather than a bare optString: json-lib hands back the
+     * four-character string {@code &quot;null&quot;} for a JSON null, so {@code &quot;resource&quot;: null} would ask for
+     * a resource actually named &quot;null&quot;, and {@code &quot;variable&quot;: null} would export an environment
+     * variable by that name.
+     */
+    @edu.umd.cs.findbugs.annotations.CheckForNull
+    private static String stringField(JSONObject json, String key) {
+<span class="fc bfc" id="L676" title="All 2 branches covered.">        if (isAbsent(json, key)) {</span>
+<span class="fc" id="L677">            return null;</span>
+        }
+<span class="fc" id="L679">        String value = json.optString(key, null);</span>
+<span class="pc bpc" id="L680" title="1 of 2 branches missed.">        if (value == null) {</span>
+<span class="nc" id="L681">            return null;</span>
+        }
+<span class="fc" id="L683">        value = value.trim();</span>
+<span class="fc bfc" id="L684" title="All 2 branches covered.">        return value.isEmpty() ? null : value;</span>
+    }
+
+    private static int intField(JSONObject json, String key, int defaultValue) throws InvalidFieldException {
+<span class="fc bfc" id="L688" title="All 2 branches covered.">        if (isAbsent(json, key)) {</span>
+<span class="fc" id="L689">            return defaultValue;</span>
+        }
+        try {
+<span class="fc" id="L692">            return json.getInt(key);</span>
+<span class="fc" id="L693">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L694">            throw new InvalidFieldException(key + &quot; must be an integer, got: &quot; + json.get(key));</span>
+        }
+    }
+
+    private static long longField(JSONObject json, String key, long defaultValue) throws InvalidFieldException {
+<span class="fc bfc" id="L699" title="All 2 branches covered.">        if (isAbsent(json, key)) {</span>
+<span class="fc" id="L700">            return defaultValue;</span>
+        }
+        try {
+<span class="fc" id="L703">            return json.getLong(key);</span>
+<span class="fc" id="L704">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L705">            throw new InvalidFieldException(key + &quot; must be a number, got: &quot; + json.get(key));</span>
+        }
+    }
+
+    /**
+     * Reads {@code timeoutUnit} the way {@link org.jenkins.plugins.lockableresources.LockStep#setTimeoutUnit}
+     * does: blank falls back to the default, anything else must name a {@link TimeUnit} and is upper-cased.
+     */
+    private static String timeUnitField(JSONObject json) throws InvalidFieldException {
+<span class="fc" id="L714">        String value = stringField(json, &quot;timeoutUnit&quot;);</span>
+<span class="fc bfc" id="L715" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L716">            return &quot;MINUTES&quot;;</span>
+        }
+<span class="fc" id="L718">        String normalized = value.toUpperCase(Locale.ENGLISH);</span>
+        try {
+<span class="fc" id="L720">            TimeUnit.valueOf(normalized);</span>
+<span class="fc" id="L721">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L722">            throw new InvalidFieldException(&quot;Invalid timeoutUnit: &quot; + value);</span>
+<span class="fc" id="L723">        }</span>
+<span class="fc" id="L724">        return normalized;</span>
+    }
+
+    /** Cap on the POST body size (in characters) to avoid unbounded reads. */
+    static final int MAX_BODY_CHARS = 1024 * 1024; // 1 MiB
+
+    /** Signals that the request body exceeded {@link #MAX_BODY_CHARS}; mapped to HTTP 413. */
+    private static final class PayloadTooLargeException extends IOException {
+        private static final long serialVersionUID = 1L;
+    }
+
+    private static JSONObject parseJsonBody(StaplerRequest2 req) throws IOException {
+<span class="fc" id="L736">        StringBuilder sb = new StringBuilder();</span>
+<span class="fc" id="L737">        try (BufferedReader reader = req.getReader()) {</span>
+<span class="fc" id="L738">            char[] buf = new char[1024];</span>
+            int n;
+<span class="fc" id="L740">            int total = 0;</span>
+<span class="fc bfc" id="L741" title="All 2 branches covered.">            while ((n = reader.read(buf)) != -1) {</span>
+<span class="fc" id="L742">                total += n;</span>
+<span class="fc bfc" id="L743" title="All 2 branches covered.">                if (total &gt; MAX_BODY_CHARS) {</span>
+<span class="fc" id="L744">                    throw new PayloadTooLargeException();</span>
+                }
+<span class="fc" id="L746">                sb.append(buf, 0, n);</span>
+            }
+        }
+<span class="fc" id="L749">        return JSONObject.fromObject(sb.toString());</span>
+    }
+
+    static void sendJsonError(StaplerResponse2 rsp, int status, String code, String message) throws IOException {
+<span class="fc" id="L753">        JSONObject err = new JSONObject();</span>
+<span class="fc" id="L754">        err.put(&quot;errorCode&quot;, code);</span>
+<span class="fc" id="L755">        err.put(&quot;message&quot;, message);</span>
+<span class="fc" id="L756">        rsp.setStatus(status);</span>
+<span class="fc" id="L757">        rsp.setContentType(&quot;application/json;charset=UTF-8&quot;);</span>
+<span class="fc" id="L758">        rsp.getWriter().write(err.toString());</span>
+<span class="fc" id="L759">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

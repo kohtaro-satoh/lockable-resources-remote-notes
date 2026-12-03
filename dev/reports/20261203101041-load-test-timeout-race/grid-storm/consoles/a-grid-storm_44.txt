@@ -1,0 +1,147 @@
+Started by user admin
+[Pipeline] Start of Pipeline
+Did you forget the `def` keyword? WorkflowScript seems to be setting a field named SELF (to a value of type String) which could lead to memory leaks or other issues.
+Did you forget the `def` keyword? WorkflowScript seems to be setting a field named SERVERS (to a value of type ArrayList) which could lead to memory leaks or other issues.
+Did you forget the `def` keyword? WorkflowScript seems to be setting a field named ALLOW_SELF (to a value of type Boolean) which could lead to memory leaks or other issues.
+Did you forget the `def` keyword? WorkflowScript seems to be setting a field named ITER (to a value of type Integer) which could lead to memory leaks or other issues.
+Did you forget the `def` keyword? WorkflowScript seems to be setting a field named SLEEP (to a value of type Integer) which could lead to memory leaks or other issues.
+Did you forget the `def` keyword? WorkflowScript seems to be setting a field named RLOCK_TO (to a value of type Integer) which could lead to memory leaks or other issues.
+Did you forget the `def` keyword? WorkflowScript seems to be setting a field named LLOCK_TO (to a value of type Integer) which could lead to memory leaks or other issues.
+Did you forget the `def` keyword? WorkflowScript seems to be setting a field named JOB_TO (to a value of type Integer) which could lead to memory leaks or other issues.
+[Pipeline] node
+Running on Jenkins in /var/jenkins_home/workspace/grid-storm@36
+[Pipeline] {
+[Pipeline] timeout
+Timeout set to expire in 20 min
+[Pipeline] {
+[Pipeline] echo
+LLT|1796260316535|grid-storm#44@a|a|1|REMOTE_MAIN|REQUEST|c|
+[Pipeline] lock
+Trying to acquire remote lock on [Label: pool, Quantity: 2] (serverId=c, serverUrl=http://jenkins-c:8080/jenkins)
+Remote lock acquired on [Label: pool, Quantity: 2] (serverId=c, lockId=2decc4cd-0876-4033-8f06-205e3ba5ccb7)
+[Pipeline] {
+[Pipeline] echo
+LLT|1796260316751|grid-storm#44@a|a|1|REMOTE_MAIN|ACQUIRED|c|c-res-17,c-res-18
+[Pipeline] echo
+LLT|1796260316789|grid-storm#44@a|a|1|LOCAL|REQUEST|a|
+[Pipeline] lock
+Trying to acquire lock on [Label: pool, Quantity: 1]
+Lock acquired on [Label: pool, Quantity: 1] at 2026-12-03T01:11:56+0000, resources: [a-res-36]
+[Pipeline] {
+[Pipeline] echo
+LLT|1796260316983|grid-storm#44@a|a|1|LOCAL|ACQUIRED|a|a-res-36
+[Pipeline] lock
+Trying to acquire remote lock on [Label: pool, Quantity: 1] (serverId=d, serverUrl=http://jenkins-d:8080/jenkins)
+Remote lock acquired on [Label: pool, Quantity: 1] (serverId=d, lockId=b5e740d6-0c2c-4978-891c-74ab4ca0b3dc)
+[Pipeline] {
+[Pipeline] echo
+LLT|1796260317181|grid-storm#44@a|a|1|REMOTE_SKIP|ACQUIRED|d|
+[Pipeline] }
+Remote lock released on [Label: pool, Quantity: 1] (serverId=d, lockId=b5e740d6-0c2c-4978-891c-74ab4ca0b3dc)
+[Pipeline] // lock
+[Pipeline] echo
+LLT|1796260317324|grid-storm#44@a|a|1|LOCAL|BODY|a|
+[Pipeline] sleep
+Sleeping for 1 min 0 sec
+[Pipeline] echo
+LLT|1796260377387|grid-storm#44@a|a|1|LOCAL|RELEASED|a|
+[Pipeline] }
+Lock released on resource [Label: pool, Quantity: 1] at 2026-12-03T01:12:57+0000, resources: [a-res-36]
+[Pipeline] // lock
+[Pipeline] echo
+LLT|1796260377476|grid-storm#44@a|a|1|REMOTE_MAIN|RELEASED|c|
+[Pipeline] }
+Remote lock released on [Label: pool, Quantity: 2] (serverId=c, lockId=2decc4cd-0876-4033-8f06-205e3ba5ccb7)
+[Pipeline] // lock
+[Pipeline] echo
+LLT|1796260377589|grid-storm#44@a|a|2|REMOTE_MAIN|REQUEST|b|
+[Pipeline] lock
+Trying to acquire remote lock on [Label: pool, Quantity: 2] (serverId=b, serverUrl=http://jenkins-b:8080/jenkins)
+Remote lock acquired on [Label: pool, Quantity: 2] (serverId=b, lockId=94746d22-6159-4def-ba16-712fb4e91503)
+[Pipeline] {
+[Pipeline] echo
+LLT|1796260431874|grid-storm#44@a|a|2|REMOTE_MAIN|ACQUIRED|b|b-res-19,b-res-20
+[Pipeline] echo
+LLT|1796260431906|grid-storm#44@a|a|2|LOCAL|REQUEST|a|
+[Pipeline] lock
+Trying to acquire lock on [Label: pool, Quantity: 1]
+Found 0 available resource(s). Waiting for correct amount: 1.
+Blocking causes: 
+  The resource [a-res-01] is locked by remote client b (lockId 6dcdecf7-5178-4bfc-9016-07d26b225fac) since 2026-12-03T01:13:47+0000.
+  ...
+Found 0 available resource(s). Waiting for correct amount: 1.
+Blocking causes: 
+  The resource [a-res-01] is locked by remote client b (lockId 6dcdecf7-5178-4bfc-9016-07d26b225fac) since 2026-12-03T01:13:47+0000.
+  ...
+[Label: pool, Quantity: 1] is not free, waiting for execution ... (timeout: 2 minutes)
+[Required label: pool, Number of resources: 1] added into queue at position 4 since 2026-12-03T01:13:51+0000
+Lock acquired on [Label: pool, Quantity: 1] at 2026-12-03T01:13:57+0000, resources: [a-res-27]
+[Pipeline] {
+[Pipeline] echo
+LLT|1796260437794|grid-storm#44@a|a|2|LOCAL|ACQUIRED|a|a-res-27
+[Pipeline] lock
+Trying to acquire remote lock on [Label: pool, Quantity: 1] (serverId=b, serverUrl=http://jenkins-b:8080/jenkins)
+[Pipeline] // lock
+[Pipeline] echo
+LLT|1796260437923|grid-storm#44@a|a|2|LOCAL|BODY|a|
+[Pipeline] sleep
+Sleeping for 1 min 0 sec
+[Pipeline] echo
+LLT|1796260497980|grid-storm#44@a|a|2|LOCAL|RELEASED|a|
+[Pipeline] }
+Lock released on resource [Label: pool, Quantity: 1] at 2026-12-03T01:14:58+0000, resources: [a-res-27]
+[Pipeline] // lock
+[Pipeline] echo
+LLT|1796260498048|grid-storm#44@a|a|2|REMOTE_MAIN|RELEASED|b|
+[Pipeline] }
+Remote lock released on [Label: pool, Quantity: 2] (serverId=b, lockId=94746d22-6159-4def-ba16-712fb4e91503)
+[Pipeline] // lock
+[Pipeline] echo
+LLT|1796260498136|grid-storm#44@a|a|3|REMOTE_MAIN|REQUEST|b|
+[Pipeline] lock
+Trying to acquire remote lock on [Label: pool, Quantity: 2] (serverId=b, serverUrl=http://jenkins-b:8080/jenkins)
+Remote lock acquired on [Label: pool, Quantity: 2] (serverId=b, lockId=6f195825-d495-43a3-bdac-d365585f5936)
+[Pipeline] {
+[Pipeline] echo
+LLT|1796260552371|grid-storm#44@a|a|3|REMOTE_MAIN|ACQUIRED|b|b-res-14,b-res-16
+[Pipeline] echo
+LLT|1796260552400|grid-storm#44@a|a|3|LOCAL|REQUEST|a|
+[Pipeline] lock
+Trying to acquire lock on [Label: pool, Quantity: 1]
+Found 0 available resource(s). Waiting for correct amount: 1.
+Blocking causes: 
+  The resource [a-res-01] is locked by remote client b (lockId f4f244da-7123-4dc5-a463-81e45d0c07cf) since 2026-12-03T01:15:49+0000.
+  ...
+Found 0 available resource(s). Waiting for correct amount: 1.
+Blocking causes: 
+  The resource [a-res-01] is locked by remote client b (lockId f4f244da-7123-4dc5-a463-81e45d0c07cf) since 2026-12-03T01:15:49+0000.
+  ...
+[Label: pool, Quantity: 1] is not free, waiting for execution ... (timeout: 2 minutes)
+[Required label: pool, Number of resources: 1] added into queue at position 3 since 2026-12-03T01:15:52+0000
+Lock acquired on [Label: pool, Quantity: 1] at 2026-12-03T01:15:53+0000, resources: [a-res-17]
+[Pipeline] {
+[Pipeline] echo
+LLT|1796260553938|grid-storm#44@a|a|3|LOCAL|ACQUIRED|a|a-res-17
+[Pipeline] lock
+Trying to acquire remote lock on [Label: pool, Quantity: 1] (serverId=b, serverUrl=http://jenkins-b:8080/jenkins)
+[Pipeline] // lock
+[Pipeline] echo
+LLT|1796260554071|grid-storm#44@a|a|3|LOCAL|BODY|a|
+[Pipeline] sleep
+Sleeping for 1 min 0 sec
+[Pipeline] echo
+LLT|1796260614118|grid-storm#44@a|a|3|LOCAL|RELEASED|a|
+[Pipeline] }
+Lock released on resource [Label: pool, Quantity: 1] at 2026-12-03T01:16:54+0000, resources: [a-res-17]
+[Pipeline] // lock
+[Pipeline] echo
+LLT|1796260614180|grid-storm#44@a|a|3|REMOTE_MAIN|RELEASED|b|
+[Pipeline] }
+Remote lock released on [Label: pool, Quantity: 2] (serverId=b, lockId=6f195825-d495-43a3-bdac-d365585f5936)
+[Pipeline] // lock
+[Pipeline] }
+[Pipeline] // timeout
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+Finished: SUCCESS

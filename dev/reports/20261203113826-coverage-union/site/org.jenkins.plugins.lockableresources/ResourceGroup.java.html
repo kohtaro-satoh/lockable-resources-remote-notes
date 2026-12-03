@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ResourceGroup.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Remote lock harness coverage report</a> &gt; <a href="index.source.html" class="el_package">org.jenkins.plugins.lockableresources</a> &gt; <span class="el_source">ResourceGroup.java</span></div><h1>ResourceGroup.java</h1><pre class="source lang-java linenums">package org.jenkins.plugins.lockableresources;
+
+import edu.umd.cs.findbugs.annotations.NonNull;
+import edu.umd.cs.findbugs.annotations.Nullable;
+import hudson.Extension;
+import hudson.Util;
+import hudson.model.AbstractDescribableImpl;
+import hudson.model.Descriptor;
+import hudson.util.FormValidation;
+import java.io.Serializable;
+import jenkins.model.Jenkins;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
+import org.kohsuke.stapler.DataBoundConstructor;
+import org.kohsuke.stapler.DataBoundSetter;
+import org.kohsuke.stapler.QueryParameter;
+import org.kohsuke.stapler.export.Exported;
+import org.kohsuke.stapler.export.ExportedBean;
+import org.kohsuke.stapler.interceptor.RequirePOST;
+
+/** Global group metadata; resources reference their group by name.
+ * @since TODO
+ */
+@ExportedBean
+public class ResourceGroup extends AbstractDescribableImpl&lt;ResourceGroup&gt; implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /** @since TODO */
+    public static final String DEFAULT_NAME = &quot;common&quot;;
+
+    private final String name;
+<span class="fc" id="L32">    private String description = &quot;&quot;;</span>
+
+    @DataBoundConstructor
+<span class="fc" id="L35">    public ResourceGroup(String name) {</span>
+<span class="fc" id="L36">        String normalized = Util.fixEmptyAndTrim(name);</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (normalized == null) {</span>
+<span class="fc" id="L38">            throw new IllegalArgumentException(Messages.error_groupNameRequired());</span>
+        }
+<span class="fc" id="L40">        this.name = normalized;</span>
+<span class="fc" id="L41">    }</span>
+
+    @Exported
+    public String getName() {
+<span class="fc" id="L45">        return name;</span>
+    }
+
+    @Exported
+    public String getDescription() {
+<span class="fc" id="L50">        return description;</span>
+    }
+
+    @DataBoundSetter
+    public void setDescription(@Nullable String description) {
+<span class="fc" id="L55">        this.description = Util.fixNull(description);</span>
+<span class="fc" id="L56">    }</span>
+
+    @Extension
+    @Restricted(NoExternalUse.class)
+<span class="fc" id="L60">    public static class DescriptorImpl extends Descriptor&lt;ResourceGroup&gt; {</span>
+        @NonNull
+        @Override
+        public String getDisplayName() {
+<span class="fc" id="L64">            return Messages.ResourceGroup_displayName();</span>
+        }
+
+        @RequirePOST
+        public FormValidation doCheckName(@QueryParameter String value) {
+<span class="fc" id="L69">            Jenkins.get().checkPermission(Jenkins.ADMINISTER);</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">            return Util.fixEmptyAndTrim(value) == null</span>
+<span class="fc" id="L71">                    ? FormValidation.error(Messages.error_groupNameRequired())</span>
+<span class="fc" id="L72">                    : FormValidation.ok();</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

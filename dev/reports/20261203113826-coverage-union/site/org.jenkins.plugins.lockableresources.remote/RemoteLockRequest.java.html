@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RemoteLockRequest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Remote lock harness coverage report</a> &gt; <a href="index.source.html" class="el_package">org.jenkins.plugins.lockableresources.remote</a> &gt; <span class="el_source">RemoteLockRequest.java</span></div><h1>RemoteLockRequest.java</h1><pre class="source lang-java linenums">/*
+ * The MIT License
+ *
+ * See the &quot;LICENSE.txt&quot; file for full copyright and license information.
+ */
+package org.jenkins.plugins.lockableresources.remote;
+
+import edu.umd.cs.findbugs.annotations.CheckForNull;
+import edu.umd.cs.findbugs.annotations.NonNull;
+import java.util.List;
+import java.util.stream.Collectors;
+import org.jenkins.plugins.lockableresources.LockStep;
+import org.jenkins.plugins.lockableresources.LockableResource;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
+
+/**
+ * Lock-semantics payload for the remote lock API.
+ * Corresponds to the {@code lockRequest} field in {@code POST /acquire}.
+ *
+ * &lt;p&gt;Routing fields ({@code serverId}, {@code forcedServerId}) are intentionally excluded -
+ * they are transport/configuration concerns, not lock semantics.
+ */
+@Restricted(NoExternalUse.class)
+public final class RemoteLockRequest {
+
+    private final String group;
+    private final boolean groupOnly;
+
+    public boolean isGroupOnly() {
+<span class="fc" id="L31">        return groupOnly;</span>
+    }
+
+    public String getGroup() {
+<span class="fc" id="L35">        return LockableResource.normalizeGroup(group);</span>
+    }
+
+    @CheckForNull
+    public String getEffectiveGroup(@NonNull ExtraResource selector) {
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        return selector.getGroup() == null ? group : selector.getGroup();</span>
+    }
+
+    @CheckForNull
+    private final String resource;
+
+    @CheckForNull
+    private final String label;
+
+    private final int quantity;
+
+    @CheckForNull
+    private final String variable;
+
+    private final boolean inversePrecedence;
+
+    @NonNull
+    private final String resourceSelectStrategy;
+
+    private final boolean skipIfLocked;
+
+    @CheckForNull
+    private final List&lt;ExtraResource&gt; extra;
+
+    private final int priority;
+    private final long timeoutForAllocateResource;
+
+    @NonNull
+    private final String timeoutUnit;
+
+    @CheckForNull
+    private final String reason;
+
+    public RemoteLockRequest(
+            @CheckForNull String resource,
+            @CheckForNull String label,
+            int quantity,
+            @CheckForNull String variable,
+            boolean inversePrecedence,
+            @NonNull String resourceSelectStrategy,
+            boolean skipIfLocked,
+            @CheckForNull List&lt;ExtraResource&gt; extra,
+            int priority,
+            long timeoutForAllocateResource,
+            @NonNull String timeoutUnit,
+            @CheckForNull String reason) {
+<span class="fc" id="L86">        this(</span>
+                resource,
+                label,
+                quantity,
+                variable,
+                inversePrecedence,
+                resourceSelectStrategy,
+                skipIfLocked,
+                extra,
+                priority,
+                timeoutForAllocateResource,
+                timeoutUnit,
+                reason,
+                null);
+<span class="fc" id="L100">    }</span>
+
+    public RemoteLockRequest(
+            @CheckForNull String resource,
+            @CheckForNull String label,
+            int quantity,
+            @CheckForNull String variable,
+            boolean inversePrecedence,
+            @NonNull String resourceSelectStrategy,
+            boolean skipIfLocked,
+            @CheckForNull List&lt;ExtraResource&gt; extra,
+            int priority,
+            long timeoutForAllocateResource,
+            @NonNull String timeoutUnit,
+            @CheckForNull String reason,
+<span class="fc" id="L115">            @CheckForNull String group) {</span>
+<span class="fc" id="L116">        this.group = hudson.Util.fixEmptyAndTrim(group);</span>
+<span class="fc bfc" id="L117" title="All 8 branches covered.">        this.groupOnly = hudson.Util.fixEmptyAndTrim(group) != null</span>
+                &amp;&amp; resource == null
+                &amp;&amp; label == null
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">                &amp;&amp; (extra == null || extra.isEmpty());</span>
+<span class="fc" id="L121">        this.resource = resource;</span>
+<span class="fc" id="L122">        this.label = label;</span>
+<span class="fc" id="L123">        this.quantity = quantity;</span>
+<span class="fc" id="L124">        this.variable = variable;</span>
+<span class="fc" id="L125">        this.inversePrecedence = inversePrecedence;</span>
+<span class="fc" id="L126">        this.resourceSelectStrategy = resourceSelectStrategy;</span>
+<span class="fc" id="L127">        this.skipIfLocked = skipIfLocked;</span>
+<span class="fc" id="L128">        this.extra = extra;</span>
+<span class="fc" id="L129">        this.priority = priority;</span>
+<span class="fc" id="L130">        this.timeoutForAllocateResource = timeoutForAllocateResource;</span>
+<span class="fc" id="L131">        this.timeoutUnit = timeoutUnit;</span>
+<span class="fc" id="L132">        this.reason = reason;</span>
+<span class="fc" id="L133">    }</span>
+
+    @CheckForNull
+    public String getResource() {
+<span class="fc" id="L137">        return resource;</span>
+    }
+
+    @CheckForNull
+    public String getLabel() {
+<span class="fc" id="L142">        return label;</span>
+    }
+
+    public int getQuantity() {
+<span class="fc" id="L146">        return quantity;</span>
+    }
+
+    @CheckForNull
+    public String getVariable() {
+<span class="fc" id="L151">        return variable;</span>
+    }
+
+    public boolean isInversePrecedence() {
+<span class="fc" id="L155">        return inversePrecedence;</span>
+    }
+
+    @NonNull
+    public String getResourceSelectStrategy() {
+<span class="fc" id="L160">        return resourceSelectStrategy;</span>
+    }
+
+    public boolean isSkipIfLocked() {
+<span class="fc" id="L164">        return skipIfLocked;</span>
+    }
+
+    @CheckForNull
+    public List&lt;ExtraResource&gt; getExtra() {
+<span class="fc" id="L169">        return extra;</span>
+    }
+
+    public int getPriority() {
+<span class="fc" id="L173">        return priority;</span>
+    }
+
+    public long getTimeoutForAllocateResource() {
+<span class="fc" id="L177">        return timeoutForAllocateResource;</span>
+    }
+
+    @NonNull
+    public String getTimeoutUnit() {
+<span class="fc" id="L182">        return timeoutUnit;</span>
+    }
+
+    @CheckForNull
+    public String getReason() {
+<span class="fc" id="L187">        return reason;</span>
+    }
+
+    /**
+     * Builds a {@code RemoteLockRequest} from the DSL lock step.
+     * {@code serverId} is excluded - it is a routing concern, not part of lock semantics.
+     */
+    @NonNull
+    public static RemoteLockRequest from(@NonNull LockStep step) {
+<span class="fc" id="L196">        List&lt;ExtraResource&gt; extra = null;</span>
+<span class="pc bpc" id="L197" title="1 of 4 branches missed.">        if (step.extra != null &amp;&amp; !step.extra.isEmpty()) {</span>
+<span class="fc" id="L198">            extra = step.extra.stream()</span>
+<span class="fc" id="L199">                    .map(r -&gt; new ExtraResource(r.resource, r.label, r.quantity, r.getGroup()))</span>
+<span class="fc" id="L200">                    .collect(Collectors.toList());</span>
+        }
+<span class="fc" id="L202">        return new RemoteLockRequest(</span>
+                step.resource,
+                step.label,
+                step.quantity,
+                step.variable,
+                step.inversePrecedence,
+                step.resourceSelectStrategy,
+                step.skipIfLocked,
+                extra,
+                step.priority,
+                step.timeoutForAllocateResource,
+                step.timeoutUnit,
+                step.reason,
+<span class="fc bfc" id="L215" title="All 8 branches covered.">                step.isGroupOnly()</span>
+                                || step.resource != null
+                                || step.label != null
+<span class="pc bpc" id="L218" title="1 of 2 branches missed.">                                || (step.extra != null &amp;&amp; !step.extra.isEmpty())</span>
+<span class="fc" id="L219">                        ? step.getGroup()</span>
+<span class="fc" id="L220">                        : null);</span>
+    }
+
+    // -----------------------------------------------------------------------
+
+    /** Represents an additional resource in a multi-resource lock request. */
+    @Restricted(NoExternalUse.class)
+    public static final class ExtraResource {
+        private final String group;
+
+        @CheckForNull
+        public String getGroup() {
+<span class="fc" id="L232">            return group;</span>
+        }
+
+        @CheckForNull
+        private final String resource;
+
+        @CheckForNull
+        private final String label;
+
+        private final int quantity;
+
+        public ExtraResource(@CheckForNull String resource, @CheckForNull String label, int quantity) {
+<span class="fc" id="L244">            this(resource, label, quantity, null);</span>
+<span class="fc" id="L245">        }</span>
+
+        public ExtraResource(
+<span class="fc" id="L248">                @CheckForNull String resource, @CheckForNull String label, int quantity, @CheckForNull String group) {</span>
+<span class="fc" id="L249">            this.group = hudson.Util.fixEmptyAndTrim(group);</span>
+<span class="fc" id="L250">            this.resource = resource;</span>
+<span class="fc" id="L251">            this.label = label;</span>
+<span class="fc" id="L252">            this.quantity = quantity;</span>
+<span class="fc" id="L253">        }</span>
+
+        @CheckForNull
+        public String getResource() {
+<span class="fc" id="L257">            return resource;</span>
+        }
+
+        @CheckForNull
+        public String getLabel() {
+<span class="fc" id="L262">            return label;</span>
+        }
+
+        public int getQuantity() {
+<span class="fc" id="L266">            return quantity;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

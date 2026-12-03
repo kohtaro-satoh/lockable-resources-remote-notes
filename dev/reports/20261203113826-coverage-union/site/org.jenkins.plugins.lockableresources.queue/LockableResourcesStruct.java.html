@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LockableResourcesStruct.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Remote lock harness coverage report</a> &gt; <a href="index.source.html" class="el_package">org.jenkins.plugins.lockableresources.queue</a> &gt; <span class="el_source">LockableResourcesStruct.java</span></div><h1>LockableResourcesStruct.java</h1><pre class="source lang-java linenums">/*
+ * The MIT License
+ *
+ * See the &quot;LICENSE.txt&quot; file for full copyright and license information.
+ */
+package org.jenkins.plugins.lockableresources.queue;
+
+import edu.umd.cs.findbugs.annotations.CheckForNull;
+import edu.umd.cs.findbugs.annotations.Nullable;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import hudson.EnvVars;
+import hudson.model.Descriptor;
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.List;
+import org.jenkins.plugins.lockableresources.LockableResource;
+import org.jenkins.plugins.lockableresources.LockableResourcesManager;
+import org.jenkins.plugins.lockableresources.RequiredResourcesProperty;
+import org.jenkins.plugins.lockableresources.ResourceGroup;
+import org.jenkins.plugins.lockableresources.util.SerializableSecureGroovyScript;
+import org.jenkinsci.plugins.scriptsecurity.sandbox.groovy.SecureGroovyScript;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
+
+public class LockableResourcesStruct implements Serializable {
+
+    // Note to developers: if the set of selection criteria variables evolves,
+    // do not forget to update LockableResourcesQueueTaskDispatcher.java with
+    // class BecauseResourcesLocked method getShortDescription() for user info.
+    public List&lt;LockableResource&gt; required;
+    public String label;
+    private String group;
+    private boolean groupOnly;
+
+    /** @since TODO */
+    @Restricted(NoExternalUse.class)
+    public boolean isGroupOnly() {
+<span class="fc" id="L40">        return groupOnly;</span>
+    }
+
+    /** @since TODO */
+    @Restricted(NoExternalUse.class)
+    public void setGroupOnly(boolean groupOnly) {
+<span class="fc" id="L46">        this.groupOnly = groupOnly;</span>
+<span class="fc" id="L47">    }</span>
+
+    /** @since TODO */
+    public String getGroup() {
+<span class="fc" id="L51">        return LockableResource.normalizeGroup(group);</span>
+    }
+
+    /** @since TODO */
+    public void setGroup(String group) {
+<span class="fc" id="L56">        this.group = LockableResource.normalizeGroup(group);</span>
+<span class="fc" id="L57">    }</span>
+
+    public String requiredVar;
+    public String requiredNumber;
+<span class="fc" id="L61">    public long queuedAt = 0;</span>
+
+    @CheckForNull
+    private final SerializableSecureGroovyScript serializableResourceMatchScript;
+
+    @SuppressFBWarnings(&quot;SE_TRANSIENT_FIELD_NOT_RESTORED&quot;)
+    @CheckForNull
+    private transient SecureGroovyScript resourceMatchScript;
+
+    /** Resource names to pick {@link #requiredNumber} resources from, see {@link #getCandidates()}. */
+    @CheckForNull
+    private ArrayList&lt;String&gt; candidates;
+
+    private static final long serialVersionUID = 1L;
+
+<span class="fc" id="L76">    public LockableResourcesStruct(RequiredResourcesProperty property, EnvVars env) {</span>
+<span class="fc" id="L77">        queuedAt = new Date().getTime();</span>
+<span class="fc" id="L78">        required = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L80">        List&lt;String&gt; names = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        for (String name : property.getResources()) {</span>
+<span class="fc" id="L82">            String resourceName = env.expand(name);</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">            if (resourceName == null) {</span>
+<span class="nc" id="L84">                continue;</span>
+            }
+<span class="fc" id="L86">            names.add(resourceName);</span>
+        }
+
+<span class="fc" id="L89">        LockableResourcesManager lrm = LockableResourcesManager.get();</span>
+<span class="fc" id="L90">        group = LockableResource.normalizeGroup(env.expand(property.getGroup()));</span>
+<span class="fc" id="L91">        groupOnly = property.isGroupOnly();</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        for (String name : names) {</span>
+<span class="fc" id="L93">            lrm.validateGroup(name, null, group);</span>
+<span class="fc" id="L94">        }</span>
+<span class="fc" id="L95">        this.required = lrm.fromNames(names, /*create un-existent resources */ true);</span>
+
+<span class="fc" id="L97">        label = env.expand(property.getLabelName());</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (label == null) label = &quot;&quot;;</span>
+
+<span class="fc" id="L100">        resourceMatchScript = property.getResourceMatchScript();</span>
+<span class="fc" id="L101">        serializableResourceMatchScript = new SerializableSecureGroovyScript(resourceMatchScript);</span>
+
+<span class="fc" id="L103">        requiredVar = property.getResourceNamesVar();</span>
+
+<span class="fc" id="L105">        requiredNumber = env.expand(property.getResourceNumber());</span>
+<span class="fc bfc" id="L106" title="All 4 branches covered.">        if (requiredNumber != null &amp;&amp; requiredNumber.equals(&quot;0&quot;)) requiredNumber = null;</span>
+<span class="fc" id="L107">    }</span>
+
+    /**
+     * Light-weight constructor for declaring a resource only.
+     *
+     * @param resources Resources to be required
+     */
+    public LockableResourcesStruct(@Nullable List&lt;String&gt; resources) {
+<span class="fc" id="L115">        this(resources, null, 0);</span>
+<span class="fc" id="L116">    }</span>
+
+    public LockableResourcesStruct(
+            @Nullable List&lt;String&gt; resources, @Nullable String label, int quantity, String variable) {
+<span class="nc" id="L120">        this(resources, label, quantity);</span>
+<span class="nc" id="L121">        requiredVar = variable;</span>
+<span class="nc" id="L122">    }</span>
+
+    /**
+     * Creates a request for {@code quantity} resources picked from {@code candidates}, in list order. The names are
+     * stored, not the resources, so the list is checked again each time the queue is processed.
+     *
+     * @param candidates Resource names to pick from.
+     * @param quantity Number of resources to lock, greater than 0.
+     */
+    @Restricted(NoExternalUse.class)
+    public static LockableResourcesStruct forCandidates(List&lt;String&gt; candidates, int quantity) {
+<span class="fc" id="L133">        LockableResourcesStruct struct = new LockableResourcesStruct(null, null, quantity);</span>
+<span class="fc" id="L134">        struct.candidates = new ArrayList&lt;&gt;(candidates);</span>
+<span class="fc" id="L135">        return struct;</span>
+    }
+
+<span class="fc" id="L138">    public LockableResourcesStruct(@Nullable List&lt;String&gt; resources, @Nullable String label, int quantity) {</span>
+<span class="fc" id="L139">        queuedAt = new Date().getTime();</span>
+<span class="fc" id="L140">        required = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        if (resources != null) {</span>
+            /// FIXME do we shall check here if resources.size() &gt;= quantity
+<span class="fc bfc" id="L143" title="All 2 branches covered.">            for (String resource : resources) {</span>
+<span class="fc" id="L144">                LockableResource r = LockableResourcesManager.get().fromName(resource);</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">                if (r != null) {</span>
+<span class="fc" id="L146">                    this.required.add(r);</span>
+                }
+<span class="fc" id="L148">            }</span>
+        }
+
+<span class="fc" id="L151">        this.label = label;</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        if (this.label == null) {</span>
+<span class="fc" id="L153">            this.label = &quot;&quot;;</span>
+        }
+
+<span class="fc" id="L156">        this.requiredNumber = null;</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">        if (quantity &gt; 0) {</span>
+<span class="fc" id="L158">            this.requiredNumber = String.valueOf(quantity);</span>
+        }
+
+        // We do not support
+<span class="fc" id="L162">        this.serializableResourceMatchScript = null;</span>
+<span class="fc" id="L163">        this.resourceMatchScript = null;</span>
+<span class="fc" id="L164">    }</span>
+
+    /**
+     * Gets a system Groovy script to be executed in order to determine if the {@link
+     * LockableResource} matches the condition.
+     *
+     * @return System Groovy Script if defined
+     * @see
+     *     LockableResource#scriptMatches(org.jenkinsci.plugins.scriptsecurity.sandbox.groovy.SecureGroovyScript,
+     *     java.util.Map)
+     * @since 2.1
+     */
+    @CheckForNull
+    public SecureGroovyScript getResourceMatchScript() throws Descriptor.FormException {
+<span class="fc bfc" id="L178" title="All 4 branches covered.">        if (resourceMatchScript == null &amp;&amp; serializableResourceMatchScript != null) {</span>
+            // this is probably high defensive code, because
+<span class="fc" id="L180">            resourceMatchScript = serializableResourceMatchScript.rehydrate();</span>
+        }
+<span class="fc" id="L182">        return resourceMatchScript;</span>
+    }
+
+    @CheckForNull
+    public String getResourceMatchScriptText() {
+<span class="pc bpc" id="L187" title="1 of 2 branches missed.">        return serializableResourceMatchScript != null ? serializableResourceMatchScript.getScript() : null;</span>
+    }
+
+    /**
+     * Gets the resource names to pick from.
+     *
+     * @return the candidate names in list order, or {@code null} if this request does not use candidates
+     */
+    @CheckForNull
+    @Restricted(NoExternalUse.class)
+    public List&lt;String&gt; getCandidates() {
+<span class="fc bfc" id="L198" title="All 2 branches covered.">        return candidates != null ? Collections.unmodifiableList(candidates) : null;</span>
+    }
+
+    @Override
+    public String toString() {
+<span class="fc" id="L203">        String str = &quot;&quot;;</span>
+<span class="pc bpc" id="L204" title="1 of 4 branches missed.">        if (this.required != null &amp;&amp; !this.required.isEmpty()) {</span>
+<span class="fc" id="L205">            str += &quot;Required resources: &quot; + this.required;</span>
+        }
+<span class="pc bpc" id="L207" title="1 of 4 branches missed.">        if (this.label != null &amp;&amp; !this.label.isEmpty()) {</span>
+<span class="fc" id="L208">            str += &quot;Required label: &quot; + this.label;</span>
+        }
+<span class="fc bfc" id="L210" title="All 2 branches covered.">        if (this.resourceMatchScript != null) {</span>
+<span class="fc" id="L211">            str += &quot;Required label script: &quot; + this.resourceMatchScript.getScript();</span>
+        }
+<span class="fc bfc" id="L213" title="All 2 branches covered.">        if (this.candidates != null) {</span>
+<span class="pc bpc" id="L214" title="1 of 2 branches missed.">            str += (str.isEmpty() ? &quot;&quot; : &quot;, &quot;) + &quot;Required candidates: &quot; + this.candidates;</span>
+        }
+<span class="fc bfc" id="L216" title="All 2 branches covered.">        if (this.requiredVar != null) {</span>
+<span class="fc" id="L217">            str += &quot;, Variable name: &quot; + this.requiredVar;</span>
+        }
+<span class="fc bfc" id="L219" title="All 2 branches covered.">        if (this.requiredNumber != null) {</span>
+<span class="fc" id="L220">            str += &quot;, Number of resources: &quot; + this.requiredNumber;</span>
+        }
+<span class="fc bfc" id="L222" title="All 2 branches covered.">        if (!ResourceGroup.DEFAULT_NAME.equals(getGroup())) {</span>
+<span class="fc" id="L223">            str += &quot;, Group: &quot; + getGroup();</span>
+        }
+<span class="fc" id="L225">        return str;</span>
+    }
+
+    /** Check if the *resource* is required by this struct / queue */
+    @Restricted(NoExternalUse.class)
+    public boolean isResourceRequired(final LockableResource resource) {
+<span class="pc bpc" id="L231" title="1 of 2 branches missed.">        if (resource == null) {</span>
+<span class="nc" id="L232">            return false;</span>
+        }
+<span class="fc" id="L234">        return LockableResourcesManager.getResourcesNames(this.required).contains(resource.getName());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

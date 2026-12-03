@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ResourceMatcher.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Remote lock harness coverage report</a> &gt; <a href="index.source.html" class="el_package">org.jenkins.plugins.lockableresources</a> &gt; <span class="el_source">ResourceMatcher.java</span></div><h1>ResourceMatcher.java</h1><pre class="source lang-java linenums">/*
+ * The MIT License
+ *
+ * See the &quot;LICENSE.txt&quot; file for full copyright and license information.
+ */
+package org.jenkins.plugins.lockableresources;
+
+import edu.umd.cs.findbugs.annotations.CheckForNull;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Finds a complete, distinct assignment using augmenting paths, in O(slots * edges) time. */
+final class ResourceMatcher {
+    private ResourceMatcher() {}
+
+    /** Returns one resource per slot in input order, or null when no complete matching exists. */
+    @CheckForNull
+    static &lt;T&gt; List&lt;T&gt; match(List&lt;List&lt;T&gt;&gt; candidatesPerSlot) {
+<span class="fc" id="L24">        List&lt;T&gt; assignments = new ArrayList&lt;&gt;(Collections.nCopies(candidatesPerSlot.size(), null));</span>
+<span class="fc" id="L25">        Map&lt;T, Integer&gt; owners = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L26" title="All 2 branches covered.">        for (int slot = 0; slot &lt; candidatesPerSlot.size(); slot++) {</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">            if (!augment(slot, candidatesPerSlot, assignments, owners)) {</span>
+<span class="fc" id="L28">                return null;</span>
+            }
+        }
+<span class="fc" id="L31">        return assignments;</span>
+    }
+
+    private static &lt;T&gt; boolean augment(
+            int start, List&lt;List&lt;T&gt;&gt; candidatesPerSlot, List&lt;T&gt; assignments, Map&lt;T, Integer&gt; owners) {
+<span class="fc" id="L36">        int[] parents = new int[candidatesPerSlot.size()];</span>
+<span class="fc" id="L37">        Arrays.fill(parents, -2);</span>
+<span class="fc" id="L38">        parents[start] = -1;</span>
+<span class="fc" id="L39">        Map&lt;Integer, T&gt; incomingResources = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L40">        ArrayDeque&lt;Integer&gt; pending = new ArrayDeque&lt;&gt;();</span>
+<span class="fc" id="L41">        pending.add(start);</span>
+
+        // Breadth-first search avoids recursion depth limits on long reassignment chains.
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        while (!pending.isEmpty()) {</span>
+<span class="fc" id="L45">            int slot = pending.remove();</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">            for (T resource : candidatesPerSlot.get(slot)) {</span>
+<span class="fc" id="L47">                Integer owner = owners.get(resource);</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">                if (owner == null) {</span>
+<span class="fc" id="L49">                    int current = slot;</span>
+<span class="fc" id="L50">                    T replacement = resource;</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">                    while (current != -1) {</span>
+<span class="fc" id="L52">                        owners.put(replacement, current);</span>
+<span class="fc" id="L53">                        assignments.set(current, replacement);</span>
+<span class="fc" id="L54">                        replacement = incomingResources.get(current);</span>
+<span class="fc" id="L55">                        current = parents[current];</span>
+                    }
+<span class="fc" id="L57">                    return true;</span>
+                }
+<span class="fc bfc" id="L59" title="All 2 branches covered.">                if (parents[owner] == -2) {</span>
+<span class="fc" id="L60">                    parents[owner] = slot;</span>
+<span class="fc" id="L61">                    incomingResources.put(owner, resource);</span>
+<span class="fc" id="L62">                    pending.add(owner);</span>
+                }
+<span class="fc" id="L64">            }</span>
+<span class="fc" id="L65">        }</span>
+<span class="fc" id="L66">        return false;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

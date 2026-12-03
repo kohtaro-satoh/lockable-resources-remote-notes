@@ -1,0 +1,457 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RemoteApiClient.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Remote lock harness coverage report</a> &gt; <a href="index.source.html" class="el_package">org.jenkins.plugins.lockableresources.remote</a> &gt; <span class="el_source">RemoteApiClient.java</span></div><h1>RemoteApiClient.java</h1><pre class="source lang-java linenums">/*
+ * The MIT License
+ *
+ * See the &quot;LICENSE.txt&quot; file for full copyright and license information.
+ */
+package org.jenkins.plugins.lockableresources.remote;
+
+import edu.umd.cs.findbugs.annotations.CheckForNull;
+import edu.umd.cs.findbugs.annotations.NonNull;
+import java.io.IOException;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import net.sf.json.JSONArray;
+import net.sf.json.JSONObject;
+import org.jenkins.plugins.lockableresources.RemoteConnection;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
+
+/**
+ * Thin HTTP client for the remote lock API.
+ */
+@Restricted(NoExternalUse.class)
+public class RemoteApiClient {
+
+<span class="fc" id="L38">    private static final Logger LOGGER = Logger.getLogger(RemoteApiClient.class.getName());</span>
+    private static final int MAX_LOGGED_BODY_CHARS = 512;
+
+    private final HttpClient httpClient;
+    private final Duration requestTimeout;
+
+    public RemoteApiClient() {
+<span class="fc" id="L45">        this(Duration.ofSeconds(RemoteClientDefaults.DEFAULT_REQUEST_TIMEOUT_SECONDS));</span>
+<span class="fc" id="L46">    }</span>
+
+<span class="fc" id="L48">    public RemoteApiClient(@NonNull Duration requestTimeout) {</span>
+<span class="fc" id="L49">        this.httpClient = HttpClient.newBuilder().connectTimeout(requestTimeout).build();</span>
+<span class="fc" id="L50">        this.requestTimeout = requestTimeout;</span>
+<span class="fc" id="L51">    }</span>
+
+    /**
+     * POST /acquire and return accepted lockId.
+     */
+    @NonNull
+    public String enqueueAcquire(
+            @NonNull RemoteConnection remote,
+            @NonNull String authorizationHeader,
+            @NonNull RemoteLockRequest lockRequest,
+            int heartbeatIntervalSeconds,
+            @CheckForNull String clientId)
+            throws RemoteApiException {
+<span class="fc" id="L64">        JSONObject requestBody = new JSONObject();</span>
+<span class="fc" id="L65">        requestBody.put(&quot;lockRequest&quot;, buildLockRequestJson(lockRequest));</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        if (heartbeatIntervalSeconds &gt; 0) {</span>
+<span class="fc" id="L67">            requestBody.put(&quot;heartbeatIntervalSeconds&quot;, heartbeatIntervalSeconds);</span>
+        }
+<span class="pc bpc" id="L69" title="1 of 4 branches missed.">        if (clientId != null &amp;&amp; !clientId.isEmpty()) {</span>
+<span class="fc" id="L70">            requestBody.put(&quot;clientId&quot;, clientId);</span>
+        }
+
+<span class="fc" id="L73">        HttpRequest.Builder requestBuilder = HttpRequest.newBuilder(resolve(remote, &quot;/acquire/&quot;))</span>
+<span class="fc" id="L74">                .header(&quot;Accept&quot;, &quot;application/json&quot;)</span>
+<span class="fc" id="L75">                .header(&quot;Content-Type&quot;, &quot;application/json&quot;)</span>
+<span class="fc" id="L76">                .timeout(requestTimeout)</span>
+<span class="fc" id="L77">                .POST(HttpRequest.BodyPublishers.ofString(requestBody.toString()));</span>
+
+<span class="fc" id="L79">        applyAuthorizationHeader(requestBuilder, authorizationHeader);</span>
+<span class="fc" id="L80">        HttpRequest request = requestBuilder.build();</span>
+
+<span class="fc" id="L82">        DecodedJsonResponse decoded = sendAndDecodeJson(remote.getServerId(), &quot;POST&quot;, &quot;/acquire/&quot;, request);</span>
+<span class="fc" id="L83">        JSONObject response = decoded.body;</span>
+<span class="fc" id="L84">        String lockId = extractLockId(response, null);</span>
+<span class="pc bpc" id="L85" title="1 of 4 branches missed.">        if (lockId == null || lockId.isEmpty()) {</span>
+<span class="fc" id="L86">            throw new RemoteApiException(</span>
+                    &quot;Remote acquire response did not contain lockId&quot;,
+                    decoded.httpStatus,
+<span class="fc" id="L89">                    remote.getServerId(),</span>
+                    &quot;INVALID_RESPONSE&quot;);
+        }
+<span class="fc" id="L92">        return lockId;</span>
+    }
+
+    private JSONObject buildLockRequestJson(RemoteLockRequest lr) {
+<span class="fc" id="L96">        JSONObject json = new JSONObject();</span>
+<span class="fc" id="L97">        List&lt;RemoteLockRequest.ExtraResource&gt; extra = lr.getExtra();</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">        if (lr.isGroupOnly()</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">                || lr.getResource() != null</span>
+<span class="pc bpc" id="L100" title="3 of 4 branches missed.">                || lr.getLabel() != null</span>
+<span class="nc bnc" id="L101" title="All 2 branches missed.">                || (extra != null &amp;&amp; !extra.isEmpty())) {</span>
+<span class="fc" id="L102">            json.put(&quot;group&quot;, lr.getGroup());</span>
+        }
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (lr.getResource() != null) {</span>
+<span class="fc" id="L105">            json.put(&quot;resource&quot;, lr.getResource());</span>
+        }
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (lr.getLabel() != null) {</span>
+<span class="fc" id="L108">            json.put(&quot;label&quot;, lr.getLabel());</span>
+        }
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (lr.getQuantity() &gt; 0) {</span>
+<span class="fc" id="L111">            json.put(&quot;quantity&quot;, lr.getQuantity());</span>
+        }
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (lr.getVariable() != null) {</span>
+<span class="fc" id="L114">            json.put(&quot;variable&quot;, lr.getVariable());</span>
+        }
+<span class="fc" id="L116">        json.put(&quot;inversePrecedence&quot;, lr.isInversePrecedence());</span>
+<span class="fc" id="L117">        json.put(&quot;resourceSelectStrategy&quot;, lr.getResourceSelectStrategy());</span>
+<span class="fc" id="L118">        json.put(&quot;skipIfLocked&quot;, lr.isSkipIfLocked());</span>
+<span class="pc bpc" id="L119" title="1 of 4 branches missed.">        if (extra != null &amp;&amp; !extra.isEmpty()) {</span>
+<span class="fc" id="L120">            JSONArray extraJson = new JSONArray();</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">            for (RemoteLockRequest.ExtraResource r : extra) {</span>
+<span class="fc" id="L122">                JSONObject rJson = new JSONObject();</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">                if (r.getGroup() != null) rJson.put(&quot;group&quot;, r.getGroup());</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">                if (r.getResource() != null) rJson.put(&quot;resource&quot;, r.getResource());</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">                if (r.getLabel() != null) rJson.put(&quot;label&quot;, r.getLabel());</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">                if (r.getQuantity() &gt; 0) rJson.put(&quot;quantity&quot;, r.getQuantity());</span>
+<span class="fc" id="L127">                extraJson.add(rJson);</span>
+<span class="fc" id="L128">            }</span>
+<span class="fc" id="L129">            json.put(&quot;extra&quot;, extraJson);</span>
+        }
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (lr.getPriority() &gt; 0) {</span>
+<span class="fc" id="L132">            json.put(&quot;priority&quot;, lr.getPriority());</span>
+        }
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        if (lr.getTimeoutForAllocateResource() &gt; 0) {</span>
+<span class="fc" id="L135">            json.put(&quot;timeoutForAllocateResource&quot;, lr.getTimeoutForAllocateResource());</span>
+        }
+<span class="fc" id="L137">        json.put(&quot;timeoutUnit&quot;, lr.getTimeoutUnit());</span>
+<span class="pc bpc" id="L138" title="1 of 2 branches missed.">        if (lr.getReason() != null) {</span>
+<span class="nc" id="L139">            json.put(&quot;reason&quot;, lr.getReason());</span>
+        }
+<span class="fc" id="L141">        return json;</span>
+    }
+
+    /**
+     * GET /acquire/{requestId}.
+     */
+    @NonNull
+    public RemoteAcquireStatus getAcquireStatus(
+            @NonNull RemoteConnection remote, @NonNull String authorizationHeader, @NonNull String lockId)
+            throws RemoteApiException {
+<span class="fc" id="L151">        String encodedLockId = URLEncoder.encode(lockId, StandardCharsets.UTF_8);</span>
+<span class="fc" id="L152">        String path = &quot;/acquire/&quot; + encodedLockId + &quot;/&quot;;</span>
+<span class="fc" id="L153">        HttpRequest.Builder requestBuilder = HttpRequest.newBuilder(resolve(remote, path))</span>
+<span class="fc" id="L154">                .header(&quot;Accept&quot;, &quot;application/json&quot;)</span>
+<span class="fc" id="L155">                .timeout(requestTimeout)</span>
+<span class="fc" id="L156">                .GET();</span>
+
+<span class="fc" id="L158">        applyAuthorizationHeader(requestBuilder, authorizationHeader);</span>
+<span class="fc" id="L159">        HttpRequest request = requestBuilder.build();</span>
+
+<span class="fc" id="L161">        DecodedJsonResponse decoded = sendAndDecodeJson(remote.getServerId(), &quot;GET&quot;, path, request);</span>
+<span class="fc" id="L162">        JSONObject response = decoded.body;</span>
+<span class="fc" id="L163">        Map&lt;String, String&gt; lockEnvVars = null;</span>
+<span class="fc" id="L164">        JSONObject envVarsJson = response.optJSONObject(&quot;lockEnvVars&quot;);</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        if (envVarsJson != null) {</span>
+<span class="fc" id="L166">            Map&lt;String, String&gt; map = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">            for (Object key : envVarsJson.keySet()) {</span>
+<span class="fc" id="L168">                map.put(String.valueOf(key), envVarsJson.optString(String.valueOf(key)));</span>
+<span class="fc" id="L169">            }</span>
+<span class="fc" id="L170">            lockEnvVars = Collections.unmodifiableMap(map);</span>
+        }
+<span class="fc" id="L172">        List&lt;String&gt; resourceNames = null;</span>
+<span class="fc" id="L173">        net.sf.json.JSONArray resourcesJson = response.optJSONArray(&quot;resources&quot;);</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        if (resourcesJson != null) {</span>
+<span class="fc" id="L175">            List&lt;String&gt; names = new ArrayList&lt;&gt;(resourcesJson.size());</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">            for (int i = 0; i &lt; resourcesJson.size(); i++) {</span>
+<span class="fc" id="L177">                names.add(resourcesJson.getString(i));</span>
+            }
+<span class="fc" id="L179">            resourceNames = Collections.unmodifiableList(names);</span>
+        }
+<span class="fc" id="L181">        return new RemoteAcquireStatus(</span>
+<span class="fc" id="L182">                extractLockId(response, lockId),</span>
+<span class="fc" id="L183">                RemoteAcquireState.fromString(response.optString(&quot;state&quot;, null)),</span>
+<span class="fc" id="L184">                response.optString(&quot;errorCode&quot;, null),</span>
+<span class="fc" id="L185">                response.optString(&quot;message&quot;, null),</span>
+                lockEnvVars,
+                resourceNames);
+    }
+
+    /**
+     * GET /resources - what the remote publishes, plus whether it is accepting new acquires.
+     */
+    @NonNull
+    public RemoteCatalog listResources(@NonNull RemoteConnection remote, @NonNull String authorizationHeader)
+            throws RemoteApiException {
+<span class="fc" id="L196">        String path = &quot;/resources/&quot;;</span>
+<span class="fc" id="L197">        HttpRequest.Builder requestBuilder = HttpRequest.newBuilder(resolve(remote, path))</span>
+<span class="fc" id="L198">                .header(&quot;Accept&quot;, &quot;application/json&quot;)</span>
+<span class="fc" id="L199">                .timeout(requestTimeout)</span>
+<span class="fc" id="L200">                .GET();</span>
+<span class="fc" id="L201">        applyAuthorizationHeader(requestBuilder, authorizationHeader);</span>
+
+<span class="fc" id="L203">        DecodedJsonResponse decoded = sendAndDecodeJson(remote.getServerId(), &quot;GET&quot;, path, requestBuilder.build());</span>
+<span class="fc" id="L204">        JSONObject response = decoded.body;</span>
+
+<span class="fc" id="L206">        List&lt;RemoteCatalog.Resource&gt; resources = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L207">        net.sf.json.JSONArray array = response.optJSONArray(&quot;resources&quot;);</span>
+<span class="pc bpc" id="L208" title="1 of 2 branches missed.">        if (array != null) {</span>
+<span class="fc bfc" id="L209" title="All 2 branches covered.">            for (int i = 0; i &lt; array.size(); i++) {</span>
+<span class="fc" id="L210">                JSONObject r = array.getJSONObject(i);</span>
+<span class="fc" id="L211">                List&lt;String&gt; labels = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L212">                net.sf.json.JSONArray labelsJson = r.optJSONArray(&quot;labels&quot;);</span>
+<span class="fc bfc" id="L213" title="All 2 branches covered.">                if (labelsJson != null) {</span>
+<span class="fc bfc" id="L214" title="All 2 branches covered.">                    for (int k = 0; k &lt; labelsJson.size(); k++) {</span>
+<span class="fc" id="L215">                        labels.add(labelsJson.getString(k));</span>
+                    }
+                }
+<span class="fc" id="L218">                resources.add(new RemoteCatalog.Resource(</span>
+<span class="fc" id="L219">                        r.optString(&quot;name&quot;, &quot;&quot;),</span>
+                        labels,
+<span class="fc" id="L221">                        r.optString(&quot;description&quot;, &quot;&quot;),</span>
+<span class="fc" id="L222">                        r.optString(&quot;state&quot;, &quot;&quot;),</span>
+<span class="fc" id="L223">                        r.optString(&quot;heldByKind&quot;, &quot;&quot;),</span>
+<span class="fc" id="L224">                        r.optString(&quot;heldByClientId&quot;, &quot;&quot;),</span>
+<span class="fc" id="L225">                        r.optLong(&quot;since&quot;, 0),</span>
+<span class="fc" id="L226">                        r.optString(&quot;group&quot;, null)));</span>
+            }
+        }
+<span class="fc" id="L229">        return new RemoteCatalog(</span>
+<span class="fc" id="L230">                remote.getServerId(),</span>
+                resources,
+<span class="fc" id="L232">                response.optBoolean(&quot;acceptNewAcquires&quot;, true),</span>
+<span class="fc" id="L233">                System.currentTimeMillis(),</span>
+                null);
+    }
+
+    /**
+     * POST /lease/{lockId}/heartbeat.
+     */
+    public void heartbeatLease(
+            @NonNull RemoteConnection remote, @NonNull String authorizationHeader, @NonNull String lockId)
+            throws RemoteApiException {
+<span class="fc" id="L243">        String encodedLockId = URLEncoder.encode(lockId, StandardCharsets.UTF_8);</span>
+<span class="fc" id="L244">        String path = &quot;/lease/&quot; + encodedLockId + &quot;/heartbeat&quot;;</span>
+<span class="fc" id="L245">        HttpRequest.Builder requestBuilder = HttpRequest.newBuilder(resolve(remote, path))</span>
+<span class="fc" id="L246">                .header(&quot;Accept&quot;, &quot;application/json&quot;)</span>
+<span class="fc" id="L247">                .timeout(requestTimeout)</span>
+<span class="fc" id="L248">                .POST(HttpRequest.BodyPublishers.noBody());</span>
+
+<span class="fc" id="L250">        applyAuthorizationHeader(requestBuilder, authorizationHeader);</span>
+<span class="fc" id="L251">        HttpRequest request = requestBuilder.build();</span>
+<span class="fc" id="L252">        send(remote.getServerId(), &quot;POST&quot;, path, request);</span>
+<span class="fc" id="L253">    }</span>
+
+    /**
+     * POST /lease/{lockId}/release.
+     */
+    public void releaseLease(
+            @NonNull RemoteConnection remote, @NonNull String authorizationHeader, @NonNull String lockId)
+            throws RemoteApiException {
+<span class="fc" id="L261">        String encodedLockId = URLEncoder.encode(lockId, StandardCharsets.UTF_8);</span>
+<span class="fc" id="L262">        String path = &quot;/lease/&quot; + encodedLockId + &quot;/release&quot;;</span>
+<span class="fc" id="L263">        HttpRequest.Builder requestBuilder = HttpRequest.newBuilder(resolve(remote, path))</span>
+<span class="fc" id="L264">                .header(&quot;Accept&quot;, &quot;application/json&quot;)</span>
+<span class="fc" id="L265">                .timeout(requestTimeout)</span>
+<span class="fc" id="L266">                .POST(HttpRequest.BodyPublishers.noBody());</span>
+
+<span class="fc" id="L268">        applyAuthorizationHeader(requestBuilder, authorizationHeader);</span>
+<span class="fc" id="L269">        HttpRequest request = requestBuilder.build();</span>
+<span class="fc" id="L270">        send(remote.getServerId(), &quot;POST&quot;, path, request);</span>
+<span class="fc" id="L271">    }</span>
+
+    /**
+     * POST /lease/{lockId}/update - changes a resource the lock holds (the remote {@code updateLock}).
+     *
+     * @param fields what to change, in the server's field names ({@code resource}, {@code disabledCause})
+     */
+    public void updateLease(
+            @NonNull RemoteConnection remote,
+            @NonNull String authorizationHeader,
+            @NonNull String lockId,
+            @NonNull JSONObject fields)
+            throws RemoteApiException {
+<span class="fc" id="L284">        String encodedLockId = URLEncoder.encode(lockId, StandardCharsets.UTF_8);</span>
+<span class="fc" id="L285">        String path = &quot;/lease/&quot; + encodedLockId + &quot;/update&quot;;</span>
+<span class="fc" id="L286">        HttpRequest.Builder requestBuilder = HttpRequest.newBuilder(resolve(remote, path))</span>
+<span class="fc" id="L287">                .header(&quot;Accept&quot;, &quot;application/json&quot;)</span>
+<span class="fc" id="L288">                .header(&quot;Content-Type&quot;, &quot;application/json&quot;)</span>
+<span class="fc" id="L289">                .timeout(requestTimeout)</span>
+<span class="fc" id="L290">                .POST(HttpRequest.BodyPublishers.ofString(fields.toString()));</span>
+
+<span class="fc" id="L292">        applyAuthorizationHeader(requestBuilder, authorizationHeader);</span>
+<span class="fc" id="L293">        HttpRequest request = requestBuilder.build();</span>
+<span class="fc" id="L294">        send(remote.getServerId(), &quot;POST&quot;, path, request);</span>
+<span class="fc" id="L295">    }</span>
+
+    private DecodedJsonResponse sendAndDecodeJson(String serverId, String method, String path, HttpRequest request)
+            throws RemoteApiException {
+<span class="fc" id="L299">        HttpResponse&lt;String&gt; response = send(serverId, method, path, request);</span>
+<span class="fc" id="L300">        int status = response.statusCode();</span>
+<span class="fc" id="L301">        String body = response.body();</span>
+<span class="pc bpc" id="L302" title="2 of 4 branches missed.">        if (body == null || body.isEmpty()) {</span>
+<span class="nc" id="L303">            return new DecodedJsonResponse(new JSONObject(), status);</span>
+        }
+        try {
+<span class="fc" id="L306">            return new DecodedJsonResponse(JSONObject.fromObject(body), status);</span>
+<span class="fc" id="L307">        } catch (RuntimeException ex) {</span>
+<span class="fc" id="L308">            LOGGER.log(</span>
+                    Level.WARNING,
+                    &quot;Remote JSON parse failure: serverId={0}, method={1}, path={2}, status={3}, bodyPreview={4}&quot;,
+<span class="fc" id="L311">                    new Object[] {serverId, method, path, status, abbreviateForLog(body)});</span>
+<span class="fc" id="L312">            throw new RemoteApiException(</span>
+                    &quot;Remote response is not valid JSON for &quot; + method + &quot; &quot; + path, status, serverId, &quot;INVALID_JSON&quot;);
+        }
+    }
+
+    private String extractLockId(JSONObject response, String fallbackLockId) {
+<span class="fc" id="L318">        String lockId = response.optString(&quot;lockId&quot;, null);</span>
+<span class="pc bpc" id="L319" title="1 of 4 branches missed.">        if (lockId == null || lockId.isEmpty()) {</span>
+<span class="fc" id="L320">            lockId = response.optString(&quot;requestId&quot;, null);</span>
+        }
+<span class="pc bpc" id="L322" title="1 of 4 branches missed.">        if (lockId == null || lockId.isEmpty()) {</span>
+<span class="fc" id="L323">            lockId = response.optString(&quot;leaseId&quot;, null);</span>
+        }
+<span class="pc bpc" id="L325" title="4 of 8 branches missed.">        if ((lockId == null || lockId.isEmpty()) &amp;&amp; fallbackLockId != null &amp;&amp; !fallbackLockId.isEmpty()) {</span>
+<span class="nc" id="L326">            return fallbackLockId;</span>
+        }
+<span class="fc" id="L328">        return lockId;</span>
+    }
+
+    private HttpResponse&lt;String&gt; send(String serverId, String method, String path, HttpRequest request)
+            throws RemoteApiException {
+        try {
+<span class="fc" id="L334">            HttpResponse&lt;String&gt; response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());</span>
+<span class="fc" id="L335">            int status = response.statusCode();</span>
+<span class="fc bfc" id="L336" title="All 2 branches covered.">            if (status &gt;= 400) {</span>
+<span class="fc" id="L337">                String remoteCode = extractRemoteCode(response.body());</span>
+<span class="fc" id="L338">                String remoteMessage = extractRemoteMessage(response.body());</span>
+<span class="fc" id="L339">                StringBuilder message = new StringBuilder();</span>
+<span class="fc" id="L340">                message.append(&quot;Remote API request failed: &quot;)</span>
+<span class="fc" id="L341">                        .append(method)</span>
+<span class="fc" id="L342">                        .append(&quot; &quot;)</span>
+<span class="fc" id="L343">                        .append(path)</span>
+<span class="fc" id="L344">                        .append(&quot; returned HTTP &quot;)</span>
+<span class="fc" id="L345">                        .append(status)</span>
+<span class="fc" id="L346">                        .append(&quot; (serverId=&quot;)</span>
+<span class="fc" id="L347">                        .append(serverId);</span>
+<span class="pc bpc" id="L348" title="1 of 4 branches missed.">                if (remoteCode != null &amp;&amp; !remoteCode.isEmpty()) {</span>
+<span class="fc" id="L349">                    message.append(&quot;, errorCode=&quot;).append(remoteCode);</span>
+                }
+<span class="pc bpc" id="L351" title="1 of 4 branches missed.">                if (remoteMessage != null &amp;&amp; !remoteMessage.isEmpty()) {</span>
+<span class="fc" id="L352">                    message.append(&quot;, message=&quot;).append(remoteMessage);</span>
+                }
+<span class="fc" id="L354">                message.append(&quot;)&quot;);</span>
+<span class="fc bfc" id="L355" title="All 2 branches covered.">                if (status == 404) {</span>
+<span class="fc" id="L356">                    message.append(</span>
+                            &quot;. Verify the remote base URL/context path and that the target resource or label exists and is exposed by exposeLabel.&quot;);
+                }
+<span class="fc" id="L359">                throw new RemoteApiException(message.toString(), status, serverId, remoteCode);</span>
+            }
+<span class="fc" id="L361">            return response;</span>
+<span class="fc" id="L362">        } catch (RemoteApiException ex) {</span>
+<span class="fc" id="L363">            throw ex;</span>
+<span class="fc" id="L364">        } catch (InterruptedException ex) {</span>
+<span class="fc" id="L365">            Thread.currentThread().interrupt();</span>
+<span class="fc" id="L366">            throw new RemoteApiException(&quot;Remote API request interrupted: &quot; + method + &quot; &quot; + path, ex, serverId);</span>
+<span class="fc" id="L367">        } catch (IOException ex) {</span>
+<span class="fc" id="L368">            LOGGER.log(</span>
+                    Level.WARNING,
+                    &quot;Remote API communication failure (fail-closed): serverId={0}, method={1}, path={2}, message={3}&quot;,
+<span class="fc" id="L371">                    new Object[] {serverId, method, path, ex.getMessage()});</span>
+<span class="fc" id="L372">            throw new RemoteApiException(&quot;Remote API communication failure: &quot; + method + &quot; &quot; + path, ex, serverId);</span>
+        }
+    }
+
+    private String extractRemoteMessage(String responseBody) {
+<span class="pc bpc" id="L377" title="2 of 4 branches missed.">        if (responseBody == null || responseBody.isEmpty()) {</span>
+<span class="nc" id="L378">            return null;</span>
+        }
+        try {
+<span class="fc" id="L381">            JSONObject json = JSONObject.fromObject(responseBody);</span>
+<span class="fc" id="L382">            String message = json.optString(&quot;message&quot;, null);</span>
+<span class="pc bpc" id="L383" title="2 of 4 branches missed.">            if (message == null || message.isEmpty()) {</span>
+<span class="nc" id="L384">                return null;</span>
+            }
+<span class="fc" id="L386">            return abbreviateForLog(message);</span>
+<span class="fc" id="L387">        } catch (RuntimeException ex) {</span>
+<span class="fc" id="L388">            return null;</span>
+        }
+    }
+
+    private String extractRemoteCode(String responseBody) {
+<span class="pc bpc" id="L393" title="2 of 4 branches missed.">        if (responseBody == null || responseBody.isEmpty()) {</span>
+<span class="nc" id="L394">            return null;</span>
+        }
+        try {
+<span class="fc" id="L397">            JSONObject json = JSONObject.fromObject(responseBody);</span>
+<span class="fc" id="L398">            String code = json.optString(&quot;errorCode&quot;, null);</span>
+<span class="pc bpc" id="L399" title="1 of 4 branches missed.">            if (code == null || code.isEmpty()) {</span>
+<span class="fc" id="L400">                code = json.optString(&quot;code&quot;, null);</span>
+            }
+<span class="fc" id="L402">            return code;</span>
+<span class="fc" id="L403">        } catch (RuntimeException ex) {</span>
+<span class="fc" id="L404">            return null;</span>
+        }
+    }
+
+    private URI resolve(RemoteConnection remote, String path) throws RemoteApiException {
+<span class="fc" id="L409">        String baseUrl = remote.getUrl();</span>
+<span class="pc bpc" id="L410" title="1 of 4 branches missed.">        if (baseUrl == null || baseUrl.trim().isEmpty()) {</span>
+<span class="fc" id="L411">            throw new RemoteApiException(</span>
+<span class="fc" id="L412">                    &quot;Remote base URL is empty for serverId=&quot; + remote.getServerId(),</span>
+                    -1,
+<span class="fc" id="L414">                    remote.getServerId(),</span>
+                    &quot;INVALID_CONFIGURATION&quot;);
+        }
+        try {
+<span class="fc bfc" id="L418" title="All 2 branches covered.">            String normalized = baseUrl.endsWith(&quot;/&quot;) ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;</span>
+<span class="fc" id="L419">            return URI.create(normalized + RemoteClientDefaults.REMOTE_API_BASE_PATH + path);</span>
+<span class="nc" id="L420">        } catch (IllegalArgumentException ex) {</span>
+<span class="nc" id="L421">            throw new RemoteApiException(</span>
+<span class="nc" id="L422">                    &quot;Remote base URL is invalid for serverId=&quot; + remote.getServerId() + &quot;: &quot; + baseUrl,</span>
+                    -1,
+<span class="nc" id="L424">                    remote.getServerId(),</span>
+                    &quot;INVALID_CONFIGURATION&quot;);
+        }
+    }
+
+    private static String abbreviateForLog(String text) {
+<span class="pc bpc" id="L430" title="1 of 2 branches missed.">        if (text == null) {</span>
+<span class="nc" id="L431">            return &quot;&lt;null&gt;&quot;;</span>
+        }
+<span class="fc" id="L433">        String oneLine = text.replace('\n', ' ').replace('\r', ' ');</span>
+<span class="pc bpc" id="L434" title="1 of 2 branches missed.">        if (oneLine.length() &lt;= MAX_LOGGED_BODY_CHARS) {</span>
+<span class="fc" id="L435">            return oneLine;</span>
+        }
+<span class="nc" id="L437">        return oneLine.substring(0, MAX_LOGGED_BODY_CHARS)</span>
+<span class="nc" id="L438">                + String.format(Locale.ENGLISH, &quot;...(truncated, total=%d chars)&quot;, oneLine.length());</span>
+    }
+
+    private void applyAuthorizationHeader(HttpRequest.Builder requestBuilder, String authorizationHeader) {
+<span class="fc bfc" id="L442" title="All 4 branches covered.">        if (authorizationHeader != null &amp;&amp; !authorizationHeader.trim().isEmpty()) {</span>
+<span class="fc" id="L443">            requestBuilder.header(&quot;Authorization&quot;, authorizationHeader.trim());</span>
+        }
+<span class="fc" id="L445">    }</span>
+
+    private static class DecodedJsonResponse {
+        private final JSONObject body;
+        private final int httpStatus;
+
+<span class="fc" id="L451">        private DecodedJsonResponse(JSONObject body, int httpStatus) {</span>
+<span class="fc" id="L452">            this.body = body;</span>
+<span class="fc" id="L453">            this.httpStatus = httpStatus;</span>
+<span class="fc" id="L454">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

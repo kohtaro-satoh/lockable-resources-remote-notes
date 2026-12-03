@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LockRunListener.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Remote lock harness coverage report</a> &gt; <a href="index.source.html" class="el_package">org.jenkins.plugins.lockableresources.queue</a> &gt; <span class="el_source">LockRunListener.java</span></div><h1>LockRunListener.java</h1><pre class="source lang-java linenums">/*
+ * The MIT License
+ *
+ * See the &quot;LICENSE.txt&quot; file for full copyright and license information.
+ */
+package org.jenkins.plugins.lockableresources.queue;
+
+import edu.umd.cs.findbugs.annotations.NonNull;
+import hudson.EnvVars;
+import hudson.Extension;
+import hudson.model.AbstractBuild;
+import hudson.model.Job;
+import hudson.model.Result;
+import hudson.model.Run;
+import hudson.model.StringParameterValue;
+import hudson.model.TaskListener;
+import hudson.model.listeners.RunListener;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Logger;
+import java.util.stream.Collectors;
+import org.jenkins.plugins.lockableresources.LockableResource;
+import org.jenkins.plugins.lockableresources.LockableResourceProperty;
+import org.jenkins.plugins.lockableresources.LockableResourcesManager;
+import org.jenkins.plugins.lockableresources.actions.GroupLockFailureAction;
+import org.jenkins.plugins.lockableresources.actions.ResourceVariableNameAction;
+
+@Extension
+<span class="fc" id="L30">public class LockRunListener extends RunListener&lt;Run&lt;?, ?&gt;&gt; {</span>
+
+    static final String LOG_PREFIX = &quot;[lockable-resources]&quot;;
+<span class="fc" id="L33">    static final Logger LOGGER = Logger.getLogger(LockRunListener.class.getName());</span>
+
+    @Override
+    public void onStarted(Run&lt;?, ?&gt; build, TaskListener listener) {
+        // Skip locking for multiple configuration projects,
+        // only the child jobs will actually lock resources.
+<span class="pc bpc" id="L39" title="1 of 2 branches missed.">        if (build.getClass().getName().equals(&quot;hudson.matrix.MatrixBuild&quot;)) {</span>
+<span class="nc" id="L40">            return;</span>
+        }
+
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (build instanceof AbstractBuild) {</span>
+<span class="fc" id="L44">            AbstractBuild&lt;?, ?&gt; abstractBuild = (AbstractBuild&lt;?, ?&gt;) build;</span>
+<span class="fc" id="L45">            LockableResourcesManager lrm = LockableResourcesManager.get();</span>
+<span class="fc" id="L46">            synchronized (LockableResourcesManager.syncResources) {</span>
+<span class="fc" id="L47">                Job&lt;?, ?&gt; proj = Utils.getProject(build);</span>
+<span class="fc" id="L48">                List&lt;LockableResource&gt; required = new ArrayList&lt;&gt;();</span>
+
+                // Resolve build parameters so that ${PARAM} references in
+                // resource names, labels, and numbers are expanded.
+                EnvVars buildEnv;
+                try {
+<span class="fc" id="L54">                    buildEnv = abstractBuild.getEnvironment(listener);</span>
+<span class="nc" id="L55">                } catch (IOException | InterruptedException e) {</span>
+<span class="nc" id="L56">                    buildEnv = new EnvVars();</span>
+<span class="fc" id="L57">                }</span>
+
+                LockableResourcesStruct resources;
+                try {
+<span class="fc" id="L61">                    resources = Utils.requiredResources(proj, buildEnv);</span>
+<span class="fc" id="L62">                } catch (IllegalArgumentException e) {</span>
+                    // Named selectors may have changed groups since queue admission.
+<span class="fc" id="L64">                    failGroupLock(lrm, proj, lrm.getResourcesFromProject(proj.getFullName()), build, listener);</span>
+<span class="fc" id="L65">                    return;</span>
+<span class="fc" id="L66">                }</span>
+
+<span class="fc bfc" id="L68" title="All 2 branches covered.">                if (resources != null) {</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">                    if (resources.requiredNumber != null</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">                            || !resources.label.isEmpty()</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">                            || resources.isGroupOnly()</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">                            || resources.getResourceMatchScriptText() != null) {</span>
+<span class="fc" id="L73">                        required.addAll(lrm.getResourcesFromProject(proj.getFullName()));</span>
+                    } else {
+<span class="fc" id="L75">                        required.addAll(resources.required);</span>
+                    }
+
+<span class="fc" id="L78">                    boolean groupMatches =</span>
+<span class="fc" id="L79">                            required.stream().allMatch(r -&gt; resources.getGroup().equals(r.getGroup()));</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">                    if (!groupMatches) {</span>
+<span class="fc" id="L81">                        failGroupLock(lrm, proj, required, build, listener);</span>
+<span class="fc" id="L82">                        return;</span>
+                    }
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">                    if (lrm.lock(required, build)) {</span>
+                        // build.addAction(LockedResourcesBuildAction.fromResources(required));
+<span class="fc" id="L86">                        listener.getLogger().printf(&quot;%s acquired lock on %s%n&quot;, LOG_PREFIX, required);</span>
+<span class="fc" id="L87">                        LOGGER.info(build.getFullDisplayName() + &quot; acquired lock on &quot; + required);</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">                        if (resources.requiredVar != null) {</span>
+<span class="fc" id="L89">                            List&lt;StringParameterValue&gt; envsToSet = new ArrayList&lt;&gt;();</span>
+
+                            // add the comma separated list of names acquired
+<span class="fc" id="L92">                            envsToSet.add(new StringParameterValue(</span>
+                                    resources.requiredVar,
+<span class="fc" id="L94">                                    required.stream()</span>
+<span class="fc" id="L95">                                            .map(LockableResource::getName)</span>
+<span class="fc" id="L96">                                            .collect(Collectors.joining(&quot;,&quot;))));</span>
+
+                            // also add a numbered variable for each acquired lock along with properties of the lock
+<span class="fc" id="L99">                            int index = 0;</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">                            for (LockableResource lr : required) {</span>
+<span class="fc" id="L101">                                String lockEnvName = resources.requiredVar + index;</span>
+<span class="fc" id="L102">                                envsToSet.add(new StringParameterValue(lockEnvName, lr.getName()));</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">                                for (LockableResourceProperty lockProperty : lr.getProperties()) {</span>
+<span class="fc" id="L104">                                    String propEnvName = lockEnvName + &quot;_&quot; + lockProperty.getName();</span>
+<span class="fc" id="L105">                                    envsToSet.add(new StringParameterValue(propEnvName, lockProperty.getValue()));</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">                                    if (index == 0) {</span>
+                                        // JENKINS-75943: also expose the first resource's properties without
+                                        // the numeric index for the common single-resource lock.
+<span class="fc" id="L109">                                        envsToSet.add(new StringParameterValue(</span>
+<span class="fc" id="L110">                                                resources.requiredVar + &quot;_&quot; + lockProperty.getName(),</span>
+<span class="fc" id="L111">                                                lockProperty.getValue()));</span>
+                                    }
+<span class="fc" id="L113">                                }</span>
+<span class="fc" id="L114">                                ++index;</span>
+<span class="fc" id="L115">                            }</span>
+
+<span class="fc" id="L117">                            build.addAction(new ResourceVariableNameAction(envsToSet));</span>
+<span class="fc" id="L118">                        }</span>
+                    } else {
+<span class="nc" id="L120">                        reportLockFailure(lrm, proj, required, build, listener);</span>
+                    }
+                }
+<span class="fc" id="L123">            }</span>
+        }
+<span class="fc" id="L125">    }</span>
+
+    private static void failGroupLock(
+            LockableResourcesManager lrm,
+            Job&lt;?, ?&gt; project,
+            List&lt;LockableResource&gt; required,
+            Run&lt;?, ?&gt; build,
+            TaskListener listener) {
+<span class="fc" id="L133">        reportLockFailure(lrm, project, required, build, listener);</span>
+<span class="fc" id="L134">        build.addAction(new GroupLockFailureAction());</span>
+<span class="fc" id="L135">        build.setResult(Result.FAILURE);</span>
+<span class="fc" id="L136">    }</span>
+
+    private static void reportLockFailure(
+            LockableResourcesManager lrm,
+            Job&lt;?, ?&gt; project,
+            List&lt;LockableResource&gt; required,
+            Run&lt;?, ?&gt; build,
+            TaskListener listener) {
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        for (LockableResource resource : lrm.getResourcesFromProject(project.getFullName())) {</span>
+<span class="fc" id="L145">            resource.unqueue();</span>
+<span class="fc" id="L146">        }</span>
+<span class="fc" id="L147">        listener.getLogger().printf(&quot;%s failed to lock %s%n&quot;, LOG_PREFIX, required);</span>
+<span class="fc" id="L148">        LOGGER.warning(build.getFullDisplayName() + &quot; failed to lock &quot; + required);</span>
+<span class="fc" id="L149">    }</span>
+
+    @Override
+    public void onCompleted(Run&lt;?, ?&gt; build, @NonNull TaskListener listener) {
+        // Skip unlocking for multiple configuration projects,
+        // only the child jobs will actually unlock resources.
+<span class="pc bpc" id="L155" title="1 of 2 branches missed.">        if (build.getClass().getName().equals(&quot;hudson.matrix.MatrixBuild&quot;)) {</span>
+<span class="nc" id="L156">            return;</span>
+        }
+<span class="fc" id="L158">        LOGGER.info(build.getFullDisplayName());</span>
+<span class="fc" id="L159">        LockableResourcesManager.get().unlockBuild(build);</span>
+<span class="fc" id="L160">    }</span>
+
+    @Override
+    public void onDeleted(Run&lt;?, ?&gt; build) {
+        // Skip unlocking for multiple configuration projects,
+        // only the child jobs will actually unlock resources.
+<span class="pc bpc" id="L166" title="1 of 2 branches missed.">        if (build.getClass().getName().equals(&quot;hudson.matrix.MatrixBuild&quot;)) {</span>
+<span class="nc" id="L167">            return;</span>
+        }
+<span class="fc" id="L169">        LOGGER.info(build.getFullDisplayName());</span>
+<span class="fc" id="L170">        LockableResourcesManager.get().unlockBuild(build);</span>
+<span class="fc" id="L171">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

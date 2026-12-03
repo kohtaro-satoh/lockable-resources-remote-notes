@@ -1,0 +1,783 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LockStepExecution.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Remote lock harness coverage report</a> &gt; <a href="index.source.html" class="el_package">org.jenkins.plugins.lockableresources</a> &gt; <span class="el_source">LockStepExecution.java</span></div><h1>LockStepExecution.java</h1><pre class="source lang-java linenums">package org.jenkins.plugins.lockableresources;
+
+import edu.umd.cs.findbugs.annotations.NonNull;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import hudson.AbortException;
+import hudson.EnvVars;
+import hudson.model.Run;
+import hudson.model.TaskListener;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.text.DateFormat;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.util.stream.Collectors;
+import org.jenkins.plugins.lockableresources.actions.LockedResourcesBuildAction;
+import org.jenkins.plugins.lockableresources.queue.LockableResourcesStruct;
+import org.jenkins.plugins.lockableresources.remote.RemoteLockRouting;
+import org.jenkins.plugins.lockableresources.remote.RemoteLockSession;
+import org.jenkinsci.plugins.workflow.graph.FlowNode;
+import org.jenkinsci.plugins.workflow.steps.AbstractStepExecutionImpl;
+import org.jenkinsci.plugins.workflow.steps.BodyExecutionCallback;
+import org.jenkinsci.plugins.workflow.steps.BodyInvoker;
+import org.jenkinsci.plugins.workflow.steps.EnvironmentExpander;
+import org.jenkinsci.plugins.workflow.steps.FlowInterruptedException;
+import org.jenkinsci.plugins.workflow.steps.StepContext;
+import org.jenkinsci.plugins.workflow.support.actions.PauseAction;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
+
+public class LockStepExecution extends AbstractStepExecutionImpl implements RemoteLockSession.Host {
+
+    private static final long serialVersionUID = 1391734561272059623L;
+
+<span class="fc" id="L43">    private static final Logger LOGGER = Logger.getLogger(LockStepExecution.class.getName());</span>
+
+    private final LockStep step;
+
+    /** Non-null once a remote {@code lock()} flow has started; owns the acquire/poll/heartbeat/release machine. */
+    private RemoteLockSession remoteSession;
+
+    public LockStepExecution(LockStep step, StepContext context) {
+<span class="fc" id="L51">        super(context);</span>
+<span class="fc" id="L52">        this.step = step;</span>
+<span class="fc" id="L53">    }</span>
+
+    @Override
+    public boolean start() throws Exception {
+        // normally it might raise an exception, but we check it in the function .validate()
+        // therefore we can skip the try-catch here.
+<span class="fc" id="L59">        ResourceSelectStrategy resourceSelectStrategy =</span>
+<span class="fc" id="L60">                ResourceSelectStrategy.valueOf(step.resourceSelectStrategy.toUpperCase(Locale.ENGLISH));</span>
+
+<span class="fc" id="L62">        PrintStream logger = getContext().get(TaskListener.class).getLogger();</span>
+
+<span class="fc" id="L64">        Run&lt;?, ?&gt; run = getContext().get(Run.class);</span>
+
+<span class="fc" id="L66">        List&lt;LockableResourcesStruct&gt; resourceHolderList = new ArrayList&lt;&gt;();</span>
+
+        List&lt;LockableResource&gt; available;
+<span class="fc" id="L69">        LinkedHashMap&lt;String, List&lt;LockableResourceProperty&gt;&gt; lockedResources = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L70">        LockableResourcesManager lrm = LockableResourcesManager.get();</span>
+
+<span class="fc bfc" id="L72" title="All 4 branches covered.">        if (step.shareId != null &amp;&amp; RemoteLockRouting.isRemoteRequest(step, lrm)) {</span>
+            // Also covers forcedServerId (delegated mode), which validate() cannot see.
+<span class="fc" id="L74">            throw new IllegalArgumentException(Messages.error_shareIdWithRemoteLock());</span>
+        }
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (RemoteLockRouting.isRemoteRequest(step, lrm)) {</span>
+<span class="fc bfc" id="L77" title="All 4 branches covered.">            if (step.getResources().stream().anyMatch(r -&gt; r.candidates != null)) {</span>
+<span class="fc" id="L78">                throw new AbortException(Messages.error_candidatesNotSupportedForRemoteLocks());</span>
+            }
+<span class="fc bfc" id="L80" title="All 4 branches covered.">            if (step.onReleaseDelay &gt; 0 || step.onCancelDelay &gt; 0) {</span>
+                // fail before anything is sent to the remote server; also covers forcedServerId
+<span class="fc" id="L82">                throw new AbortException(Messages.error_releaseDelayNotSupportedForRemoteLocks());</span>
+            }
+<span class="fc" id="L84">            remoteSession = new RemoteLockSession();</span>
+<span class="fc" id="L85">            return remoteSession.start(this);</span>
+        }
+<span class="fc" id="L87">        step.validate(lrm.isAllowEmptyOrNullValues());</span>
+
+<span class="fc" id="L89">        synchronized (LockableResourcesManager.syncResources) {</span>
+<span class="fc" id="L90">            LockableResourcesManager.printLogs(&quot;Trying to acquire lock on [&quot; + step + &quot;]&quot;, Level.FINE, LOGGER, logger);</span>
+
+<span class="fc" id="L92">            getContext().get(FlowNode.class).addAction(new PauseAction(&quot;Lock&quot;));</span>
+
+<span class="fc bfc" id="L94" title="All 4 branches covered.">            if (!lrm.isAllowEmptyOrNullValues() || acquireLock()) {</span>
+<span class="fc" id="L95">                List&lt;String&gt; resourceNames = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">                for (LockStepResource resource : step.getResources()) {</span>
+<span class="fc" id="L97">                    List&lt;String&gt; resources = new ArrayList&lt;&gt;();</span>
+                    LockableResourcesStruct requirement;
+<span class="fc bfc" id="L99" title="All 4 branches covered.">                    if (resource.candidates != null &amp;&amp; resource.quantity &gt; 0) {</span>
+                        // pick from the candidates that exist; the names are checked again while queued
+<span class="fc" id="L101">                        List&lt;String&gt; missing = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">                        for (String name : resource.candidates) {</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">                            if (lrm.fromName(name) == null) {</span>
+<span class="fc" id="L104">                                missing.add(name);</span>
+                            }
+<span class="fc" id="L106">                        }</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">                        if (!missing.isEmpty()) {</span>
+<span class="fc" id="L108">                            LockableResourcesManager.printLogs(</span>
+                                    &quot;Candidates that do not exist are skipped: &quot; + missing, Level.INFO, LOGGER, logger);
+                        }
+<span class="fc" id="L111">                        resourceNames.addAll(resource.candidates);</span>
+<span class="fc" id="L112">                        requirement = LockableResourcesStruct.forCandidates(resource.candidates, resource.quantity);</span>
+<span class="fc" id="L113">                    } else {</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">                        if (resource.candidates != null) {</span>
+                            // without a quantity, candidates are locked like named resources
+<span class="fc bfc" id="L116" title="All 2 branches covered.">                            for (String name : resource.candidates) {</span>
+<span class="fc" id="L117">                                addNamedResource(name, resources, lrm, logger);</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">                                if (lrm.fromName(name) == null) {</span>
+<span class="fc" id="L119">                                    LockableResourcesManager.printLogs(</span>
+                                            &quot;Candidate [&quot; + name + &quot;] does not exist and ephemeral resources are&quot;
+                                                    + &quot; disabled. Skipped.&quot;,
+                                            Level.INFO,
+                                            LOGGER,
+                                            logger);
+                                }
+<span class="fc" id="L126">                            }</span>
+<span class="fc bfc" id="L127" title="All 4 branches covered.">                            if (resource.candidates.stream().noneMatch(name -&gt; lrm.fromName(name) != null)) {</span>
+                                // nothing to lock: fail now, a request without resources would wait forever
+<span class="fc" id="L129">                                PauseAction.endCurrentPause(getContext().get(FlowNode.class));</span>
+<span class="fc" id="L130">                                throw new AbortException(Messages.error_noCandidateExists(resource.candidates));</span>
+                            }
+<span class="fc" id="L132">                            resourceNames.addAll(resources);</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">                        } else if (resource.resource != null) {</span>
+<span class="fc" id="L134">                            addNamedResource(resource.resource, resources, lrm, logger);</span>
+<span class="fc" id="L135">                            resourceNames.addAll(resources);</span>
+                        } else {
+<span class="fc" id="L137">                            resourceNames.add(&quot;N/A&quot;);</span>
+                        }
+<span class="fc" id="L139">                        requirement = new LockableResourcesStruct(resources, resource.label, resource.quantity);</span>
+                    }
+<span class="fc" id="L141">                    requirement.setGroup(resource.getGroup());</span>
+<span class="fc bfc" id="L142" title="All 6 branches covered.">                    requirement.setGroupOnly(</span>
+                            resource.resource == null &amp;&amp; resource.label == null &amp;&amp; resource.candidates == null);
+<span class="fc" id="L144">                    resourceHolderList.add(requirement);</span>
+<span class="fc" id="L145">                }</span>
+<span class="fc" id="L146">                LockedResourcesBuildAction.addLog(run, resourceNames, &quot;try&quot;, step.toString(), step.shareId);</span>
+<span class="fc" id="L147">                String entry = shareHolderEntry(run, getContext());</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">                if (step.shareId != null) {</span>
+                    // validate() allows only named resources with a share id
+<span class="fc" id="L150">                    available = lrm.acquireShared(resourceNames, run, step.shareId, entry, step.reason, logger);</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">                    if (available == null) {</span>
+<span class="fc" id="L152">                        onLockFailed(logger, resourceHolderList);</span>
+<span class="fc" id="L153">                        return false;</span>
+                    }
+<span class="fc bfc" id="L155" title="All 2 branches covered.">                    for (LockableResource resource : available) {</span>
+<span class="fc" id="L156">                        lockedResources.put(resource.getName(), resource.getProperties());</span>
+<span class="fc" id="L157">                    }</span>
+<span class="fc" id="L158">                    LockStepExecution.proceed(</span>
+                            lockedResources,
+<span class="fc" id="L160">                            getContext(),</span>
+<span class="fc" id="L161">                            step.toString(),</span>
+                            step.variable,
+                            entry,
+                            step.shareId,
+                            step.onReleaseDelay,
+                            step.onCancelDelay);
+<span class="fc" id="L167">                    lrm.admitJoinableContexts();</span>
+<span class="fc" id="L168">                    return false;</span>
+                }
+                // determine if there are enough resources available to proceed
+<span class="fc" id="L171">                available = lrm.getAvailableResources(resourceHolderList, logger, resourceSelectStrategy);</span>
+<span class="pc bpc" id="L172" title="1 of 4 branches missed.">                if (available == null || available.isEmpty()) {</span>
+<span class="fc" id="L173">                    LOGGER.fine(&quot;No available resources: &quot; + available);</span>
+<span class="fc" id="L174">                    onLockFailed(logger, resourceHolderList);</span>
+<span class="fc" id="L175">                    return false;</span>
+                }
+
+                // The plain hold records its block too, so a nested lock(shareId: ...) of this build can join it.
+<span class="pc bpc" id="L179" title="1 of 2 branches missed.">                if (!lrm.lock(available, run, step.reason, null, entry)) {</span>
+                    // this here is very defensive code, and you will probably never hit it. (hopefully)
+<span class="nc" id="L181">                    LOGGER.warning(&quot;Internal program error: Can not lock resources: &quot; + available);</span>
+<span class="nc" id="L182">                    onLockFailed(logger, resourceHolderList);</span>
+<span class="nc" id="L183">                    return true;</span>
+                }
+
+                // since LockableResource contains transient variables, they cannot be correctly serialized
+                // hence we use their unique resource names and properties
+<span class="fc bfc" id="L188" title="All 2 branches covered.">                for (LockableResource resource : available) {</span>
+<span class="fc" id="L189">                    lockedResources.put(resource.getName(), resource.getProperties());</span>
+<span class="fc" id="L190">                }</span>
+<span class="fc" id="L191">                LockStepExecution.proceed(</span>
+                        lockedResources,
+<span class="fc" id="L193">                        getContext(),</span>
+<span class="fc" id="L194">                        step.toString(),</span>
+                        step.variable,
+                        entry,
+                        step.shareId,
+                        step.onReleaseDelay,
+                        step.onCancelDelay);
+<span class="fc" id="L200">                lrm.admitJoinableContexts();</span>
+<span class="fc" id="L201">                return false;</span>
+            }
+
+<span class="fc" id="L204">            LockStepExecution.proceed(</span>
+                    lockedResources,
+<span class="fc" id="L206">                    getContext(),</span>
+<span class="fc" id="L207">                    step.toString(),</span>
+                    step.variable,
+                    null,
+                    null,
+                    step.onReleaseDelay,
+                    step.onCancelDelay);
+<span class="fc" id="L213">        }</span>
+
+<span class="fc" id="L215">        return false;</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    /**
+     * Adds a resource requested by name, creating it first when it does not exist and ephemeral resources are
+     * allowed. Used for {@code resource} and for {@code candidates} without a quantity.
+     */
+    private static void addNamedResource(
+            String name, List&lt;String&gt; resources, LockableResourcesManager lrm, PrintStream logger) {
+<span class="fc bfc" id="L225" title="All 2 branches covered.">        if (lrm.createResource(name)) {</span>
+<span class="fc" id="L226">            LockableResourcesManager.printLogs(</span>
+                    &quot;Resource [&quot; + name + &quot;] did not exist. Created.&quot;, Level.FINE, LOGGER, logger);
+        }
+<span class="fc" id="L229">        resources.add(name);</span>
+<span class="fc" id="L230">    }</span>
+
+    // ---------------------------------------------------------------------------
+    // RemoteLockSession.Host - the remote acquire/poll/heartbeat/release machine lives in RemoteLockSession;
+    // these are the thin step-side hooks it calls back into (expose the step context, run the lock body).
+
+    @Override
+    public StepContext context() {
+<span class="fc" id="L238">        return getContext();</span>
+    }
+
+    @Override
+    public LockStep step() {
+<span class="fc" id="L243">        return step;</span>
+    }
+
+    @Override
+    @SuppressFBWarnings(
+            value = &quot;REC_CATCH_EXCEPTION&quot;,
+            justification = &quot;Fail-closed: any failure while starting the body must fail the session.&quot;)
+    public void runBody(
+            String displayTarget,
+            @edu.umd.cs.findbugs.annotations.CheckForNull Map&lt;String, String&gt; lockEnvVars,
+            String lockId) {
+        try {
+<span class="fc" id="L255">            Run&lt;?, ?&gt; build = getContext().get(Run.class);</span>
+<span class="fc" id="L256">            FlowNode node = getContext().get(FlowNode.class);</span>
+<span class="fc" id="L257">            PrintStream logger = getContext().get(TaskListener.class).getLogger();</span>
+<span class="fc" id="L258">            LockableResourcesManager.printLogs(</span>
+                    &quot;Remote lock acquired on [&quot;
+                            + step
+                            + &quot;] (serverId=&quot;
+<span class="fc" id="L262">                            + remoteSession.getServerId()</span>
+                            + &quot;, lockId=&quot;
+                            + lockId
+                            + &quot;)&quot;,
+                    Level.FINE,
+                    LOGGER,
+                    logger);
+<span class="fc" id="L269">            LockedResourcesBuildAction.addLog(</span>
+<span class="fc" id="L270">                    build, Collections.singletonList(displayTarget), &quot;acquired&quot;, step.toString());</span>
+<span class="fc" id="L271">            PauseAction.endCurrentPause(node);</span>
+
+<span class="fc" id="L273">            BodyInvoker bodyInvoker = getContext().newBodyInvoker().withCallback(new RemoteCallback(displayTarget));</span>
+            // The bridge metadata (X_SERVER_ID / X_LOCK_ID) does not depend on what the server returned:
+            // gating it on a non-empty lockEnvVars dropped it whenever the response carried none.
+<span class="fc" id="L276">            Map&lt;String, String&gt; envWithRemoteMetadata = withRemoteMetadata(</span>
+<span class="fc bfc" id="L277" title="All 2 branches covered.">                    lockEnvVars == null ? Collections.emptyMap() : lockEnvVars, step.variable, remoteSession, lockId);</span>
+<span class="fc bfc" id="L278" title="All 2 branches covered.">            if (!envWithRemoteMetadata.isEmpty()) {</span>
+<span class="fc" id="L279">                bodyInvoker.withContext(EnvironmentExpander.merge(</span>
+<span class="fc" id="L280">                        getContext().get(EnvironmentExpander.class), new EnvVarsExpander(envWithRemoteMetadata)));</span>
+            }
+<span class="fc" id="L282">            bodyInvoker.start();</span>
+<span class="nc" id="L283">        } catch (Exception ex) {</span>
+<span class="nc" id="L284">            remoteSession.fail(this, ex);</span>
+<span class="fc" id="L285">        }</span>
+<span class="fc" id="L286">    }</span>
+
+    // ---------------------------------------------------------------------------
+    /**
+     * Checks if a lock can be acquired based on the step's properties: label, resource, and extra.
+     * To acquire a lock, at least one of these properties must be non-null and non-empty.
+     */
+    private boolean acquireLock() {
+<span class="pc bpc" id="L294" title="1 of 2 branches missed.">        if (step.isGroupOnly()) {</span>
+<span class="nc" id="L295">            return true;</span>
+        }
+<span class="fc bfc" id="L297" title="All 2 branches covered.">        if (step.label != null) {</span>
+<span class="fc" id="L298">            return true;</span>
+        }
+<span class="fc bfc" id="L300" title="All 2 branches covered.">        if (step.resource != null) {</span>
+<span class="fc" id="L301">            return true;</span>
+        }
+<span class="pc bpc" id="L303" title="1 of 2 branches missed.">        if (step.candidates != null) {</span>
+<span class="nc" id="L304">            return true;</span>
+        }
+<span class="fc bfc" id="L306" title="All 4 branches covered.">        if (step.extra != null &amp;&amp; !step.extra.isEmpty()) {</span>
+<span class="fc" id="L307">            return true;</span>
+        }
+<span class="fc" id="L309">        LOGGER.warning(&quot;No lock will be acquired. Either the label, resource or extra is null or empty.&quot;);</span>
+<span class="fc" id="L310">        LOGGER.warning(&quot;Step: &quot; + step);</span>
+<span class="fc" id="L311">        LOGGER.warning(&quot;Label: &quot; + step.label);</span>
+<span class="fc" id="L312">        LOGGER.warning(&quot;Resource: &quot; + step.resource);</span>
+<span class="fc" id="L313">        LOGGER.warning(&quot;Extra: &quot; + step.extra);</span>
+<span class="fc" id="L314">        return false;</span>
+    }
+
+    // ---------------------------------------------------------------------------
+    /**
+     * Executed when the lock() function fails. No available resources, or we failed to lock available
+     * resources if the resource is known, we could output the active/blocking job/build
+     */
+    private void onLockFailed(PrintStream logger, List&lt;LockableResourcesStruct&gt; resourceHolderList) {
+
+<span class="fc bfc" id="L324" title="All 2 branches covered.">        if (step.skipIfLocked) {</span>
+<span class="fc" id="L325">            this.printBlockCause(logger, resourceHolderList);</span>
+<span class="fc" id="L326">            LockableResourcesManager.printLogs(</span>
+                    &quot;[&quot; + step + &quot;] is not free, skipping execution ...&quot;, Level.FINE, LOGGER, logger);
+<span class="fc" id="L328">            getContext().onSuccess(null);</span>
+        } else {
+<span class="fc" id="L330">            this.printBlockCause(logger, resourceHolderList);</span>
+<span class="fc" id="L331">            String waitMsg = &quot;[&quot; + step + &quot;] is not free, waiting for execution ...&quot;;</span>
+<span class="fc bfc" id="L332" title="All 2 branches covered.">            if (step.timeoutForAllocateResource &gt; 0) {</span>
+<span class="fc" id="L333">                waitMsg += &quot; (timeout: &quot; + step.timeoutForAllocateResource + &quot; &quot;</span>
+<span class="fc" id="L334">                        + step.timeoutUnit.toLowerCase(java.util.Locale.ENGLISH) + &quot;)&quot;;</span>
+            }
+<span class="fc" id="L336">            LockableResourcesManager.printLogs(waitMsg, Level.FINE, LOGGER, logger);</span>
+<span class="fc" id="L337">            LockableResourcesManager lrm = LockableResourcesManager.get();</span>
+<span class="fc" id="L338">            lrm.queueContext(</span>
+<span class="fc" id="L339">                    getContext(),</span>
+                    resourceHolderList,
+<span class="fc" id="L341">                    step.toString(),</span>
+                    step.variable,
+                    step.inversePrecedence,
+                    step.priority,
+                    step.reason,
+                    step.timeoutForAllocateResource,
+                    step.timeoutUnit,
+                    step.shareId,
+                    step.onReleaseDelay,
+                    step.onCancelDelay);
+        }
+<span class="fc" id="L352">    }</span>
+
+    private void printBlockCause(PrintStream logger, List&lt;LockableResourcesStruct&gt; resourceHolderList) {
+<span class="fc" id="L355">        LockableResourcesManager lrm = LockableResourcesManager.get();</span>
+<span class="fc bfc" id="L356" title="All 2 branches covered.">        LockableResource resource = this.step.resource != null ? lrm.fromName(this.step.resource) : null;</span>
+
+<span class="fc bfc" id="L358" title="All 2 branches covered.">        if (resource != null) {</span>
+<span class="fc" id="L359">            final String logMessage = resource.getLockCauseDetail();</span>
+<span class="pc bpc" id="L360" title="1 of 4 branches missed.">            if (logMessage != null &amp;&amp; !logMessage.isEmpty())</span>
+<span class="fc" id="L361">                LockableResourcesManager.printLogs(logMessage, Level.FINE, LOGGER, logger);</span>
+<span class="fc" id="L362">        } else {</span>
+            // looks like ordered by label
+<span class="fc" id="L364">            lrm.getAvailableResources(resourceHolderList, logger, null);</span>
+        }
+<span class="fc" id="L366">    }</span>
+
+    // ---------------------------------------------------------------------------
+
+    /**
+     * Holder entry of the lock block running in {@code context}: the build plus the id of the block's
+     * start node, which is unique per lock block within a build.
+     */
+    @NonNull
+    static String shareHolderEntry(@NonNull Run&lt;?, ?&gt; build, @NonNull StepContext context)
+            throws IOException, InterruptedException {
+<span class="fc" id="L377">        FlowNode node = context.get(FlowNode.class);</span>
+<span class="pc bpc" id="L378" title="1 of 2 branches missed.">        if (node == null) {</span>
+<span class="nc" id="L379">            throw new IOException(&quot;No flow node for the lock step of &quot; + build.getExternalizableId());</span>
+        }
+<span class="fc" id="L381">        return LockableResource.shareHolderEntry(build.getExternalizableId(), node.getId());</span>
+    }
+
+    private static final int MAX_LOGGED_RESOURCE_NAMES = 5;
+
+    static String formatResourceNames(Collection&lt;String&gt; names) {
+<span class="fc" id="L387">        List&lt;String&gt; shown = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L388" title="All 2 branches covered.">        for (String name : names) {</span>
+<span class="fc bfc" id="L389" title="All 2 branches covered.">            if (shown.size() == MAX_LOGGED_RESOURCE_NAMES) {</span>
+<span class="fc" id="L390">                break;</span>
+            }
+<span class="fc" id="L392">            shown.add(name);</span>
+<span class="fc" id="L393">        }</span>
+<span class="fc" id="L394">        int hidden = names.size() - shown.size();</span>
+<span class="fc bfc" id="L395" title="All 2 branches covered.">        if (hidden &gt; 0) {</span>
+<span class="fc" id="L396">            shown.add(&quot;+&quot; + hidden + &quot; more&quot;);</span>
+        }
+<span class="fc" id="L398">        return shown.toString();</span>
+    }
+
+    public static void proceed(
+            final LinkedHashMap&lt;String, List&lt;LockableResourceProperty&gt;&gt; lockedResources,
+            StepContext context,
+            String resourceDescription,
+            final String variable) {
+<span class="nc" id="L406">        proceed(lockedResources, context, resourceDescription, variable, null, null);</span>
+<span class="nc" id="L407">    }</span>
+
+    @Restricted(NoExternalUse.class)
+    public static void proceed(
+            final LinkedHashMap&lt;String, List&lt;LockableResourceProperty&gt;&gt; lockedResources,
+            StepContext context,
+            String resourceDescription,
+            final String variable,
+            @edu.umd.cs.findbugs.annotations.CheckForNull final String shareHolderEntry,
+            @edu.umd.cs.findbugs.annotations.CheckForNull final String shareId) {
+<span class="nc" id="L417">        proceed(lockedResources, context, resourceDescription, variable, shareHolderEntry, shareId, 0, 0);</span>
+<span class="nc" id="L418">    }</span>
+
+    /**
+     * Starts the lock body. {@code shareHolderEntry} is the holder entry the block was recorded under
+     * (see {@link #shareHolderEntry}); the block end then removes only that entry. When {@code null}
+     * the block end frees the resources of the build as before. {@code shareId} is the share id of the
+     * block, recorded in the build's lock log. Once the resources are freed, that is when the last
+     * holder block has left, they stay locked for {@code onReleaseDelay} more seconds, or for
+     * {@code onCancelDelay} seconds when the build was aborted.
+     */
+    @SuppressFBWarnings(value = &quot;REC_CATCH_EXCEPTION&quot;, justification = &quot;not sure which exceptions might be catch.&quot;)
+    @Restricted(NoExternalUse.class)
+    public static void proceed(
+            final LinkedHashMap&lt;String, List&lt;LockableResourceProperty&gt;&gt; lockedResources,
+            StepContext context,
+            String resourceDescription,
+            final String variable,
+            @edu.umd.cs.findbugs.annotations.CheckForNull final String shareHolderEntry,
+            @edu.umd.cs.findbugs.annotations.CheckForNull final String shareId,
+            long onReleaseDelay,
+            long onCancelDelay) {
+        Run&lt;?, ?&gt; build;
+        FlowNode node;
+        PrintStream logger;
+        try {
+<span class="fc" id="L443">            build = context.get(Run.class);</span>
+<span class="fc" id="L444">            node = context.get(FlowNode.class);</span>
+<span class="fc" id="L445">            logger = context.get(TaskListener.class).getLogger();</span>
+<span class="fc" id="L446">            DateFormat format = LockableResource.createTimestampFormat();</span>
+<span class="fc" id="L447">            String timestamp = format.format(new Date());</span>
+<span class="fc" id="L448">            String message = &quot;Lock acquired on [&quot; + resourceDescription + &quot;] at &quot; + timestamp;</span>
+<span class="fc bfc" id="L449" title="All 2 branches covered.">            if (!lockedResources.isEmpty()) {</span>
+<span class="fc" id="L450">                message += &quot;, resources: &quot; + formatResourceNames(lockedResources.keySet());</span>
+            }
+<span class="fc" id="L452">            LockableResourcesManager.printLogs(message, Level.FINE, LOGGER, logger);</span>
+<span class="nc" id="L453">        } catch (Exception e) {</span>
+<span class="nc" id="L454">            context.onFailure(e);</span>
+<span class="nc" id="L455">            return;</span>
+<span class="fc" id="L456">        }</span>
+
+        try {
+<span class="fc" id="L459">            List&lt;String&gt; resourceNames = new ArrayList&lt;&gt;(lockedResources.keySet());</span>
+<span class="fc" id="L460">            logAcquired(build, resourceNames, resourceDescription, shareHolderEntry, shareId);</span>
+<span class="fc" id="L461">            PauseAction.endCurrentPause(node);</span>
+<span class="fc" id="L462">            BodyInvoker bodyInvoker = context.newBodyInvoker()</span>
+<span class="fc" id="L463">                    .withCallback(new Callback(</span>
+                            resourceNames,
+                            resourceDescription,
+                            shareHolderEntry,
+                            shareId,
+                            onReleaseDelay,
+                            onCancelDelay));
+<span class="pc bpc" id="L470" title="1 of 4 branches missed.">            if (variable != null &amp;&amp; !variable.isEmpty()) {</span>
+<span class="fc" id="L471">                Map&lt;String, String&gt; resourceLabels = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L472" title="All 2 branches covered.">                for (String resourceName : resourceNames) {</span>
+<span class="fc" id="L473">                    LockableResource resource = LockableResourcesManager.get().fromName(resourceName);</span>
+<span class="pc bpc" id="L474" title="1 of 2 branches missed.">                    resourceLabels.put(resourceName, resource == null ? &quot;&quot; : resource.getLabelsAsString());</span>
+<span class="fc" id="L475">                }</span>
+                // set the variable for the duration of the block
+<span class="fc" id="L477">                bodyInvoker.withContext(EnvironmentExpander.merge(</span>
+<span class="fc" id="L478">                        context.get(EnvironmentExpander.class), new EnvironmentExpander() {</span>
+                            private static final long serialVersionUID = -3431466225193397896L;
+
+                            @Override
+                            public void expand(@NonNull EnvVars env) {
+<span class="fc" id="L483">                                Map&lt;String, String&gt; variables =</span>
+<span class="fc" id="L484">                                        buildLockEnvVars(variable, lockedResources, resourceLabels);</span>
+<span class="pc bpc" id="L485" title="1 of 2 branches missed.">                                if (variables == null) {</span>
+<span class="nc" id="L486">                                    return;</span>
+                                }
+<span class="fc" id="L488">                                LOGGER.finest(&quot;Setting &quot;</span>
+<span class="fc" id="L489">                                        + variables.entrySet().stream()</span>
+<span class="fc" id="L490">                                                .map(e -&gt; e.getKey() + &quot;=&quot; + e.getValue())</span>
+<span class="fc" id="L491">                                                .collect(Collectors.joining(&quot;, &quot;))</span>
+                                        + &quot; for the duration of the block&quot;);
+<span class="fc" id="L493">                                env.overrideAll(variables);</span>
+<span class="fc" id="L494">                            }</span>
+                        }));
+            }
+<span class="fc" id="L497">            bodyInvoker.start();</span>
+<span class="nc" id="L498">        } catch (IOException | InterruptedException e) {</span>
+<span class="nc" id="L499">            LOGGER.warning(&quot;proceed done with failure &quot; + resourceDescription);</span>
+<span class="nc" id="L500">            throw new RuntimeException(e);</span>
+<span class="fc" id="L501">        }</span>
+<span class="fc" id="L502">    }</span>
+
+    /**
+     * Writes the lock log entries of a block start: &quot;acquired&quot; for the resources the block is the
+     * first holder of, &quot;joined&quot; for the holds of other blocks it joined.
+     */
+    private static void logAcquired(
+            Run&lt;?, ?&gt; build,
+            List&lt;String&gt; resourceNames,
+            String resourceDescription,
+            @edu.umd.cs.findbugs.annotations.CheckForNull String shareHolderEntry,
+            @edu.umd.cs.findbugs.annotations.CheckForNull String shareId) {
+<span class="fc bfc" id="L514" title="All 2 branches covered.">        List&lt;String&gt; joined = shareHolderEntry == null</span>
+<span class="fc" id="L515">                ? Collections.emptyList()</span>
+<span class="fc" id="L516">                : LockableResourcesManager.get().getJoinedResourceNames(resourceNames, shareHolderEntry);</span>
+<span class="fc bfc" id="L517" title="All 2 branches covered.">        for (String name : resourceNames) {</span>
+<span class="fc" id="L518">            LockedResourcesBuildAction.addLog(</span>
+                    build,
+<span class="fc" id="L520">                    Collections.singletonList(name),</span>
+<span class="fc bfc" id="L521" title="All 2 branches covered.">                    joined.contains(name) ? &quot;joined&quot; : &quot;acquired&quot;,</span>
+                    resourceDescription,
+                    shareId);
+<span class="fc" id="L524">        }</span>
+<span class="fc" id="L525">    }</span>
+
+    /**
+     * Builds the {@code lockEnvVars} map injected for the duration of a {@code lock()} block, following
+     * local semantics exactly: {@code variable=&quot;X&quot;} with locked resources {@code r1, r2} yields
+     * {@code X=&quot;r1,r2&quot;}, {@code X0=&quot;r1&quot;}, {@code X0_&lt;prop&gt;=&lt;value&gt;}, {@code X1=&quot;r2&quot;}, ... Property env vars
+     * are included. The first (index {@code 0}) resource's properties are additionally exposed without the
+     * numeric index ({@code X_&lt;prop&gt;=&lt;value&gt;}) for the common single-resource lock (JENKINS-75943).
+     * Returns {@code null} when {@code variable} is null/empty.
+     *
+     * &lt;p&gt;Shared by the local flow ({@link #proceed}) and the remote bridge so the two never drift. All
+     * inputs (resource names and property name/value strings) are serializable, so the remote server can
+     * generate the same map and bridge it to the client.
+     */
+    @edu.umd.cs.findbugs.annotations.CheckForNull
+    public static Map&lt;String, String&gt; buildLockEnvVars(
+            @edu.umd.cs.findbugs.annotations.CheckForNull String variable,
+            @NonNull LinkedHashMap&lt;String, List&lt;LockableResourceProperty&gt;&gt; lockedResources) {
+<span class="fc" id="L543">        return buildLockEnvVars(variable, lockedResources, Collections.emptyMap());</span>
+    }
+
+    /** Builds lock environment variables with indexed labels and a first-resource label alias. */
+    @Restricted(NoExternalUse.class)
+    @edu.umd.cs.findbugs.annotations.CheckForNull
+    public static Map&lt;String, String&gt; buildLockEnvVars(
+            @edu.umd.cs.findbugs.annotations.CheckForNull String variable,
+            @NonNull LinkedHashMap&lt;String, List&lt;LockableResourceProperty&gt;&gt; lockedResources,
+            @NonNull Map&lt;String, String&gt; resourceLabels) {
+<span class="fc bfc" id="L553" title="All 4 branches covered.">        if (variable == null || variable.isEmpty()) {</span>
+<span class="fc" id="L554">            return null;</span>
+        }
+<span class="fc" id="L556">        LinkedHashMap&lt;String, String&gt; variables = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L557">        variables.put(variable, String.join(&quot;,&quot;, lockedResources.keySet()));</span>
+<span class="fc" id="L558">        int index = 0;</span>
+<span class="fc bfc" id="L559" title="All 2 branches covered.">        for (Entry&lt;String, List&lt;LockableResourceProperty&gt;&gt; lockResourceEntry : lockedResources.entrySet()) {</span>
+<span class="fc" id="L560">            String lockEnvName = variable + index;</span>
+<span class="fc" id="L561">            variables.put(lockEnvName, lockResourceEntry.getKey());</span>
+<span class="fc bfc" id="L562" title="All 2 branches covered.">            for (LockableResourceProperty lockProperty : lockResourceEntry.getValue()) {</span>
+<span class="fc" id="L563">                variables.put(lockEnvName + &quot;_&quot; + lockProperty.getName(), lockProperty.getValue());</span>
+<span class="fc bfc" id="L564" title="All 2 branches covered.">                if (index == 0) {</span>
+                    // JENKINS-75943: also expose the first resource's properties without the numeric
+                    // index, so ${variable}_&lt;prop&gt; resolves for the common single-resource lock.
+<span class="fc" id="L567">                    variables.put(variable + &quot;_&quot; + lockProperty.getName(), lockProperty.getValue());</span>
+                }
+<span class="fc" id="L569">            }</span>
+<span class="fc" id="L570">            String labels = resourceLabels.getOrDefault(lockResourceEntry.getKey(), &quot;&quot;);</span>
+<span class="fc" id="L571">            variables.put(lockEnvName + &quot;_LABELS&quot;, labels);</span>
+<span class="fc bfc" id="L572" title="All 2 branches covered.">            if (index == 0) {</span>
+<span class="fc" id="L573">                variables.put(variable + &quot;_LABELS&quot;, labels);</span>
+            }
+<span class="fc" id="L575">            ++index;</span>
+<span class="fc" id="L576">        }</span>
+<span class="fc" id="L577">        return variables;</span>
+    }
+
+    /**
+     * Adds remote metadata env vars for remote lock blocks while preserving local env semantics.
+     * For variable &quot;X&quot; this appends: X_SERVER_ID and X_LOCK_ID.
+     */
+    @NonNull
+    private static Map&lt;String, String&gt; withRemoteMetadata(
+            @NonNull Map&lt;String, String&gt; lockEnvVars,
+            @edu.umd.cs.findbugs.annotations.CheckForNull String variable,
+            @edu.umd.cs.findbugs.annotations.CheckForNull RemoteLockSession remoteSession,
+            @NonNull String lockId) {
+<span class="fc" id="L590">        LinkedHashMap&lt;String, String&gt; merged = new LinkedHashMap&lt;&gt;(lockEnvVars);</span>
+<span class="pc bpc" id="L591" title="2 of 6 branches missed.">        if (variable == null || variable.isEmpty() || remoteSession == null) {</span>
+<span class="fc" id="L592">            return merged;</span>
+        }
+
+<span class="fc" id="L595">        String serverId = remoteSession.getServerId();</span>
+<span class="pc bpc" id="L596" title="2 of 4 branches missed.">        if (serverId != null &amp;&amp; !serverId.isEmpty()) {</span>
+<span class="fc" id="L597">            merged.put(variable + &quot;_SERVER_ID&quot;, serverId);</span>
+        }
+<span class="fc" id="L599">        merged.put(variable + &quot;_LOCK_ID&quot;, lockId);</span>
+<span class="fc" id="L600">        return merged;</span>
+    }
+
+    /** Serializable {@link EnvironmentExpander} that injects a precomputed env-var map (named/static to avoid capturing the step). */
+    private static final class EnvVarsExpander extends EnvironmentExpander {
+
+        private static final long serialVersionUID = -6921365277116143418L;
+        private final Map&lt;String, String&gt; envVars;
+
+<span class="fc" id="L609">        EnvVarsExpander(Map&lt;String, String&gt; envVars) {</span>
+<span class="fc" id="L610">            this.envVars = envVars;</span>
+<span class="fc" id="L611">        }</span>
+
+        @Override
+        public void expand(@NonNull EnvVars env) {
+<span class="fc" id="L615">            env.overrideAll(envVars);</span>
+<span class="fc" id="L616">        }</span>
+    }
+
+    private static final class Callback extends BodyExecutionCallback.TailCall {
+
+        private static final long serialVersionUID = -2024890670461847666L;
+        private final List&lt;String&gt; resourceNames;
+        private final String resourceDescription;
+        // new fields default to 0 (release right away) for callbacks serialized by older plugin versions
+        private final long onReleaseDelay;
+        private final long onCancelDelay;
+
+        /** Holder entry of this block; {@code null} for blocks started by older versions. */
+        @edu.umd.cs.findbugs.annotations.CheckForNull
+        private final String shareHolderEntry;
+
+        /** Share id of this block; {@code null} when it has none or was started by older versions. */
+        @edu.umd.cs.findbugs.annotations.CheckForNull
+        private final String shareId;
+
+        Callback(
+                List&lt;String&gt; resourceNames,
+                String resourceDescription,
+                @edu.umd.cs.findbugs.annotations.CheckForNull String shareHolderEntry,
+                @edu.umd.cs.findbugs.annotations.CheckForNull String shareId,
+                long onReleaseDelay,
+<span class="fc" id="L642">                long onCancelDelay) {</span>
+<span class="fc" id="L643">            this.resourceNames = resourceNames;</span>
+<span class="fc" id="L644">            this.resourceDescription = resourceDescription;</span>
+<span class="fc" id="L645">            this.shareHolderEntry = shareHolderEntry;</span>
+<span class="fc" id="L646">            this.shareId = shareId;</span>
+<span class="fc" id="L647">            this.onReleaseDelay = onReleaseDelay;</span>
+<span class="fc" id="L648">            this.onCancelDelay = onCancelDelay;</span>
+<span class="fc" id="L649">        }</span>
+
+        /** Same as {@link BodyExecutionCallback.TailCall#onFailure}, but knows whether the build was aborted. */
+        @Override
+        public void onFailure(StepContext context, Throwable t) {
+            try {
+                // abort, timeout and a failFast parallel branch end the body with FlowInterruptedException
+<span class="fc" id="L656">                release(context, t instanceof FlowInterruptedException);</span>
+<span class="nc" id="L657">            } catch (Exception x) {</span>
+<span class="nc" id="L658">                t.addSuppressed(x);</span>
+<span class="fc" id="L659">            }</span>
+<span class="fc" id="L660">            context.onFailure(t);</span>
+<span class="fc" id="L661">        }</span>
+
+        @Override
+        protected void finished(StepContext context) throws Exception {
+<span class="fc" id="L665">            release(context, false);</span>
+<span class="fc" id="L666">        }</span>
+
+        private void release(StepContext context, boolean cancelled) throws Exception {
+<span class="fc" id="L669">            Run&lt;?, ?&gt; build = context.get(Run.class);</span>
+<span class="fc bfc" id="L670" title="All 2 branches covered.">            long delay = cancelled ? this.onCancelDelay : this.onReleaseDelay;</span>
+<span class="fc" id="L671">            LockableResourcesManager lrm = LockableResourcesManager.get();</span>
+<span class="pc bpc" id="L672" title="1 of 2 branches missed.">            List&lt;String&gt; names = this.resourceNames != null ? this.resourceNames : Collections.emptyList();</span>
+<span class="fc" id="L673">            long releaseAt = 0;</span>
+<span class="fc bfc" id="L674" title="All 2 branches covered.">            if (this.shareHolderEntry != null) {</span>
+                // &quot;left&quot; while other blocks still hold the resource, &quot;released&quot; (or &quot;release delayed&quot;) by
+                // the last holder: the release delay only starts once the last holder block has left
+<span class="fc" id="L677">                List&lt;String&gt; left = lrm.unlockShareHolder(this.resourceNames, build, this.shareHolderEntry, delay);</span>
+<span class="fc bfc" id="L678" title="All 2 branches covered.">                for (String name : names) {</span>
+<span class="fc" id="L679">                    String action = &quot;released&quot;;</span>
+<span class="fc bfc" id="L680" title="All 2 branches covered.">                    if (left.contains(name)) {</span>
+<span class="fc" id="L681">                        action = &quot;left&quot;;</span>
+<span class="fc bfc" id="L682" title="All 2 branches covered.">                    } else if (delay &gt; 0) {</span>
+<span class="fc" id="L683">                        long at = lrm.getPendingReleaseAt(name, build);</span>
+<span class="pc bpc" id="L684" title="1 of 2 branches missed.">                        if (at &gt; 0) {</span>
+<span class="fc" id="L685">                            releaseAt = at;</span>
+<span class="fc" id="L686">                            action = &quot;release delayed&quot;;</span>
+                        }
+                    }
+<span class="fc" id="L689">                    LockedResourcesBuildAction.addLog(</span>
+<span class="fc" id="L690">                            build, Collections.singletonList(name), action, this.resourceDescription, this.shareId);</span>
+<span class="fc" id="L691">                }</span>
+<span class="pc bpc" id="L692" title="1 of 2 branches missed.">            } else if (delay &gt; 0) {</span>
+                // blocks started by older versions have no holder entry; 0 when unlocked meanwhile
+<span class="nc" id="L694">                releaseAt = lrm.delayRelease(this.resourceNames, build, delay);</span>
+<span class="nc" id="L695">                LockedResourcesBuildAction.addLog(</span>
+                        build,
+                        this.resourceNames,
+<span class="nc bnc" id="L698" title="All 2 branches missed.">                        releaseAt &gt; 0 ? &quot;release delayed&quot; : &quot;released&quot;,</span>
+                        this.resourceDescription);
+            } else {
+<span class="fc" id="L701">                LockedResourcesBuildAction.addLog(build, this.resourceNames, &quot;released&quot;, this.resourceDescription);</span>
+<span class="fc" id="L702">                lrm.unlockNames(this.resourceNames, build);</span>
+            }
+<span class="fc" id="L704">            DateFormat format = LockableResource.createTimestampFormat();</span>
+            String message;
+<span class="fc bfc" id="L706" title="All 2 branches covered.">            if (releaseAt &gt; 0) {</span>
+<span class="fc" id="L707">                message = &quot;Lock on resource [&quot; + this.resourceDescription + &quot;] will be released in &quot; + delay</span>
+<span class="fc" id="L708">                        + &quot; seconds, at &quot; + format.format(new Date(releaseAt));</span>
+            } else {
+<span class="fc" id="L710">                message =</span>
+<span class="fc" id="L711">                        &quot;Lock released on resource [&quot; + this.resourceDescription + &quot;] at &quot; + format.format(new Date());</span>
+            }
+<span class="pc bpc" id="L713" title="1 of 4 branches missed.">            if (this.resourceNames != null &amp;&amp; !this.resourceNames.isEmpty()) {</span>
+<span class="fc" id="L714">                message += &quot;, resources: &quot; + formatResourceNames(this.resourceNames);</span>
+            }
+<span class="fc" id="L716">            LockableResourcesManager.printLogs(</span>
+<span class="fc" id="L717">                    message, Level.FINE, LOGGER, context.get(TaskListener.class).getLogger());</span>
+<span class="fc" id="L718">        }</span>
+    }
+
+    @SuppressFBWarnings(
+            value = {&quot;REC_CATCH_EXCEPTION&quot;, &quot;SE_INNER_CLASS&quot;},
+            justification = &quot;Best-effort release logging; the callback is serialized as part of the step execution.&quot;)
+    private final class RemoteCallback extends BodyExecutionCallback.TailCall {
+
+        private static final long serialVersionUID = -6771337682719425678L;
+
+        private final String remoteResource;
+
+<span class="fc" id="L730">        private RemoteCallback(String remoteResource) {</span>
+<span class="fc" id="L731">            this.remoteResource = remoteResource;</span>
+<span class="fc" id="L732">        }</span>
+
+        @Override
+        protected void finished(StepContext context) {
+<span class="fc" id="L736">            remoteSession.onBodyFinished(LockStepExecution.this);</span>
+
+            Run&lt;?, ?&gt; build;
+            try {
+<span class="fc" id="L740">                build = context.get(Run.class);</span>
+<span class="fc" id="L741">                LockedResourcesBuildAction.addLog(</span>
+<span class="fc" id="L742">                        build, Collections.singletonList(remoteResource), &quot;released&quot;, step.toString());</span>
+<span class="fc" id="L743">                LockableResourcesManager.printLogs(</span>
+                        &quot;Remote lock released on [&quot;
+                                + step
+                                + &quot;] (serverId=&quot;
+<span class="fc" id="L747">                                + remoteSession.getServerId()</span>
+                                + &quot;, lockId=&quot;
+<span class="fc" id="L749">                                + remoteSession.getLockId()</span>
+                                + &quot;)&quot;,
+                        Level.FINE,
+                        LOGGER,
+<span class="fc" id="L753">                        context.get(TaskListener.class).getLogger());</span>
+<span class="nc" id="L754">            } catch (Exception ex) {</span>
+<span class="nc" id="L755">                LOGGER.log(Level.WARNING, &quot;Failed to write remote release log&quot;, ex);</span>
+<span class="fc" id="L756">            }</span>
+<span class="fc" id="L757">        }</span>
+    }
+
+    @Override
+    public void stop(@NonNull Throwable cause) {
+<span class="fc bfc" id="L762" title="All 2 branches covered.">        if (remoteSession != null) {</span>
+<span class="fc" id="L763">            remoteSession.stop(this, cause);</span>
+<span class="fc" id="L764">            return;</span>
+        }
+
+<span class="fc" id="L767">        boolean cleaned = LockableResourcesManager.get().unqueueContext(getContext());</span>
+<span class="pc bpc" id="L768" title="1 of 2 branches missed.">        if (!cleaned) {</span>
+<span class="nc" id="L769">            LOGGER.log(</span>
+                    Level.WARNING,
+                    &quot;Cannot remove context from lockable resource waiting list. The context is not in the waiting list.&quot;);
+        }
+<span class="fc" id="L773">        getContext().onFailure(cause);</span>
+<span class="fc" id="L774">    }</span>
+
+    @Override
+    public void onResume() {
+<span class="fc bfc" id="L778" title="All 2 branches covered.">        if (remoteSession != null) {</span>
+<span class="fc" id="L779">            remoteSession.onResume(this);</span>
+        }
+<span class="fc" id="L781">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

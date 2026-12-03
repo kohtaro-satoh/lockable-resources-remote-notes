@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FindLockableResourcesStep.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Remote lock harness coverage report</a> &gt; <a href="index.source.html" class="el_package">org.jenkins.plugins.lockableresources</a> &gt; <span class="el_source">FindLockableResourcesStep.java</span></div><h1>FindLockableResourcesStep.java</h1><pre class="source lang-java linenums">/*
+ * The MIT License
+ *
+ * See the &quot;LICENSE.txt&quot; file for full copyright and license information.
+ */
+package org.jenkins.plugins.lockableresources;
+
+import edu.umd.cs.findbugs.annotations.CheckForNull;
+import edu.umd.cs.findbugs.annotations.NonNull;
+import hudson.AbortException;
+import hudson.Extension;
+import hudson.Util;
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.jenkinsci.plugins.workflow.steps.Step;
+import org.jenkinsci.plugins.workflow.steps.StepContext;
+import org.jenkinsci.plugins.workflow.steps.StepDescriptor;
+import org.jenkinsci.plugins.workflow.steps.StepExecution;
+import org.jenkinsci.plugins.workflow.steps.SynchronousNonBlockingStepExecution;
+import org.kohsuke.stapler.DataBoundConstructor;
+import org.kohsuke.stapler.DataBoundSetter;
+
+/**
+ * Pipeline step that lists the local lockable resources matching a label, for example to build the
+ * {@code candidates} list of the {@code lock} step. It is read-only: it neither locks nor changes anything.
+ */
+public class FindLockableResourcesStep extends Step implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    @CheckForNull
+    private final String label;
+
+    @CheckForNull
+    private String group;
+
+    @DataBoundConstructor
+<span class="fc" id="L43">    public FindLockableResourcesStep(@CheckForNull String label) {</span>
+<span class="fc" id="L44">        this.label = Util.fixEmptyAndTrim(label);</span>
+<span class="fc" id="L45">    }</span>
+
+    @CheckForNull
+    public String getLabel() {
+<span class="nc" id="L49">        return label;</span>
+    }
+
+    /** The group to filter by, or {@code null} to return matching resources of every group. */
+    @CheckForNull
+    public String getGroup() {
+<span class="nc" id="L55">        return group;</span>
+    }
+
+    @DataBoundSetter
+    public void setGroup(@CheckForNull String group) {
+<span class="fc" id="L60">        this.group = Util.fixEmptyAndTrim(group);</span>
+<span class="fc" id="L61">    }</span>
+
+    @Override
+    public StepExecution start(StepContext context) {
+<span class="fc" id="L65">        return new Execution(label, group, context);</span>
+    }
+
+    /** Same as {@link #find(String, String)} without a group filter. */
+    @NonNull
+    static List&lt;Map&lt;String, Object&gt;&gt; find(@NonNull String label) {
+<span class="fc" id="L71">        return find(label, null);</span>
+    }
+
+    /**
+     * Returns one map per local resource matching {@code label} (same label expression syntax as {@code lock}), with
+     * the keys {@code name}, {@code labels}, {@code group}, {@code description}, {@code note} and {@code properties}
+     * (a map of property name to value). When {@code group} is not blank, only resources of that group are returned.
+     */
+    @NonNull
+    static List&lt;Map&lt;String, Object&gt;&gt; find(@NonNull String label, @CheckForNull String group) {
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        String requestedGroup = Util.fixEmptyAndTrim(group) == null ? null : LockableResource.normalizeGroup(group);</span>
+<span class="fc" id="L82">        List&lt;Map&lt;String, Object&gt;&gt; found = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        for (LockableResource resource : LockableResourcesManager.get().getResourcesWithLabel(label)) {</span>
+<span class="fc bfc" id="L84" title="All 4 branches covered.">            if (requestedGroup != null &amp;&amp; !requestedGroup.equals(resource.getGroup())) {</span>
+<span class="fc" id="L85">                continue;</span>
+            }
+<span class="fc" id="L87">            Map&lt;String, Object&gt; entry = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L88">            entry.put(&quot;name&quot;, resource.getName());</span>
+<span class="fc" id="L89">            entry.put(&quot;labels&quot;, new ArrayList&lt;&gt;(resource.getLabelsAsList()));</span>
+<span class="fc" id="L90">            entry.put(&quot;group&quot;, resource.getGroup());</span>
+<span class="fc" id="L91">            entry.put(&quot;description&quot;, resource.getDescription());</span>
+<span class="fc" id="L92">            entry.put(&quot;note&quot;, resource.getNote());</span>
+<span class="fc" id="L93">            Map&lt;String, String&gt; properties = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">            for (LockableResourceProperty property : resource.getProperties()) {</span>
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">                if (property.getName() != null) {</span>
+<span class="fc" id="L96">                    properties.put(property.getName(), property.getValue());</span>
+                }
+<span class="fc" id="L98">            }</span>
+<span class="fc" id="L99">            entry.put(&quot;properties&quot;, properties);</span>
+<span class="fc" id="L100">            found.add(entry);</span>
+<span class="fc" id="L101">        }</span>
+<span class="fc" id="L102">        return found;</span>
+    }
+
+    private static final class Execution extends SynchronousNonBlockingStepExecution&lt;List&lt;Map&lt;String, Object&gt;&gt;&gt; {
+
+        private static final long serialVersionUID = 1L;
+
+        @CheckForNull
+        private final String label;
+
+        @CheckForNull
+        private final String group;
+
+        Execution(@CheckForNull String label, @CheckForNull String group, StepContext context) {
+<span class="fc" id="L116">            super(context);</span>
+<span class="fc" id="L117">            this.label = label;</span>
+<span class="fc" id="L118">            this.group = group;</span>
+<span class="fc" id="L119">        }</span>
+
+        @Override
+        protected List&lt;Map&lt;String, Object&gt;&gt; run() throws Exception {
+<span class="fc bfc" id="L123" title="All 2 branches covered.">            if (label == null) {</span>
+<span class="fc" id="L124">                throw new AbortException(Messages.FindLockableResourcesStep_error_labelRequired());</span>
+            }
+<span class="fc" id="L126">            return find(label, group);</span>
+        }
+    }
+
+    @Extension
+<span class="fc" id="L131">    public static final class DescriptorImpl extends StepDescriptor {</span>
+
+        @Override
+        public String getFunctionName() {
+<span class="fc" id="L135">            return &quot;findLockableResources&quot;;</span>
+        }
+
+        @NonNull
+        @Override
+        public String getDisplayName() {
+<span class="fc" id="L141">            return Messages.FindLockableResourcesStep_displayName();</span>
+        }
+
+        @Override
+        public Set&lt;Class&lt;?&gt;&gt; getRequiredContext() {
+<span class="fc" id="L146">            return Collections.emptySet();</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

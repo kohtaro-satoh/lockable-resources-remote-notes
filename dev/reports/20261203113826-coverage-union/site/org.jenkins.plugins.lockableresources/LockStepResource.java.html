@@ -1,0 +1,449 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LockStepResource.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Remote lock harness coverage report</a> &gt; <a href="index.source.html" class="el_package">org.jenkins.plugins.lockableresources</a> &gt; <span class="el_source">LockStepResource.java</span></div><h1>LockStepResource.java</h1><pre class="source lang-java linenums">package org.jenkins.plugins.lockableresources;
+
+import edu.umd.cs.findbugs.annotations.CheckForNull;
+import edu.umd.cs.findbugs.annotations.NonNull;
+import edu.umd.cs.findbugs.annotations.Nullable;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import hudson.Extension;
+import hudson.ExtensionList;
+import hudson.Util;
+import hudson.model.AbstractDescribableImpl;
+import hudson.model.AutoCompletionCandidates;
+import hudson.model.Descriptor;
+import hudson.model.Item;
+import hudson.util.FormValidation;
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+import jenkins.model.Jenkins;
+import org.kohsuke.stapler.AncestorInPath;
+import org.kohsuke.stapler.DataBoundConstructor;
+import org.kohsuke.stapler.DataBoundSetter;
+import org.kohsuke.stapler.QueryParameter;
+import org.kohsuke.stapler.interceptor.RequirePOST;
+
+public class LockStepResource extends AbstractDescribableImpl&lt;LockStepResource&gt; implements Serializable {
+
+    private String group;
+
+    /** Null inherits the main lock step's group.
+     * @since TODO
+     */
+    @CheckForNull
+    public String getGroup() {
+<span class="fc" id="L37">        return group;</span>
+    }
+
+    /** @since TODO */
+    @DataBoundSetter
+    public void setGroup(@Nullable String group) {
+<span class="fc" id="L43">        this.group = Util.fixEmptyAndTrim(group);</span>
+<span class="fc" id="L44">    }</span>
+
+<span class="fc" id="L46">    @CheckForNull</span>
+    public String resource = null;
+
+<span class="fc" id="L49">    @CheckForNull</span>
+    @SuppressFBWarnings(value = &quot;PA_PUBLIC_PRIMITIVE_ATTRIBUTE&quot;, justification = &quot;Preserve API compatibility.&quot;)
+    public String label = null;
+
+<span class="fc" id="L53">    @SuppressFBWarnings(value = &quot;PA_PUBLIC_PRIMITIVE_ATTRIBUTE&quot;, justification = &quot;Preserve API compatibility.&quot;)</span>
+    public int quantity = 0;
+
+    /**
+     * Resource names to pick from, in list order. Mutually exclusive with {@link #resource} and {@link #label}.
+     *
+     * @see LockStep#candidates
+     */
+<span class="fc" id="L61">    @CheckForNull</span>
+    @SuppressFBWarnings(value = &quot;PA_PUBLIC_PRIMITIVE_ATTRIBUTE&quot;, justification = &quot;Preserve API compatibility.&quot;)
+    public List&lt;String&gt; candidates = null;
+
+    /** The reason why this resource is being locked, displayed in the UI while locked. */
+<span class="fc" id="L66">    @CheckForNull</span>
+    @SuppressFBWarnings(value = &quot;PA_PUBLIC_PRIMITIVE_ATTRIBUTE&quot;, justification = &quot;Preserve API compatibility.&quot;)
+    public String reason = null;
+
+    LockStepResource(@Nullable String resource, @Nullable String label, int quantity) {
+<span class="fc" id="L71">        this(resource, label, quantity, null);</span>
+<span class="fc" id="L72">    }</span>
+
+<span class="fc" id="L74">    LockStepResource(@Nullable String resource, @Nullable String label, int quantity, @Nullable String reason) {</span>
+<span class="fc" id="L75">        this.resource = Util.fixEmptyAndTrim(resource);</span>
+<span class="fc" id="L76">        this.label = Util.fixEmptyAndTrim(label);</span>
+<span class="fc" id="L77">        this.quantity = quantity;</span>
+<span class="fc" id="L78">        this.reason = Util.fixEmptyAndTrim(reason);</span>
+<span class="fc" id="L79">    }</span>
+
+    @DataBoundConstructor
+<span class="fc" id="L82">    public LockStepResource(@Nullable String resource) {</span>
+<span class="fc" id="L83">        this.resource = Util.fixEmptyAndTrim(resource);</span>
+<span class="fc" id="L84">    }</span>
+
+    @DataBoundSetter
+    public void setLabel(String label) {
+<span class="fc" id="L88">        this.label = Util.fixEmptyAndTrim(label);</span>
+<span class="fc" id="L89">    }</span>
+
+    @DataBoundSetter
+    public void setQuantity(int quantity) {
+<span class="fc" id="L93">        this.quantity = quantity;</span>
+<span class="fc" id="L94">    }</span>
+
+    @DataBoundSetter
+    public void setReason(String reason) {
+<span class="fc" id="L98">        this.reason = Util.fixEmptyAndTrim(reason);</span>
+<span class="fc" id="L99">    }</span>
+
+    @DataBoundSetter
+    public void setCandidates(@CheckForNull List&lt;String&gt; candidates) {
+<span class="fc" id="L103">        this.candidates = cleanCandidates(candidates);</span>
+<span class="fc" id="L104">    }</span>
+
+    /** Trims the names and drops blank ones. Returns {@code null} when no name is left. */
+    @CheckForNull
+    static List&lt;String&gt; cleanCandidates(@CheckForNull List&lt;String&gt; candidates) {
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">        if (candidates == null) {</span>
+<span class="nc" id="L110">            return null;</span>
+        }
+<span class="fc" id="L112">        List&lt;String&gt; names = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        for (String name : candidates) {</span>
+<span class="fc" id="L114">            String trimmed = Util.fixEmptyAndTrim(name);</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">            if (trimmed != null) {</span>
+<span class="fc" id="L116">                names.add(trimmed);</span>
+            }
+<span class="fc" id="L118">        }</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        return names.isEmpty() ? null : names;</span>
+    }
+
+    @Override
+    public String toString() {
+<span class="pc bpc" id="L124" title="3 of 8 branches missed.">        if (resource == null &amp;&amp; label == null &amp;&amp; candidates == null &amp;&amp; group != null) {</span>
+<span class="nc bnc" id="L125" title="All 2 branches missed.">            return &quot;Group: &quot; + group + (quantity &gt; 0 ? &quot;, Quantity: &quot; + quantity : &quot;&quot;);</span>
+        }
+<span class="fc" id="L127">        String description = toString(resource, label, candidates, quantity, reason);</span>
+<span class="pc bpc" id="L128" title="1 of 4 branches missed.">        return group != null &amp;&amp; !ResourceGroup.DEFAULT_NAME.equals(group)</span>
+<span class="nc" id="L129">                ? description + &quot;, Group: &quot; + group</span>
+<span class="fc" id="L130">                : description;</span>
+    }
+
+    public static String toString(String resource, String label, int quantity) {
+<span class="nc" id="L134">        return toString(resource, label, quantity, null);</span>
+    }
+
+    public static String toString(String resource, String label, int quantity, String reason) {
+<span class="nc" id="L138">        return toString(resource, label, null, quantity, reason);</span>
+    }
+
+    static String toString(String resource, String label, List&lt;String&gt; candidates, int quantity, String reason) {
+        // a label takes always priority
+<span class="fc" id="L143">        StringBuilder sb = new StringBuilder();</span>
+<span class="pc bpc" id="L144" title="2 of 6 branches missed.">        if (candidates != null &amp;&amp; label == null &amp;&amp; resource == null) {</span>
+<span class="fc" id="L145">            sb.append(&quot;Candidates: &quot;).append(candidates);</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">            if (quantity &gt; 0) {</span>
+<span class="fc" id="L147">                sb.append(&quot;, Quantity: &quot;).append(quantity);</span>
+            }
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        } else if (label != null) {</span>
+<span class="fc" id="L150">            sb.append(&quot;Label: &quot;).append(label);</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">            if (quantity &gt; 0) {</span>
+<span class="fc" id="L152">                sb.append(&quot;, Quantity: &quot;).append(quantity);</span>
+            }
+<span class="pc bpc" id="L154" title="1 of 2 branches missed.">        } else if (resource != null) {</span>
+<span class="fc" id="L155">            sb.append(&quot;Resource: &quot;).append(resource);</span>
+        } else {
+<span class="nc" id="L157">            return &quot;[no resource/label specified - probably a bug]&quot;;</span>
+        }
+<span class="pc bpc" id="L159" title="1 of 4 branches missed.">        if (reason != null &amp;&amp; !reason.isEmpty()) {</span>
+<span class="fc" id="L160">            sb.append(&quot;, Reason: &quot;).append(reason);</span>
+        }
+<span class="fc" id="L162">        return sb.toString();</span>
+    }
+
+    // -------------------------------------------------------------------------
+    /** Label and resource are mutual exclusive. */
+    public void validate(boolean allowEmptyOrNullValues) {
+<span class="fc" id="L168">        validate(allowEmptyOrNullValues, null);</span>
+<span class="fc" id="L169">    }</span>
+
+    void validate(boolean allowEmptyOrNullValues, @Nullable String inheritedGroup) {
+<span class="fc bfc" id="L172" title="All 2 branches covered.">        LockableResourcesManager.get().validateGroupExists(group == null ? inheritedGroup : group);</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">        validate(resource, label, candidates, null, group != null, 0, false, allowEmptyOrNullValues);</span>
+<span class="fc bfc" id="L174" title="All 4 branches covered.">        if (resource == null &amp;&amp; LockableResourcesManager.get().isFailFastOnInsufficientResources()) {</span>
+<span class="fc bfc" id="L175" title="All 2 branches covered.">            if (candidates != null) {</span>
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">                validateCandidatesQuantity(candidates, quantity, group == null ? inheritedGroup : group);</span>
+            } else {
+<span class="fc bfc" id="L178" title="All 2 branches covered.">                validateQuantity(label, quantity, group == null ? inheritedGroup : group);</span>
+            }
+        }
+<span class="fc" id="L181">    }</span>
+
+    // -------------------------------------------------------------------------
+    /**
+     * With a quantity, only candidates that exist in the selected group can be locked. Fail when fewer of them
+     * exist than requested, counting resources currently in use. Without a quantity all candidates are locked
+     * like named resources, so there is nothing to count.
+     */
+    private static void validateCandidatesQuantity(
+            @NonNull List&lt;String&gt; candidates, int quantity, @Nullable String group) {
+<span class="pc bpc" id="L191" title="1 of 2 branches missed.">        if (quantity &lt;= 0) {</span>
+<span class="nc" id="L192">            return;</span>
+        }
+<span class="fc" id="L194">        String requestedGroup = LockableResource.normalizeGroup(group);</span>
+<span class="fc" id="L195">        LockableResourcesManager manager = LockableResourcesManager.get();</span>
+        int available;
+<span class="fc" id="L197">        synchronized (LockableResourcesManager.syncResources) {</span>
+<span class="fc" id="L198">            available = (int) candidates.stream()</span>
+<span class="fc" id="L199">                    .distinct()</span>
+<span class="fc" id="L200">                    .map(manager::fromName)</span>
+<span class="fc bfc" id="L201" title="All 4 branches covered.">                    .filter(resource -&gt; resource != null &amp;&amp; requestedGroup.equals(resource.getGroup()))</span>
+<span class="fc" id="L202">                    .count();</span>
+<span class="fc" id="L203">        }</span>
+<span class="pc bpc" id="L204" title="1 of 2 branches missed.">        if (quantity &gt; available) {</span>
+<span class="fc bfc" id="L205" title="All 2 branches covered.">            if (!ResourceGroup.DEFAULT_NAME.equals(requestedGroup)) {</span>
+<span class="fc" id="L206">                throw new IllegalArgumentException(</span>
+<span class="fc" id="L207">                        Messages.error_notEnoughCandidatesInGroup(candidates, requestedGroup, quantity, available));</span>
+            }
+<span class="fc" id="L209">            throw new IllegalArgumentException(Messages.error_notEnoughCandidates(candidates, quantity, available));</span>
+        }
+<span class="nc" id="L211">    }</span>
+
+    // -------------------------------------------------------------------------
+    /** Validate input parameters*/
+    public static void validate(
+            String resource,
+            String label,
+            String resourceSelectStrategy,
+            List&lt;LockStepResource&gt; extra,
+            int priority,
+            boolean inversePrecedence,
+            boolean allowEmptyOrNullValues) {
+<span class="nc bnc" id="L223" title="All 2 branches missed.">        validate(</span>
+                resource,
+                label,
+                resourceSelectStrategy,
+<span class="nc bnc" id="L227" title="All 2 branches missed.">                extra != null &amp;&amp; !extra.isEmpty(),</span>
+                priority,
+                inversePrecedence,
+                allowEmptyOrNullValues);
+<span class="nc bnc" id="L231" title="All 2 branches missed.">        if (extra != null) {</span>
+<span class="nc bnc" id="L232" title="All 2 branches missed.">            for (LockStepResource e : extra) {</span>
+<span class="nc" id="L233">                e.validate(allowEmptyOrNullValues);</span>
+<span class="nc" id="L234">            }</span>
+        }
+<span class="nc" id="L236">    }</span>
+
+    // -------------------------------------------------------------------------
+    /**
+     * Validate input parameters. If {@link LockableResourcesManager#isFailFastOnInsufficientResources()}
+     * is enabled, also check that no label request (main or extra) asks for more resources than exist
+     * with that label in the selected group. The main selector defaults to common.
+     * Otherwise such a request waits until enough resources exist.
+     */
+    public static void validate(
+            String resource,
+            String label,
+            int quantity,
+            String resourceSelectStrategy,
+            List&lt;LockStepResource&gt; extra,
+            int priority,
+            boolean inversePrecedence,
+            boolean allowEmptyOrNullValues) {
+<span class="nc" id="L254">        validate(resource, label, resourceSelectStrategy, extra, priority, inversePrecedence, allowEmptyOrNullValues);</span>
+<span class="nc bnc" id="L255" title="All 2 branches missed.">        if (!LockableResourcesManager.get().isFailFastOnInsufficientResources()) {</span>
+<span class="nc" id="L256">            return;</span>
+        }
+<span class="nc" id="L258">        validateQuantity(label, quantity, null);</span>
+<span class="nc" id="L259">    }</span>
+
+    // -------------------------------------------------------------------------
+    /** Count group members matching the selector, including resources currently in use. */
+    private static void validateQuantity(@Nullable String label, int quantity, @Nullable String group) {
+<span class="pc bpc" id="L264" title="1 of 6 branches missed.">        if ((label == null &amp;&amp; group == null) || quantity &lt;= 0) {</span>
+<span class="fc" id="L265">            return;</span>
+        }
+<span class="fc" id="L267">        String requestedGroup = LockableResource.normalizeGroup(group);</span>
+<span class="fc" id="L268">        LockableResourcesManager manager = LockableResourcesManager.get();</span>
+        int available;
+<span class="fc" id="L270">        synchronized (LockableResourcesManager.syncResources) {</span>
+<span class="fc" id="L271">            available = (int) manager.getResources().stream()</span>
+<span class="fc" id="L272">                    .filter(resource -&gt; requestedGroup.equals(resource.getGroup()))</span>
+<span class="fc bfc" id="L273" title="All 4 branches covered.">                    .filter(resource -&gt; label == null || resource.isValidLabel(label))</span>
+<span class="fc" id="L274">                    .count();</span>
+<span class="fc" id="L275">        }</span>
+<span class="fc bfc" id="L276" title="All 2 branches covered.">        if (quantity &gt; available) {</span>
+            /** Group only **/
+<span class="fc bfc" id="L278" title="All 2 branches covered.">            if (label == null) {</span>
+<span class="fc" id="L279">                throw new IllegalArgumentException(</span>
+<span class="fc" id="L280">                        Messages.error_notEnoughResourcesInGroup(requestedGroup, quantity, available));</span>
+            }
+            /** Custom group **/
+<span class="fc bfc" id="L283" title="All 2 branches covered.">            if (!ResourceGroup.DEFAULT_NAME.equals(requestedGroup)) {</span>
+<span class="fc" id="L284">                throw new IllegalArgumentException(</span>
+<span class="fc" id="L285">                        Messages.error_notEnoughResourcesWithLabelInGroup(label, requestedGroup, quantity, available));</span>
+            }
+            /** Default group (common) **/
+<span class="fc" id="L288">            throw new IllegalArgumentException(Messages.error_notEnoughResourcesWithLabel(label, quantity, available));</span>
+        }
+<span class="fc" id="L290">    }</span>
+
+    // -------------------------------------------------------------------------
+    /**
+     * Label and resource are mutual exclusive. The label, if provided, must be configured (at least
+     * one resource must have this label).
+     */
+    public static void validate(
+            String resource,
+            String label,
+            String resourceSelectStrategy,
+            boolean hasExtra,
+            int priority,
+            boolean inversePrecedence,
+            boolean allowEmptyOrNullValues) {
+<span class="fc" id="L305">        validate(</span>
+                resource,
+                label,
+                null,
+                resourceSelectStrategy,
+                hasExtra,
+                priority,
+                inversePrecedence,
+                allowEmptyOrNullValues);
+<span class="fc" id="L314">    }</span>
+
+    // -------------------------------------------------------------------------
+    /** As above, and also checks that {@code candidates} is not combined with a resource name or a label. */
+    static void validate(
+            String resource,
+            String label,
+            @CheckForNull List&lt;String&gt; candidates,
+            String resourceSelectStrategy,
+            boolean hasExtra,
+            int priority,
+            boolean inversePrecedence,
+            boolean allowEmptyOrNullValues) {
+
+<span class="fc bfc" id="L328" title="All 10 branches covered.">        if (!allowEmptyOrNullValues &amp;&amp; !hasExtra &amp;&amp; label == null &amp;&amp; resource == null &amp;&amp; candidates == null) {</span>
+<span class="fc" id="L329">            throw new IllegalArgumentException(Messages.error_labelOrNameMustBeSpecified());</span>
+        }
+
+<span class="fc bfc" id="L332" title="All 6 branches covered.">        if (candidates != null &amp;&amp; (label != null || resource != null)) {</span>
+<span class="fc" id="L333">            throw new IllegalArgumentException(Messages.error_candidatesAndNameOrLabelSpecified());</span>
+        }
+
+<span class="fc bfc" id="L336" title="All 4 branches covered.">        if (priority != 0 &amp;&amp; inversePrecedence) {</span>
+<span class="fc" id="L337">            throw new IllegalArgumentException(Messages.error_inversePrecedenceAndPriorityAreSet());</span>
+        }
+
+<span class="fc bfc" id="L340" title="All 4 branches covered.">        if (label != null &amp;&amp; resource != null) {</span>
+<span class="fc" id="L341">            throw new IllegalArgumentException(Messages.error_labelAndNameSpecified());</span>
+        }
+<span class="fc bfc" id="L343" title="All 4 branches covered.">        if (label != null &amp;&amp; !LockableResourcesManager.get().isValidLabel(label)) {</span>
+<span class="fc" id="L344">            throw new IllegalArgumentException(Messages.error_labelDoesNotExist(label));</span>
+        }
+<span class="fc bfc" id="L346" title="All 2 branches covered.">        if (resourceSelectStrategy != null) {</span>
+            try {
+<span class="fc" id="L348">                ResourceSelectStrategy.valueOf(resourceSelectStrategy.toUpperCase(Locale.ENGLISH));</span>
+<span class="fc" id="L349">            } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L350">                throw new IllegalArgumentException(Messages.error_invalidResourceSelectionStrategy(</span>
+                        resourceSelectStrategy,
+<span class="fc" id="L352">                        Arrays.stream(ResourceSelectStrategy.values())</span>
+<span class="fc" id="L353">                                .map(Enum::toString)</span>
+<span class="fc" id="L354">                                .map(strategy -&gt; strategy.toLowerCase(Locale.ENGLISH))</span>
+<span class="fc" id="L355">                                .collect(Collectors.joining(&quot;, &quot;))));</span>
+<span class="fc" id="L356">            }</span>
+        }
+<span class="fc" id="L358">    }</span>
+
+    private static final long serialVersionUID = 1L;
+
+    @Extension
+<span class="fc" id="L363">    public static class DescriptorImpl extends Descriptor&lt;LockStepResource&gt; {</span>
+
+        @NonNull
+        @Override
+        public String getDisplayName() {
+<span class="fc" id="L368">            return Messages.LockStepResource_displayName();</span>
+        }
+
+        /** @since TODO */
+        @RequirePOST
+        public FormValidation doCheckGroup(
+                @QueryParameter String value,
+                @QueryParameter String resource,
+                @QueryParameter String label,
+                @AncestorInPath Item item) {
+<span class="nc bnc" id="L378" title="All 2 branches missed.">            if (item != null) {</span>
+<span class="nc" id="L379">                item.checkPermission(Item.CONFIGURE);</span>
+            } else {
+<span class="nc" id="L381">                Jenkins.get().checkPermission(Jenkins.ADMINISTER);</span>
+            }
+<span class="nc bnc" id="L383" title="All 2 branches missed.">            if (Util.fixEmptyAndTrim(value) == null) {</span>
+<span class="nc" id="L384">                return FormValidation.ok();</span>
+            }
+<span class="nc" id="L386">            return Jenkins.get()</span>
+<span class="nc" id="L387">                    .getDescriptorByType(RequiredResourcesProperty.DescriptorImpl.class)</span>
+<span class="nc" id="L388">                    .doCheckGroup(value, resource, label, item);</span>
+        }
+
+        @RequirePOST
+        public AutoCompletionCandidates doAutoCompleteResource(
+                @QueryParameter String value, @AncestorInPath Item item) {
+<span class="pc bpc" id="L394" title="1 of 2 branches missed.">            if (!hasConfigurePermission(item)) {</span>
+<span class="fc" id="L395">                return new AutoCompletionCandidates();</span>
+            }
+<span class="nc" id="L397">            return RequiredResourcesProperty.DescriptorImpl.doAutoCompleteResourceNames(value, item);</span>
+        }
+
+        @RequirePOST
+        public AutoCompletionCandidates doAutoCompleteLabel(@QueryParameter String value, @AncestorInPath Item item) {
+<span class="fc bfc" id="L402" title="All 2 branches covered.">            if (!hasConfigurePermission(item)) {</span>
+<span class="fc" id="L403">                return new AutoCompletionCandidates();</span>
+            }
+<span class="fc" id="L405">            return ExtensionList.lookupSingleton(RequiredResourcesProperty.DescriptorImpl.class)</span>
+<span class="fc" id="L406">                    .doAutoCompleteLabelName(value, item);</span>
+        }
+
+        /**
+         * Form methods must not throw permission errors into the form (e.g. Pipeline Syntax snippet
+         * generator), so callers check this and return an empty / OK result instead.
+         */
+        static boolean hasConfigurePermission(Item item) {
+<span class="fc bfc" id="L414" title="All 2 branches covered.">            if (item != null) {</span>
+<span class="fc" id="L415">                return item.hasPermission(Item.CONFIGURE);</span>
+            }
+<span class="fc" id="L417">            return Jenkins.get().hasPermission(Jenkins.ADMINISTER);</span>
+        }
+
+        @RequirePOST
+        public static FormValidation doCheckLabel(
+                @QueryParameter String value, @QueryParameter String resource, @AncestorInPath Item item) {
+            // check permission, security first; do not reveal label existence without permission
+<span class="fc bfc" id="L424" title="All 2 branches covered.">            if (!hasConfigurePermission(item)) {</span>
+<span class="fc" id="L425">                return FormValidation.ok();</span>
+            }
+
+<span class="fc" id="L428">            String resourceLabel = Util.fixEmpty(value);</span>
+<span class="fc" id="L429">            String resourceName = Util.fixEmpty(resource);</span>
+<span class="pc bpc" id="L430" title="1 of 4 branches missed.">            if (resourceLabel != null &amp;&amp; resourceName != null) {</span>
+<span class="nc" id="L431">                return FormValidation.error(Messages.error_labelAndNameSpecified());</span>
+            }
+<span class="pc bpc" id="L433" title="1 of 4 branches missed.">            if ((resourceLabel == null) &amp;&amp; (resourceName == null)) {</span>
+<span class="fc" id="L434">                return FormValidation.error(Messages.error_labelOrNameMustBeSpecified());</span>
+            }
+<span class="pc bpc" id="L436" title="1 of 4 branches missed.">            if (resourceLabel != null &amp;&amp; !LockableResourcesManager.get().isValidLabel(resourceLabel)) {</span>
+<span class="fc" id="L437">                return FormValidation.error(Messages.error_labelDoesNotExist(resourceLabel));</span>
+            }
+<span class="fc" id="L439">            return FormValidation.ok();</span>
+        }
+
+        @RequirePOST
+        public static FormValidation doCheckResource(
+                @QueryParameter String value, @QueryParameter String label, @AncestorInPath Item item) {
+<span class="fc" id="L445">            return doCheckLabel(label, value, item);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
