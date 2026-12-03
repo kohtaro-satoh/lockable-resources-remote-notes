@@ -1,272 +1,99 @@
-# lockable-resources-remote-notes
+# Reference material for PR #1154
 
-Design notes, specifications, and the development environment for the
-**remote lockable resources** feature of the Jenkins
-[lockable-resources-plugin](https://github.com/jenkinsci/lockable-resources-plugin)
-(epic: [jenkinsci/lockable-resources-plugin#1025](https://github.com/jenkinsci/lockable-resources-plugin/issues/1025)),
-and for the features built on it since (remote `updateLock`:
-[#689](https://github.com/jenkinsci/lockable-resources-plugin/issues/689)).
+Supporting material for
+[jenkinsci/lockable-resources-plugin#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154),
+which lets `updateLock` change a resource held on a remote server
+([#689](https://github.com/jenkinsci/lockable-resources-plugin/issues/689)).
 
-Jenkins の [lockable-resources-plugin](https://github.com/jenkinsci/lockable-resources-plugin)
-に対する **remote lockable resources** 機能と、その上に足した機能（remote の `updateLock`、#689）の
-設計ノート・仕様書・開発環境のリポジトリです。
+Everything here is about **that branch**: what it was designed to do and how it was verified. Background
+that predates it is linked rather than repeated:
+
+| For | Go to |
+|---|---|
+| Why remote locking exists, use cases, architecture study, and the bridge's design (M1 … M1J) | [docs/remote-lr-pull-1055](https://github.com/kohtaro-satoh/lockable-resources-remote-notes/tree/docs/remote-lr-pull-1055) |
+| The client-side view of remote locks, resource discovery and the operational switches (M2+M3) | [docs/remote-lr-pull-1077](https://github.com/kohtaro-satoh/lockable-resources-remote-notes/tree/docs/remote-lr-pull-1077) |
+| The local `updateLock(disabledCause:)` this builds on | [#1114](https://github.com/jenkinsci/lockable-resources-plugin/pull/1114) |
+| The remote locking epic | [#1025](https://github.com/jenkinsci/lockable-resources-plugin/issues/1025) |
 
 ---
 
-## Document Index / ドキュメント索引
+## Design
 
-Documents come in English (`docs-e` / `-e` suffix) and Japanese (`docs-j` / `-j`
-suffix) pairs. The Japanese versions are the working originals.
+- [LRR_DESIGN_I689](dev/docs-e/i689/LRR_DESIGN_I689.md) ([j](dev/docs-j/i689/LRR_DESIGN_I689.md)): the
+  design this PR implements. The server runs the step's own code on the options as given; an update is
+  limited to the resources the lock holds, so it never creates one; it goes where `serverId` or the Forced
+  server ID says and is never inferred; the endpoint's fields and errors; and what is not included
+- [LRR_RESULT_I689](dev/docs-e/i689/LRR_RESULT_I689.md) ([j](dev/docs-j/i689/LRR_RESULT_I689.md)): the diff
+  by file, the verification below, a mutation check on the tests, and the conflict check against open PRs
 
-### Concept documents / 構想ドキュメント（リポジトリ直下）
+## Verification
 
-| English | 日本語 | Content |
+Commit `e74b033b`.
+
+| Suite | Result |
+|---|---|
+| `mvn verify` | [report](dev/reports/20261203073804-mvn-verify.md): 711 run / 0 failures / 1 skip; spotless, spotbugs and javadoc clean |
+| Unit tests on Windows | [report](dev/reports/20261203154212-windows-unittest.md): the same 711 / 0 / 1 skip in a Windows Server 2022 container with JDK 21 |
+| E2E | [report](dev/reports/20261203071123-e2e-test.md): 33/33 (21 function / 4 data / 6 time / 2 scale) |
+| Load `stress` | [report](dev/reports/20261203095829-load-test-stress.md): 179 SUCCESS / 21 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |
+| Load `timeout-race` | [report](dev/reports/20261203101041-load-test-timeout-race.md): 99 SUCCESS / 101 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |
+
+S23 is the E2E scenario for this PR: three controllers have a resource of the same name, and
+`updateLock(serverId:)` must change only the one on the named server. The run covers all 33 scenarios,
+not only S23, so it also serves as the regression check for remote locking as a whole.
+
+The load suite drives lock and release and never calls `updateLock`. Here it shows that the existing
+paths are intact. The two presets ask different questions. `stress` is about contention and throughput;
+`timeout-race` puts the deadlines *inside* the window, so the code that runs when an allocate timeout
+expires is exercised in bulk. Its failure count is the point of the preset, not a regression. The `stress`
+failure count also moves from run to run, because each job picks the server it borrows from at random.
+
+Mutual exclusion is judged from the servers' own audit trail rather than from what the clients believed
+they held, and both counts are in the reports.
+
+### Coverage
+
+How much of the remote code each layer actually reaches, measured by attaching the JaCoCo agent to the
+controllers, not inferred.
+
+| Layer | Line | Branch |
 |---|---|---|
-| [remote-lock-background-e](docs-e/remote-lock-background-e.md) | [背景](docs-j/remote-lock-background-j.md) | Why: the problem and motivation |
-| [remote-lock-usecase-e](docs-e/remote-lock-usecase-e.md) | [ユースケース](docs-j/remote-lock-usecase-j.md) | For whom: UC-1 (HW boards), UC-2 (licenses) |
-| [remote-lock-design-notes-e](docs-e/remote-lock-design-notes-e.md) | [設計ノート](docs-j/remote-lock-design-notes-j.md) | Decision log with rationale |
-| [lockable-resources-architecture-e](docs-e/lockable-resources-architecture-e.md) | [アーキテクチャ](docs-j/lockable-resources-architecture-j.md) | Upstream plugin architecture study |
-| [architecture (baseline `8f03dbf`)](docs-e/lockable-resources-architecture-8f03dbf-e.md) | [baseline `8f03dbf`](docs-j/lockable-resources-architecture-8f03dbf-j.md) | Upstream master pinned as the diff baseline |
-| [architecture (remote `65d8415`)](docs-e/lockable-resources-architecture-65d8415-e.md) | [remote `65d8415`](docs-j/lockable-resources-architecture-65d8415-j.md) | The submitted PR code: changes vs upstream, design rationale, review material |
+| Unit (`mvn -P enable-jacoco verify`) | 91.6% | 79.2% |
+| [E2E](dev/reports/20261203104517-coverage-e2e.md) | 81.3% | 60.1% |
+| [Load](dev/reports/20261203105806-coverage-load-stress.md) | 47.2% | 27.7% |
+| **[All three](dev/reports/20261203113826-coverage-union.md)** | **93.9%** | **82.7%** |
 
-### Development documents / 開発ドキュメント（`dev/`）
+Every remote class is reached. In the union, the classes #689 adds to or changes reach these lines:
+`RemoteUpdateLockStepExecution` 71/72, `RemoteApiV1Action` 49/51, `RemoteLockManager` 109/111,
+`UpdateLockStepExecution` 79/83. The unit layer's report is not kept, because its exec file alone is 25 MB.
 
-Per-milestone specs and progress trackers. **The newest milestone is the current
-truth**; older milestone documents are historical snapshots (with banners where
-M1B superseded them).
+### UI
 
-Phase 1 / Milestone 1 documents live under `dev/docs-e/ph1-ms1/` and
-`dev/docs-j/ph1-ms1/`, M2 + M3 under `ph1-ms2/`, and work driven by a single upstream issue
-under `i<issue>/` (for example `i689/`). The cross-milestone specifications (E2E, load) and the early
-design drafts stay at the top of `dev/docs-*/`, because they keep growing across
-milestones rather than belonging to one.
+- [ui-capture](dev/reports/20261203151206-ui-capture.md): the same states photographed on upstream
+  `f79dbf95` and on this branch. The seven existing remote locking screens are unchanged. Two shots are
+  new: the Server ID field that `updateLock` gains in the snippet generator, and a resource that a client
+  disabled, as the server's resources page shows it
 
-| Milestone | Design spec | Implementation steps |
-|---|---|---|
-| M1 (minimal peer mode) | [e](dev/docs-e/ph1-ms1/LRR_DESIGN_P1_M1.md) / [j](dev/docs-j/ph1-ms1/LRR_DESIGN_P1_M1.md) | [e](dev/docs-e/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1.md) / [j](dev/docs-j/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1.md) |
-| M1A (transparent lockRequest) | [e](dev/docs-e/ph1-ms1/LRR_DESIGN_P1_M1A.md) / [j](dev/docs-j/ph1-ms1/LRR_DESIGN_P1_M1A.md) | [e](dev/docs-e/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1A.md) / [j](dev/docs-j/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1A.md) |
-| M1B (transparent equivalence) | [e](dev/docs-e/ph1-ms1/LRR_DESIGN_P1_M1B.md) / [j](dev/docs-j/ph1-ms1/LRR_DESIGN_P1_M1B.md) | [e](dev/docs-e/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1B.md) / [j](dev/docs-j/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1B.md) |
-| M1C (M1B review fixes) | [e](dev/docs-e/ph1-ms1/LRR_DESIGN_P1_M1C.md) / [j](dev/docs-j/ph1-ms1/LRR_DESIGN_P1_M1C.md) | [e](dev/docs-e/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1C.md) / [j](dev/docs-j/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1C.md) |
-| M1D (true bridging) | [e](dev/docs-e/ph1-ms1/LRR_DESIGN_P1_M1D.md) / [j](dev/docs-j/ph1-ms1/LRR_DESIGN_P1_M1D.md) | [e](dev/docs-e/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1D.md) / [j](dev/docs-j/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1D.md) |
-| M1E (404 admission + multi-label exposeLabel) | [e](dev/docs-e/ph1-ms1/LRR_DESIGN_P1_M1E.md) / [j](dev/docs-j/ph1-ms1/LRR_DESIGN_P1_M1E.md) | [e](dev/docs-e/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1E.md) / [j](dev/docs-j/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1E.md) |
-| M1F (M1E review triage: bridge hardening) | [e](dev/docs-e/ph1-ms1/LRR_DESIGN_P1_M1F.md) / [j](dev/docs-j/ph1-ms1/LRR_DESIGN_P1_M1F.md) | [e](dev/docs-e/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1F.md) / [j](dev/docs-j/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1F.md) |
-| M1G (package the remote layer; no behaviour change) | [e](dev/docs-e/ph1-ms1/LRR_DESIGN_P1_M1G.md) / [j](dev/docs-j/ph1-ms1/LRR_DESIGN_P1_M1G.md) | [e](dev/docs-e/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1G.md) / [j](dev/docs-j/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1G.md) |
-| M1H (PR #1055 CI follow-up: security hardening + B2) | [e](dev/docs-e/ph1-ms1/LRR_DESIGN_P1_M1H.md) / [j](dev/docs-j/ph1-ms1/LRR_DESIGN_P1_M1H.md) | [e](dev/docs-e/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1H.md) / [j](dev/docs-j/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1H.md) |
-| **M1I (queued-expiry-poll-404 regression fix; found by load testing)** | [e](dev/docs-e/ph1-ms1/LRR_DESIGN_P1_M1I.md) / [j](dev/docs-j/ph1-ms1/LRR_DESIGN_P1_M1I.md) | [e](dev/docs-e/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1I.md) / [j](dev/docs-j/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1I.md) |
-| **M1J (remote config help-link 404 fix; reported by the reviewer)** | [e](dev/docs-e/ph1-ms1/LRR_DESIGN_P1_M1J.md) / [j](dev/docs-j/ph1-ms1/LRR_DESIGN_P1_M1J.md) | — (single-commit fix; no separate steps doc) |
+## Test specifications
 
-### Phase 1 / M2 + M3 — merged as PR #1077 (release 1560)
+- [E2E](dev/docs-e/E2E_TEST_SPECIFICATION.md) ([j](dev/docs-j/E2E_TEST_SPECIFICATION.md)): the 33 scenarios,
+  each tagged with the axis it covers. S23 is this PR's
+- [Load](dev/docs-e/LOAD_TEST_SPECIFICATION.md) ([j](dev/docs-j/LOAD_TEST_SPECIFICATION.md)): the separate
+  suite that drives the remote lock at production scale
+- [BOUNDARY_COVERAGE_ANALYSIS](dev/docs-e/BOUNDARY_COVERAGE_ANALYSIS.md)
+  ([j](dev/docs-j/BOUNDARY_COVERAGE_ANALYSIS.md)): what the E2E suite covers on the data / time / scale
+  axes and what it does not
 
-The PR branched off `master` after #1055 landed. It merges issue #1025's Phase 1 M2 and M3 (they are
-inseparable: M2's remaining part is the LR page mode switch, which needs M3's `GET /resources`) and
-absorbs the M1 leftovers. Merged 2026-09-12, which completed Phase 1.
-
-- [design_01](dev/docs-e/ph1-ms2/design_01.md) ([j](dev/docs-j/ph1-ms2/design_01.md))
-- implementation plan, with the per-step record of the work: [j](dev/docs-j/ph1-ms2/implimentation_plan.md) (Japanese only)
-
-### #689 — `updateLock` on a resource held on a remote server
-
-`updateLock(serverId:)` and `POST /lease/{lockId}/update`: the remote counterpart of #1114's
-`updateLock(disabledCause:)`, so that a pipeline can take a resource it holds on a server out of
-circulation before releasing it. Transparent equivalence: the server carries the step's options out
-with the step's own code, on a resource the lock holds only. Implemented as one commit, PR not opened yet.
-
-- [LRR_DESIGN_I689](dev/docs-e/i689/LRR_DESIGN_I689.md) ([j](dev/docs-j/i689/LRR_DESIGN_I689.md))
-- [LRR_RESULT_I689](dev/docs-e/i689/LRR_RESULT_I689.md) ([j](dev/docs-j/i689/LRR_RESULT_I689.md)) —
-  mvn verify 711/0/1skip, the same 711/0/1skip in the Windows container, E2E 33/33 (S23 added), load
-  unchanged, UI capture (existing screens unchanged, #689's two photographed), coverage union 93.9% / 82.7%,
-  no conflict with #1136
-
-Per-cycle result summaries: [LRR_RESULT_P1_M1C](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1C.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1C.md)),
-[LRR_RESULT_P1_M1D](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1D.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1D.md)),
-[LRR_RESULT_P1_M1E](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1E.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1E.md)),
-[LRR_RESULT_P1_M1F](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1F.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1F.md)),
-[LRR_RESULT_P1_M1G](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1G.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1G.md)),
-[LRR_RESULT_P1_M1H](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1H.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1H.md)),
-[LRR_RESULT_P1_M1I](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1I.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1I.md)).
-
-E2E test specification (unified across milestones; each test item is tagged with the milestone or
-issue that added it, P1M1 … P1M2M3 / Boundary / #689) + the latest run report:
-
-- [E2E_TEST_SPECIFICATION](dev/docs-e/E2E_TEST_SPECIFICATION.md) ([j](dev/docs-j/E2E_TEST_SPECIFICATION.md)) —
-  the Japanese version is current (S01–S23, B01–B07, D01–D03); the English version stops at S18 and
-  predates the August harness refactor
-- [BOUNDARY_COVERAGE_ANALYSIS](dev/docs-e/BOUNDARY_COVERAGE_ANALYSIS.md) ([j](dev/docs-j/BOUNDARY_COVERAGE_ANALYSIS.md)) — what the suite covers on the
-  data / time / scale axes, what it does not, and the findings that came out of closing the gaps.
-  This is how the A6 defect (a queued remote request never timing out on its own deadline) was found
-- latest run (plugin `e74b033b`): [20261203071123-e2e-test.md](dev/reports/20261203071123-e2e-test.md) —
-  33/33 PASS (21 function / 4 data / 6 time / 2 scale)
-
-UI capture — the same states photographed on upstream and on this branch, because a tab, a badge and
-a banner are not reviewable from a diff:
-
-- [20261203151206-ui-capture.md](dev/reports/20261203151206-ui-capture.md) — upstream `f79dbf95` against
-  `e74b033b` (#689): the seven existing screens unchanged, plus #689's two — the Server ID field on
-  `updateLock`, and a resource disabled from the client as it shows on the server's page. It also records
-  what the same pipeline does on the base: `serverId` dropped with a warning, `updateLock` run locally. The
-  harness is `dev/jenkins-env/capture/`. The August run (`111a767`, M2+M3), whose before side predates the
-  Remote tab and which turned up five defects by looking, is in git history (commit `8288058`)
-
-High-load / stress test specification (a separate suite; this is how the M1I regression was found) + the latest run report:
-
-- [LOAD_TEST_SPECIFICATION](dev/docs-e/LOAD_TEST_SPECIFICATION.md) ([j](dev/docs-j/LOAD_TEST_SPECIFICATION.md))
-- two presets are kept, because they ask different questions. Both judge mutual exclusion from the
-  servers' own audit trail (`[B6]`), not from what the clients believed they held; the reports carry
-  both counts and say which one the verdict came from. Latest runs, plugin `e74b033b`, 4×50=200 jobs:
-  - `stress` — contention, throughput, and the shape of the queue:
-    [20261203095829-load-test-stress.md](dev/reports/20261203095829-load-test-stress.md) —
-    179 SUCCESS / 21 FAILURE, every failure a clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0. The
-    timeout count moves from run to run with the random choice of server (10 in August on `111a767`,
-    12 in the instrumented run below)
-  - `timeout-race` — deadlines land *inside* the window instead of beyond it, so the code that runs
-    when an allocate timeout expires is exercised in bulk rather than a handful of times:
-    [20261203101041-load-test-timeout-race.md](dev/reports/20261203101041-load-test-timeout-race.md) —
-    99 SUCCESS / 101 FAILURE, all 101 a clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0. Read the
-    failure count against the preset's intent: timeouts here are the point, not a regression
-- the reports embed the Jenkinsfile and the plots
-
-Coverage — the JaCoCo agent on the four controllers during E2E and load, merged with the unit tests',
-to find code that no layer reaches (`dev/jenkins-env/coverage/`). Plugin `e74b033b`, remote-related
-code, line / branch:
-
-- [20261203113826-coverage-union.md](dev/reports/20261203113826-coverage-union.md) — the union of
-  the three layers: **93.9% / 82.7%**, and no remote class left unentered
-- per layer: unit 91.6% / 79.2% (`mvn -P enable-jacoco clean verify`, 711 tests; the 25 MB exec is not
-  kept), [E2E](dev/reports/20261203104517-coverage-e2e.md) 81.3% / 60.1%,
-  [load stress](dev/reports/20261203105806-coverage-load-stress.md) 47.2% / 27.7%. The per-layer
-  directories keep only the exec files; their HTML regenerates from the exec and the plugin at the
-  same commit. The E2E and load runs made with the agent attached are not kept: the reports above
-  come from runs without it, because the agent distorts the timings
-
-Reviews / レビュー:
-
-- [LRR_REVIEW_P1_M1A](dev/docs-e/ph1-ms1/LRR_REVIEW_P1_M1A.md) ([j](dev/docs-j/ph1-ms1/LRR_REVIEW_P1_M1A.md)) —
-  full review at M1A completion; the findings drove the M1B redesign
-- [LRR_REVIEW_P1_M1B](dev/docs-e/ph1-ms1/LRR_REVIEW_P1_M1B.md) ([j](dev/docs-j/ph1-ms1/LRR_REVIEW_P1_M1B.md)) —
-  full review at M1B completion; findings C-1 / C-2 drive the M1C cycle
-- [LRR_REVIEW_P1_M1D](dev/docs-e/ph1-ms1/LRR_REVIEW_P1_M1D.md) ([j](dev/docs-j/ph1-ms1/LRR_REVIEW_P1_M1D.md)) —
-  full review at M1D completion; findings H-1 / M-2 drive the M1E cycle
-- [LRR_REVIEW_P1_M1E](dev/docs-e/ph1-ms1/LRR_REVIEW_P1_M1E.md) ([j](dev/docs-j/ph1-ms1/LRR_REVIEW_P1_M1E.md)) —
-  full diff review (master..m1e); H-1 / M-2 resolved on the main path; one residual M1E-1
-  (no promotion-path admission re-check → ephemeral re-creation of a deleted resource).
-  Triaged into the M1F cycle (bridge hardening L-b/L-c/L-d implemented; M1E-1 intentionally retained)
-- [LRR_REVIEW_P1_M1F](dev/docs-e/ph1-ms1/LRR_REVIEW_P1_M1F.md) ([j](dev/docs-j/ph1-ms1/LRR_REVIEW_P1_M1F.md)) —
-  review at M1F completion (m1e..m1f delta); the three bridge hardenings honor the lens with no new
-  fail-open and no canonical contamination. PR-quality within scope; findings Low/nit only
-  (F-1 isHttpUrl/resolve whitespace asymmetry, F-2 L-d empty errorCode). M1E-1 re-confirmed as a
-  known intentionally-deferred item
-- [LRR_REVIEW_P1_M1H](dev/docs-e/ph1-ms1/LRR_REVIEW_P1_M1H.md) ([j](dev/docs-j/ph1-ms1/LRR_REVIEW_P1_M1H.md)) —
-  starting review for the PR #1055 CI follow-up (post-M1G). Diagnoses the "master conflict" as
-  non-existent (mergeable; just behind), triages the 4 Jenkins Security Scan alerts (#49–52), and
-  decides B2 for #52 (pure-read GET; QUEUED liveness folded onto the queue timeout). Drives the M1H cycle
-
-- [LRR_REVIEW_UPSTREAM_FOLLOWUP_UX](dev/docs-e/ph1-ms1/LRR_REVIEW_UPSTREAM_FOLLOWUP_UX.md) ([j](dev/docs-j/ph1-ms1/LRR_REVIEW_UPSTREAM_FOLLOWUP_UX.md)) —
-  review of the maintainer's follow-up branch (`feature/1025-remote-lr-followup-ux`, submitted as
-  [kohtaro-satoh#1](https://github.com/kohtaro-satoh/lockable-resources-plugin/pull/1)). Confirms one real
-  bug fix on our side (HTTP status swallowed by `RemoteApiException extends IOException`, which had
-  silently disabled the 404/410 branch in `RemoteLockSession.pollOnce()`), two dashboard additions, and
-  the CRLF regression that turns PR #1055's CI red. Verified with mvn verify 394/0/1skip, E2E 21/21 and
-  two 200-job stress runs
-
-Incident notes / 障害調査:
-
-- [LRR_ISSUE_P1_M1H_queued_expiry_poll_404](dev/docs-e/ph1-ms1/LRR_ISSUE_P1_M1H_queued_expiry_poll_404.md)
-  ([j](dev/docs-j/ph1-ms1/LRR_ISSUE_P1_M1H_queued_expiry_poll_404.md)) — root-cause analysis of the
-  queued-expiry-poll-404 regression found by the load suite; drives the M1I cycle
-
-Early design drafts (Japanese only, historical): [dev/docs-j/design-00/](dev/docs-j/design-00/)
-
-### Development environment / 開発環境（`dev/`）
+## Test environment
 
 | Path | Content |
 |---|---|
-| [dev/jenkins-env/](dev/jenkins-env/) | Docker-based 4-controller E2E environment (`start.sh` / `run-e2e.sh` / `scenarios/`, scenarios registered in `lib/scenarios.tsv`), the load suite (`run-load.sh`), the UI capture (`capture/`) and the coverage tooling (`coverage/`). See its [README](dev/jenkins-env/README.md) |
-| [dev/run-mvn-verify.sh](dev/run-mvn-verify.sh) | The local gate equivalent to CI: `mvn clean install` with the CI quality gates, writing `dev/reports/<id>-mvn-verify.md` |
-| [dev/windows-env/](dev/windows-env/) | Windows container harness for the plugin unit tests (reproducing the `windows-21`-only CI failure) |
-| [dev/pr-assets/](dev/pr-assets/) | Screenshots the PRs link to |
-| `dev/reports/` | The latest report of each kind (mvn verify, E2E, load, UI capture, coverage, Windows unit tests). Older ones are deleted when a newer one is committed |
-
-`run-e2e.sh` and `run-mvn-verify.sh` refuse uncommitted changes, so that a report always names a state that can
-be rebuilt; `--debug` lifts that and writes to `dev/reports/debug/` (not committed, marked NOT REPRODUCIBLE).
+| [dev/jenkins-env/](dev/jenkins-env/) | Four-controller Docker environment: `start.sh`, `run-e2e.sh`, `run-load.sh`, `scenarios/`. See its [README](dev/jenkins-env/README.md) (Japanese) |
+| [dev/jenkins-env/capture/](dev/jenkins-env/capture/) | Scripted browser that photographs the UI; both plugin versions go through the same script |
+| [dev/jenkins-env/coverage/](dev/jenkins-env/coverage/) | JaCoCo agent wiring, per-layer collection, and the union report. Off by default |
+| [dev/windows-env/](dev/windows-env/) | Windows container that runs the unit tests. See its [README](dev/windows-env/README.md) |
+| [dev/run-mvn-verify.sh](dev/run-mvn-verify.sh) | CI-equivalent `mvn clean install` with all the static gates |
 
 ---
 
-## Status / 現況
-
-- **#689 remote `updateLock` implemented** (2026-12-03): `updateLock(serverId:)` and `POST /lease/{lockId}/update`
-  on **`feature/689-remote-update-lock`** (`e74b033b`, one commit on `upstream/master` `f79dbf95`, pushed to the
-  fork). mvn verify BUILD SUCCESS 711/0/1skip, E2E 33/33 (S23 added), load (stress / timeout-race: overlaps 0,
-  HUNG 0), coverage (union 93.9% / 82.7% of the remote code), UI capture (existing screens unchanged) and the
-  Windows container unit tests (711/0/1skip) all run on `e74b033b`. Merges without conflict with #1136,
-  `upstream/master` `dadd7556`, #1151 and #1153. PR not opened yet. See LRR_DESIGN/RESULT_I689.
-- **Phase 1 complete** (2026-09-12): PR #1077 (M2 + M3, submitted 2026-08-14) merged and released in
-  `1560.va_b_cd589f23eb_`. #1025 was rewritten to describe what shipped, and closed.
-- **PR #1055 merged** (2026-08-04) and released in 1554. M1I (2026-06-22, the queued-expiry-poll-404 fix found by
-  the load suite) and M1J (2026-07-19, the remote settings help links) were the last cycles on it.
-- **Phase 1 / M1H complete** (2026-06-21): PR #1055 CI follow-up. Addressed the 4 Jenkins Security Scan alerts
-  (#49–52) on the remote API and re-synced master. #49/#50/#51: `doCheckUrl` / `doCheckForcedServerId` now require
-  POST (+ ADMINISTER on `doCheckUrl`) with `checkMethod="post"` on the form fields. #52 = **B2**: `GET /acquire/{lockId}`
-  is now a pure read — the poll-keepalive (`touchPoll`) is removed and QUEUED liveness is folded onto the unified queue
-  timeout (`RemoteQueueEntry` deadline). The suspected "master conflict" did not exist (mergeable; just 2 commits behind);
-  resolved by rebasing onto `upstream/master` `8f03dbf` (#1056 crowdin, #1057 BOM bump) with no conflict. Verified:
-  mvn verify BUILD SUCCESS 383/0/1skip (all gates ok), E2E 20/20; re-verified post-rebase on the new BOM (383/0/0/1skip).
-  plugin `7c3b325` on **`feature/1025-remote-lr-p1-m1`** (single M1H commit on top of master). Push (force) pending.
-  See LRR_REVIEW/DESIGN/RESULT_P1_M1H.
-- **PR branch finalized** (2026-06-15): the whole feature was squashed onto current upstream master
-  (`87c4a7e`) as a single commit `4f3577f` on **`feature/1025-remote-lr-p1-m1`** (the PR branch), and the
-  remote-added comments were cleaned up for review (ASCII-only; milestone/decision-history markers removed,
-  describing only the current spec; the one phase-1 backlog note tagged `issue #1025 phase 1`). Final
-  verification on the squashed branch: mvn 382/0/1skip, E2E 20/20. Comment-only vs the M1G code; no behaviour
-  change. The pre-squash `feature/1025-remote-lr-p1-m1g-rebased` (`4b40a42`) and `feature/1025-remote-lr-p1-m1g`
-  (`57d2e6d`) are kept as references. Push (force) and PR are pending.
-- **Phase 1 / M1G complete** (2026-06-15): behaviour-preserving refactor that coheres the remote
-  feature into the `…lockableresources.remote` package so the diff to existing core files reads as a
-  minimal feature addition. Extracted the client state machine (`RemoteLockSession` + `RemoteLockRouting`
-  + `RemoteCredentials`) out of `LockStepExecution`, and the server admission/resolution
-  (`RemoteResolver`) out of `LockableResourcesManager`. Core-file additions dropped **+1208 → +665**;
-  the unified-queue hook, the `getAvailableResources(Predicate)` seam, the public DSL/resource state and
-  global config are kept in core as unavoidable seams. mvn 382/0 (unchanged count), E2E 20/20. No
-  behaviour change. See LRR_DESIGN_P1_M1G / LRR_RESULT_P1_M1G. plugin `57d2e6d` (branch
-  `feature/1025-remote-lr-p1-m1g`, base `de54e90`).
-- **Rebased onto current upstream master for PR** (2026-06-15): master updated to `upstream/master`
-  `87c4a7e` (#1050/#1049/#1053); the M1G stack was rebased onto it as
-  `feature/1025-remote-lr-p1-m1g-rebased` (M1G `4b40a42`). Only `LockStepExecution.java` conflicted
-  (import block + the `implements Serializable` that #1049 had removed — reconciled to `Host` only).
-  Re-verified: mvn 382/0, E2E 20/20. The pre-rebase `feature/1025-remote-lr-p1-m1g` (`57d2e6d`) is kept.
-  See LRR_RESULT_P1_M1G "Rebase onto upstream master".
-- **Phase 1 / M1F complete** (2026-06-14): M1E-review triage by the lens "lean on lock()'s
-  existing logic; only add network-bridge-derived judgement." Implemented bridge hardening
-  only — L-b (reject non-http(s) remote URLs), L-c (cap POST body at 1 MiB → 413), L-d (map any
-  terminal FAILED to 4xx, never 202). M1E-1 (promotion-path ephemeral re-creation, canonical
-  `create=true`-derived) is intentionally retained and documented (design §4); M1E-2/M1E-3/L-a/L-e
-  retained too. No lock()-semantic change. See LRR_DESIGN_P1_M1F.
-- Phase 1 / M1E complete (2026-06-14): M1D review fixes + intentional simplification.
-  Unknown/unexposed acquires are rejected up front with a uniform 404 (admission) and the
-  server no longer creates ephemeral resources for them (H-1 fix); the exposure
-  `ExtensionPoint` is removed in favour of a single `exposeLabel` filter, now a
-  whitespace-separated set of labels (OR exposure, backward compatible). "exposed but busy"
-  still QUEUEs. 378 unit tests; E2E 20/20 PASS (S17 added). See LRR_RESULT_P1_M1E.
-- Phase 1 / M1D complete (2026-06-13): "true bridging" — the server delegates
-  to lock()'s canonical resolution + shares env-var generation, so per-feature
-  residue (property env vars, ephemeral, resourceSelectStrategy) is eliminated at
-  once. 375 unit tests; E2E 19/19 PASS (S16 added). See LRR_RESULT_P1_M1D.
-  (Note: M1D's `RemoteResourceExposurePolicy` ExtensionPoint was removed in M1E.)
-- Phase 1 / M1C complete (2026-06-12): resolved the M1B-completion review findings
-  (C-1/C-2/M-2/M-3; M-1 deferred) plus follow-up F-1 (label unspecified quantity =
-  all). 375 unit tests; E2E 18/18 PASS (S14/S15). See LRR_RESULT_P1_M1C.
-- Phase 1 / M1B complete, including follow-ups F-1–F-3 (2026-06-12): all 8 steps
-  + 3 follow-up items, 360 unit tests, 16/16 E2E.
-- Phase 1 / M1 plugin branches (historical; `feature/1025-remote-lr-p1-m1` became PR #1055):
-  - `feature/1025-remote-lr-p1-m1` — **PR branch** (HEAD `4f3577f`): the whole feature as a single squashed
-    commit on current upstream master (`87c4a7e`), comments cleaned for review. mvn 382/0, E2E 20/20.
-  - `feature/1025-remote-lr-p1-m1g-rebased` — pre-squash reference (HEAD `4b40a42`): M1G stack rebased onto
-    `87c4a7e`, before squashing/comment cleanup.
-  - `feature/1025-remote-lr-p1-m1g` — M1G work (HEAD `57d2e6d`); behaviour-preserving package refactor,
-    branched from the squashed `feature/1025-remote-lr-p1` (`de54e90`). Kept as the pre-rebase reference.
-  - `feature/1025-remote-lr-p1` — single-commit squash of the M1A–M1F series onto (old) master.
-  - `feature/1025-remote-lockable-resources-p1-m1f` — M1F work; branched from m1e.
-  - `feature/1025-remote-lockable-resources-p1-m1e` — M1E work (HEAD `5d956de`); branched from m1d.
-  - `feature/1025-remote-lockable-resources-p1-m1d` — M1D work (HEAD `819daa0`); branched from m1c.
-  - `feature/1025-remote-lockable-resources-p1-m1c` — M1C work (HEAD `5296b50`); branched from m1b.
-  - `feature/1025-remote-lockable-resources-p1-m1b` — M1B work (HEAD `02fcfae`)
-  - `feature/1025-remote-lockable-resources-p1-m1a` — M1A only (HEAD `c782c28`); m1b is branched from here.
+Working files (implementation notes, drafts, earlier reports) stay on the development branch.

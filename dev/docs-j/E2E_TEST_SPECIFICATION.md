@@ -1361,7 +1361,7 @@ remote acquire が**リソース枯渇で allocate timeout したとき、`LOCK_
 記録が生成直後に期限超過扱いで即削除され、クライアントの `GET /acquire/{lockId}` poll が **404 →「server
 may have restarted / communication failure」**になっていた（正当な timeout が通信失敗と誤表示）。
 修正（terminal 遷移時刻起点で TTL を測る＋client が poll 404 を timeout に正規化）後は、クライアントが
-**クリーンな `LOCK_WAIT_TIMEOUT`** を受け取る。詳細は `LRR_ISSUE_P1_M1H_queued_expiry_poll_404.md`。
+**クリーンな `LOCK_WAIT_TIMEOUT`** を受け取る。詳細は `LRR_ISSUE_P1_M1H_queued_expiry_poll_404.md` (development branch only)。
 
 > **TTL 境界が要点**: allocate timeout は**必ず 120s（terminal TTL）超**にする（本シナリオは `RLR_TERMINAL_TTL_S` から導出した 124s）。
 > 120s 以下だと FAILED 窓が残りバグが顕在化せず素通りする。

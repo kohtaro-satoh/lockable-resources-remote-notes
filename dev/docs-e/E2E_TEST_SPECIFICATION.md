@@ -1374,7 +1374,7 @@ the FAILED record was already past its TTL the instant it was created and got ev
 `GET /acquire/{lockId}` poll then received **404 -> "server may have restarted / communication failure"** (a
 legitimate timeout mislabeled as a transport error). After the fix (terminal TTL from the terminal transition time
 + the client normalizing a poll 404 to a timeout) the client receives a clean **`LOCK_WAIT_TIMEOUT`**. See
-`LRR_ISSUE_P1_M1H_queued_expiry_poll_404.md`.
+`LRR_ISSUE_P1_M1H_queued_expiry_poll_404.md` (development branch only).
 
 > **The TTL boundary is the point**: the allocate timeout must exceed the 120s terminal TTL (this scenario
 > derives it from `RLR_TERMINAL_TTL_S`: 124s). A shorter timeout leaves the FAILED window intact and the
