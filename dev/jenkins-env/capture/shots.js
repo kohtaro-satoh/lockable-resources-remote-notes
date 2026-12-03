@@ -104,11 +104,66 @@ const wants = (name) => SHOTS.length === 0 || SHOTS.includes(name);
     await shoot(page, 'config', null, { fullPage: true });
   }
 
+  if (wants('updatelock-snippet')) {
+    // #689 adds one field to updateLock, Server ID. The snippet generator renders the step's
+    // config.jelly, and generating the script shows what the field turns into. The same values go
+    // into both versions; the before plugin simply has no Server ID field to put one in.
+    await page.goto(url('a', '/pipeline-syntax/'), { waitUntil: 'networkidle2' });
+    await page.select('select.dropdownList', 'updateLock: Update lockable resource');
+    await new Promise((r) => setTimeout(r, 1500));
+    // Set the values rather than type them, and send only `change`: typing, or an `input` event, opens
+    // the Resource field's autocompletion ("No items"), and whether it is still open at the shot
+    // depends on timing. `change` is what runs the field's validation.
+    // Other steps' forms may carry a field of the same name; only the visible one is updateLock's.
+    for (const [name, value] of [['resource', 'hw-rig-02'], ['disabledCause', 'rig did not power on'], ['serverId', 'hw-lab']]) {
+      const found = await page.evaluate((n, v) => {
+        const el = [...document.querySelectorAll(`input[name='_.${n}']`)].find((e) => e.offsetParent !== null);
+        if (!el) return false;
+        el.value = v;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      }, name, value);
+      if (!found) log(`no ${name} field on this version`);
+    }
+    await page.evaluate(() =>
+      [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Generate Pipeline Script').click());
+    await page.waitForFunction(() => (document.getElementById('prototypeText') || {}).value, { timeout: 15000 });
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.keyboard.press('Escape'); // closes any popup that opened all the same
+    await new Promise((r) => setTimeout(r, 800)); // let the validation messages settle
+    // From the step selector down to the generated script, in one frame: a viewport tall enough to
+    // hold it all, so that clip coordinates and page coordinates are the same.
+    await page.setViewport({ width: 1440, height: 2000, deviceScaleFactor: 2 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const clip = await page.evaluate(() => {
+      const top = document.querySelector('select.dropdownList').getBoundingClientRect();
+      const bottom = document.getElementById('prototypeText').getBoundingClientRect();
+      const x = Math.min(top.left, bottom.left) - 16;
+      return { x, y: top.top - 56, width: Math.max(top.right, bottom.right) + 16 - x, height: bottom.bottom + 16 - (top.top - 56) };
+    });
+    await shoot(page, 'updatelock-snippet', null, { clip });
+    await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });
+  }
+
   // --- server side (controller b) ------------------------------------------
   if (wants('paused-banner')) {
     await login(page, 'b');
     await page.goto(url('b', '/lockable-resources/'), { waitUntil: 'networkidle2' });
     await shoot(page, 'paused-banner', '.lr-paused-banner');
+  }
+
+  if (wants('remote-disabled')) {
+    // The server's own table after a pipeline on a disabled, through updateLock(serverId:), a
+    // resource it held on b. The cause carries the client it came from.
+    await login(page, 'b');
+    // Wide enough for the whole table: at 1440 its scroll container cuts the last column off.
+    await page.setViewport({ width: 1800, height: 900, deviceScaleFactor: 2 });
+    await page.goto(url('b', '/lockable-resources/'), { waitUntil: 'networkidle2' });
+    // The table lives on the Resources tab, which is not the one the page opens on.
+    if (await openTab(page, 'resources')) {
+      await shoot(page, 'remote-disabled', '#lockable-resources');
+    }
+    await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });
   }
 
   await browser.close();

@@ -174,6 +174,26 @@ if shots_include paused-banner; then
   ' "RESUMED_OK"
 fi
 
+if shots_include updatelock-snippet; then
+  run_shots "$LABEL" "updatelock-snippet"
+fi
+
+# Last, because it leaves a resource on b disabled. A pipeline on a takes hw-rig-02, held on b, out of
+# circulation before releasing it (#689). The plugin before #689 has no serverId on updateLock, so the
+# same pipeline does something else there; the console is kept to say what.
+if shots_include remote-disabled; then
+  log "State: a disables hw-rig-02, held on $SERVER_ID, before releasing it"
+  upsert_pipeline_job "$A_URL" "quarantine-rig" "
+    lock(resource: 'hw-rig-02', serverId: '$SERVER_ID') {
+      updateLock(resource: 'hw-rig-02', serverId: '$SERVER_ID', disabledCause: 'rig did not power on')
+    }"
+  QUARANTINE_BUILD_URL="$(trigger_and_resolve_build_url "$A_URL" "quarantine-rig")"
+  QUARANTINE_RESULT="$(wait_for_build_result "$QUARANTINE_BUILD_URL" 120)"
+  save_console_log "$QUARANTINE_BUILD_URL" "$OUT_DIR/$LABEL-quarantine-rig-console.txt"
+  log "quarantine-rig: $QUARANTINE_RESULT"
+  run_shots "$LABEL" "remote-disabled"
+fi
+
 abort_build "$A_URL" "${HOLDER_BUILD_URL:-}" 2>/dev/null || true
 
 log "Captured:"
