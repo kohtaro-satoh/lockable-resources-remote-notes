@@ -84,7 +84,7 @@ lockable-resources-plugin の remote lock 機能について、次を自動検�
 
 > **B シリーズ（境界）について**: S/D シリーズが「機能が動くこと」を確かめるのに対し、B シリーズは
 > **値域・時間しきい値・規模**の境界を突く。設計の背景・残ギャップ・実測所見は
-> `BOUNDARY_COVERAGE_ANALYSIS.md` を参照。B01 は API を直接叩くため 21 チェックポイントを 3 秒弱で回す。
+> `BOUNDARY_COVERAGE_ANALYSIS.md` を参照。B01 は API を直接叩くため数秒で終わる。
 
 **歴史的経緯**: 初期の `peer-basic` シナリオは S01/S02 に包含され廃止。旧 `fail-closed` は S07 として引き継ぎ。
 
@@ -402,6 +402,8 @@ PLUGIN_DIR=<path> ./run-e2e.sh [options]
 
 --only <name|series>  単一シナリオまたはシリーズのみ実行する（既定: all）
 --list                シナリオ登録簿を表示して終了する
+--coverage            コントローラーに JaCoCo エージェントを付け、coverage/collect.sh で実際に通った
+                      コードを集計できるようにする。遅くなるので既定は OFF
 --debug               plugin / harness の未コミット変更を許可する。
                       レポートは reports/debug/ に出力され NOT REPRODUCIBLE と明記される
 -h, --help            ヘルプを表示する
@@ -1361,7 +1363,7 @@ may have restarted / communication failure」**になっていた（正当な ti
 修正（terminal 遷移時刻起点で TTL を測る＋client が poll 404 を timeout に正規化）後は、クライアントが
 **クリーンな `LOCK_WAIT_TIMEOUT`** を受け取る。詳細は `LRR_ISSUE_P1_M1H_queued_expiry_poll_404.md`。
 
-> **TTL 境界が要点**: allocate timeout は**必ず 120s（terminal TTL）超**にする（本シナリオは 130s）。
+> **TTL 境界が要点**: allocate timeout は**必ず 120s（terminal TTL）超**にする（本シナリオは `RLR_TERMINAL_TTL_S` から導出した 124s）。
 > 120s 以下だと FAILED 窓が残りバグが顕在化せず素通りする。
 
 ### 前提条件
@@ -1374,8 +1376,8 @@ may have restarted / communication failure」**になっていた（正当な ti
 
 | job 名 | controller | 内容 |
 |---|---|---|
-| `s18-local-holder` | B | `lock(resource: R) { sleep 150s }` でローカル保持（waiter の timeout より長く） |
-| `s18-remote-waiter` | A | `lock(resource: R, serverId:'b', timeoutForAllocateResource:130, timeoutUnit:'SECONDS') { echo SHOULD_NOT_RUN }` |
+| `s18-local-holder` | B | `lock(resource: R) { sleep T + 60s }` でローカル保持（waiter の期限より十分長く） |
+| `s18-remote-waiter` | A | `lock(resource: R, serverId:'b', timeoutForAllocateResource: T, timeoutUnit:'SECONDS') { echo SHOULD_NOT_RUN }`。`T` = `rlr_past RLR_TERMINAL_TTL_S` = 124 |
 
 ### 検証基準
 
@@ -1727,25 +1729,25 @@ reports/<runId>-e2e-test/remote-update-lock-multi-server/scenario-details.md
 呼び出し側は「400」だけでは行動を決められない（再試行するのか、パイプラインを直すのか）ため、
 status と errorCode の**対**を検証する。
 
-加えて、**エンドポイントが拒否しない値**を観測値として固定する。これらは仕様として宣言されたものではなく
-現在の挙動なので合否にはしないが、ここに固定しておけば変化がレポートの差分として現れる。
+反対側も確かめる。実際のクライアントが送る、緩いが正当な形は受け付けなければならない。厳密さは
+脆さであってはならない。
 
 ### 検証基準
 
 | 分類 | ケース | 期待 |
 |---|---|---|
 | 構造 | JSON でない / `lockRequest` 欠落 / `lockRequest` が非オブジェクト | 400 `INVALID_JSON` / `MISSING_LOCK_REQUEST` ×2 |
-| lock() 意味論 | ターゲット無し / resource+label 併記 / 未知 strategy / priority+inversePrecedence | 400 `INVALID_REQUEST` |
+| lock() 意味論 | ターゲット無し / resource+label 併記 / 未知 strategy / priority+inversePrecedence | 400 `INVALID_REQUEST`（ローカルの `lock()` と同じ検証器） |
 | extra | resource も label も無い要素 | 400 `INVALID_EXTRA` |
 | heartbeat | `heartbeatIntervalSeconds` = 0 / 負 / 非整数 | 400 `INVALID_HEARTBEAT_INTERVAL` |
 | 権限外 | 存在しない resource / マッチしない label | 404 `UNKNOWN_RESOURCE` / `UNKNOWN_LABEL` |
 | **body 上限** | ちょうど 1 MiB / +1 文字 | **202** / **413 `PAYLOAD_TOO_LARGE`**（両側） |
-| 観測のみ | `quantity` 非数値・負値、`timeoutUnit` 不正、`timeoutForAllocateResource` 負値 | 記録して固定 |
+| 解釈できない値 | 数値でない `quantity`・`priority`・`timeoutForAllocateResource`、TimeUnit でない `timeoutUnit`（`MINUTE`）、extra の中の `quantity` | 400 `INVALID_FIELD_VALUE` |
+| 緩いが正当な形 | 数値文字列の `quantity`（`"1"`）/ 明示的な `null` / 小文字の `timeoutUnit` / 負の `quantity`・timeout（ローカルでも「上限なし」の意味） | 202 |
 | 後始末 | 拒否された要求が何も残していないこと | リソース free・ephemeral 非作成 |
 
-> 所見: `timeoutUnit` の不正値は 400 にならず、`RemoteQueueEntry` で deadline 0（＝無期限待ち）に化ける。
-> 同じ列挙値のタイポでも `resourceSelectStrategy` は 400 で弾いており非対称。
-> 詳細は `BOUNDARY_COVERAGE_ANALYSIS.md` §4 F1。
+> #1077 の修正（A7）より前は、不正な `timeoutUnit` が 202 で受け付けられて「期限なし」に化け、数値でない
+> `quantity` は 0（label では「マッチ全部」）になっていた。詳細は `BOUNDARY_COVERAGE_ANALYSIS.md` §4 F1a・F2a。
 
 ---
 
@@ -2158,3 +2160,6 @@ reports/<runId>-e2e-test/          ← シナリオ別アーティファクト
   指定したサーバーで保持中のリソースだけを変え、保持していないリソースは拒否することを、同名リソースを
   持つ 3 台（A・B・C）で実証。シリーズ `i689` を追加、全 33 件 33/33 PASS。あわせて S19〜S22 の節と
   一覧の行を書き足した。
+- 2026-12-03: 実際のスクリプトとずれていた 2 か所を直した。B01 は #1077 の A7 の修正後の内容（解釈できない値は
+  400 `INVALID_FIELD_VALUE`、緩いが正当な形は 202）に、S18 のジョブ表は F1 の修正後の値（期限 124s、保持は期限
+  +60 秒）にした。`--coverage` オプションを追記。英語版を本書に揃えた。
