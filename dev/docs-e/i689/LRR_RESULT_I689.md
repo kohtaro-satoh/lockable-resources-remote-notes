@@ -97,7 +97,8 @@ The branch was merged with each of the following with `git merge-tree`. None con
 ## Commits
 
 - plugin: `feature/689-remote-update-lock` `e74b033b` "Let updateLock change a resource held on a remote server".
-  Pushed to origin
+  Pushed to origin. When PR #1154 left draft, it was rebased onto `upstream/master` `dadd7556` (#1148) as
+  `c1a7ac97`. The patch is the same (`git patch-id` matches), so the verification above stands for it
 - notes: the S23 scenario (`73b59d7`), the report rotation with the README and the E2E series table (`2932224`),
   this cycle's documents (DESIGN / RESULT in Japanese and English, E2E specification S19–S23, README;
   `d5eb8e1`), the #689 shots in the UI capture (`1eeecdb`), the rotation of the load, coverage and UI

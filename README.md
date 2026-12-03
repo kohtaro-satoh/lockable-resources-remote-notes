@@ -28,7 +28,8 @@ that predates it is linked rather than repeated:
 
 ## Verification
 
-Commit `e74b033b`.
+Commit `e74b033b`. The PR's head, `c1a7ac97`, is the same patch rebased onto `upstream/master` `dadd7556`
+(`git patch-id` matches).
 
 | Suite | Result |
 |---|---|

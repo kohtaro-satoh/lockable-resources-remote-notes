@@ -92,7 +92,8 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
 ## コミット
 
 - plugin: `feature/689-remote-update-lock` `e74b033b`「Let updateLock change a resource held on a remote server」。
-  origin に push 済み
+  origin に push 済み。PR #1154 を draft から外すときに `upstream/master` `dadd7556`（#1148）の上へ rebase し、
+  `c1a7ac97` になった。差分は同一（`git patch-id` が一致）なので、上の検証はそのまま当てはまる
 - notes: S23 シナリオ（`73b59d7`）、レポートの入れ替えと README・E2E 仕様のシリーズ表（`2932224`）、
   本サイクルの文書（DESIGN / RESULT の日英、E2E 仕様 S19〜S23、README。`d5eb8e1`）、UI capture への #689 の
   撮影の追加（`1eeecdb`）、load・カバレッジ・UI capture のレポートの入れ替え、Windows コンテナでの単体テストの
