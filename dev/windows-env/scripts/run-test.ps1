@@ -4,7 +4,7 @@
     dev/reports/.
 
 .DESCRIPTION
-    See ../PLAN.md. The container does the work (docker/run-test.ps1, the image's
+    See ../README.md. The container does the work (docker/run-test.ps1, the image's
     ENTRYPOINT); this script starts it, copies C:\out back with `docker cp`, and turns
     the surefire XML into a Markdown summary.
 

@@ -4,7 +4,7 @@
     the images that earlier builds left behind.
 
 .DESCRIPTION
-    See ../PLAN.md. The image carries JDK 21, Maven 3.9.9, MinGit, a real clone of the
+    See ../README.md. The image carries JDK 21, Maven 3.9.9, MinGit, a real clone of the
     fork, and a local Maven repository warmed at the PR's merge base. Nothing is stored
     in a volume - a rebuild is the only way to refresh what the image holds.
 

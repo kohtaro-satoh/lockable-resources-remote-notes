@@ -1,8 +1,9 @@
 # #689 result (updateLock over remote: `POST /lease/{lockId}/update`)
 
-> Design: `LRR_DESIGN_I689.md`
+> Design: [LRR_DESIGN_I689.md](LRR_DESIGN_I689.md)
 > Branch: `feature/689-remote-update-lock` (commit `e74b033b`, one commit on `upstream/master` `f79dbf95`, pushed
 > to origin)
+> PR: [jenkinsci/lockable-resources-plugin#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)
 
 ## Summary
 
@@ -104,7 +105,7 @@ The branch was merged with each of the following with `git merge-tree`. None con
 
 ## Open items / next
 
-- **Open the PR** (against `upstream/master`). #689 already has a comment saying updateLock is being added to the
-  remote API and a PR will follow
+- **PR**: [#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154), against `upstream/master`
+  (opened as a draft on 2026-12-03)
 - Open design question: updating a resource the lock does not hold (design §6)
 - If #1114's `updateLock` grows to steal / reserve, add the fields to the same endpoint

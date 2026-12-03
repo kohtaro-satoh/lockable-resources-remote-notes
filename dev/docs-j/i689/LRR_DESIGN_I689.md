@@ -4,7 +4,8 @@
 > （pipeline からリソースを offline / reserve / steal したい）と、[#1114](https://github.com/jenkinsci/lockable-resources-plugin/pull/1114)
 > （`updateLock(disabledCause:)`、2026-11-12 マージ）
 > ブランチ: `feature/689-remote-update-lock`（コミット `e74b033b`、`upstream/master` `f79dbf95` の上の 1 コミット）
-> 結果: `LRR_RESULT_I689.md`
+> 結果: [LRR_RESULT_I689.md](LRR_RESULT_I689.md)
+> PR: [jenkinsci/lockable-resources-plugin#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)
 > 位置づけ: #1025（remote lock）の Phase 1 完了後の追加機能。#1025 のマイルストーンには属さない。
 
 ## 1. 目的
@@ -216,7 +217,7 @@ upstream のレビューでは、既存ファイルの差分は回帰のリス�
     （同じ Jenkins をサーバーにして、remote の更新がローカルの同じ更新と同じ結果になること、待機中のビルドに
     渡らないこと）
   - 等価性は既定値・未指定・空を必ず突く（`disabledCause` の `null` / 不在 / 空白）
-- **E2E**: S23 `remote-update-lock-multi-server`（`E2E_TEST_SPECIFICATION.md`）。同名のリソースを持つ 3 台で、
+- **E2E**: S23 `remote-update-lock-multi-server`（[E2E_TEST_SPECIFICATION.md](../E2E_TEST_SPECIFICATION.md)）。同名のリソースを持つ 3 台で、
   更新が `serverId` のサーバーにだけ届くこと
 
 ## 更新履歴

@@ -2,7 +2,7 @@
 #
 # Windows container image for running the lockable-resources-plugin unit tests.
 #
-# See ../PLAN.md for why this image looks the way it does. The short version:
+# See ../README.md for why this image looks the way it does. The short version:
 #   - Hyper-V isolation is the only option on this host (build 26200 has no matching
 #     base image), so host bind mounts go over virtual SMB and are slow. Everything
 #     the build touches therefore lives inside the container: C:\src\lrp, C:\m2, C:\t.
