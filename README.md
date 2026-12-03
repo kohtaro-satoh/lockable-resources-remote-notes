@@ -3,10 +3,13 @@
 Design notes, specifications, and the development environment for the
 **remote lockable resources** feature of the Jenkins
 [lockable-resources-plugin](https://github.com/jenkinsci/lockable-resources-plugin)
-(epic: [jenkinsci/lockable-resources-plugin#1025](https://github.com/jenkinsci/lockable-resources-plugin/issues/1025)).
+(epic: [jenkinsci/lockable-resources-plugin#1025](https://github.com/jenkinsci/lockable-resources-plugin/issues/1025)),
+and for the features built on it since (remote `updateLock`:
+[#689](https://github.com/jenkinsci/lockable-resources-plugin/issues/689)).
 
 Jenkins の [lockable-resources-plugin](https://github.com/jenkinsci/lockable-resources-plugin)
-に対する **remote lockable resources** 機能の設計ノート・仕様書・開発環境のリポジトリです。
+に対する **remote lockable resources** 機能と、その上に足した機能（remote の `updateLock`、#689）の
+設計ノート・仕様書・開発環境のリポジトリです。
 
 ---
 
@@ -33,7 +36,8 @@ truth**; older milestone documents are historical snapshots (with banners where
 M1B superseded them).
 
 Phase 1 / Milestone 1 documents live under `dev/docs-e/ph1-ms1/` and
-`dev/docs-j/ph1-ms1/`. The cross-milestone specifications (E2E, load) and the early
+`dev/docs-j/ph1-ms1/`, M2 + M3 under `ph1-ms2/`, and work driven by a single upstream issue
+under `i<issue>/` (for example `i689/`). The cross-milestone specifications (E2E, load) and the early
 design drafts stay at the top of `dev/docs-*/`, because they keep growing across
 milestones rather than belonging to one.
 
@@ -51,13 +55,25 @@ milestones rather than belonging to one.
 | **M1I (queued-expiry-poll-404 regression fix; found by load testing)** | [e](dev/docs-e/ph1-ms1/LRR_DESIGN_P1_M1I.md) / [j](dev/docs-j/ph1-ms1/LRR_DESIGN_P1_M1I.md) | [e](dev/docs-e/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1I.md) / [j](dev/docs-j/ph1-ms1/LRR_IMPLEMENTATION_STEPS_P1_M1I.md) |
 | **M1J (remote config help-link 404 fix; reported by the reviewer)** | [e](dev/docs-e/ph1-ms1/LRR_DESIGN_P1_M1J.md) / [j](dev/docs-j/ph1-ms1/LRR_DESIGN_P1_M1J.md) | — (single-commit fix; no separate steps doc) |
 
-### Next milestone (Phase 1 / M2 + M3) — design in progress
+### Phase 1 / M2 + M3 — merged as PR #1077 (release 1560)
 
-Design for the PR that will be branched off `master` once #1055 lands. It merges issue #1025's
-Phase 1 M2 and M3 (they are inseparable: M2's remaining part is the LR page mode switch, which needs
-M3's `GET /resources`) and absorbs the M1 leftovers.
+The PR branched off `master` after #1055 landed. It merges issue #1025's Phase 1 M2 and M3 (they are
+inseparable: M2's remaining part is the LR page mode switch, which needs M3's `GET /resources`) and
+absorbs the M1 leftovers. Merged 2026-09-12, which completed Phase 1.
 
 - [design_01](dev/docs-e/ph1-ms2/design_01.md) ([j](dev/docs-j/ph1-ms2/design_01.md))
+- implementation plan, with the per-step record of the work: [j](dev/docs-j/ph1-ms2/implimentation_plan.md) (Japanese only)
+
+### #689 — `updateLock` on a resource held on a remote server
+
+`updateLock(serverId:)` and `POST /lease/{lockId}/update`: the remote counterpart of #1114's
+`updateLock(disabledCause:)`, so that a pipeline can take a resource it holds on a server out of
+circulation before releasing it. Transparent equivalence: the server carries the step's options out
+with the step's own code, on a resource the lock holds only. Implemented as one commit, PR not opened yet.
+
+- [LRR_DESIGN_I689](dev/docs-e/i689/LRR_DESIGN_I689.md) ([j](dev/docs-j/i689/LRR_DESIGN_I689.md))
+- [LRR_RESULT_I689](dev/docs-e/i689/LRR_RESULT_I689.md) ([j](dev/docs-j/i689/LRR_RESULT_I689.md)) —
+  mvn verify 711/0/1skip, E2E 33/33 (S23 added), no conflict with #1136
 
 Per-cycle result summaries: [LRR_RESULT_P1_M1C](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1C.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1C.md)),
 [LRR_RESULT_P1_M1D](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1D.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1D.md)),
@@ -67,10 +83,12 @@ Per-cycle result summaries: [LRR_RESULT_P1_M1C](dev/docs-e/ph1-ms1/LRR_RESULT_P1
 [LRR_RESULT_P1_M1H](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1H.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1H.md)),
 [LRR_RESULT_P1_M1I](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1I.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1I.md)).
 
-E2E test specification (unified across milestones; each test item is tagged
-P1M1 / P1M1A / P1M1B / Boundary) + the latest run report:
+E2E test specification (unified across milestones; each test item is tagged with the milestone or
+issue that added it, P1M1 … P1M2M3 / Boundary / #689) + the latest run report:
 
-- [E2E_TEST_SPECIFICATION](dev/docs-e/E2E_TEST_SPECIFICATION.md) ([j](dev/docs-j/E2E_TEST_SPECIFICATION.md))
+- [E2E_TEST_SPECIFICATION](dev/docs-e/E2E_TEST_SPECIFICATION.md) ([j](dev/docs-j/E2E_TEST_SPECIFICATION.md)) —
+  the Japanese version is current (S01–S23, B01–B07, D01–D03); the English version stops at S18 and
+  predates the August harness refactor
 - [BOUNDARY_COVERAGE_ANALYSIS](dev/docs-e/BOUNDARY_COVERAGE_ANALYSIS.md) ([j](dev/docs-j/BOUNDARY_COVERAGE_ANALYSIS.md)) — what the suite covers on the
   data / time / scale axes, what it does not, and the findings that came out of closing the gaps.
   This is how the A6 defect (a queued remote request never timing out on its own deadline) was found
@@ -141,14 +159,27 @@ Early design drafts (Japanese only, historical): [dev/docs-j/design-00/](dev/doc
 
 | Path | Content |
 |---|---|
-| [dev/jenkins-env/](dev/jenkins-env/) | Docker-based 4-controller E2E environment (`start.sh` / `run-e2e.sh` / `scenarios/`). See its [README](dev/jenkins-env/README.md) |
-| [dev/stabilize-build.sh](dev/stabilize-build.sh) | Stable `mvn test` runner (isolated worktree build; avoids VS Code jdt.ls conflicts) |
-| `dev/reports/` | Saved `mvn test` logs and E2E run reports |
+| [dev/jenkins-env/](dev/jenkins-env/) | Docker-based 4-controller E2E environment (`start.sh` / `run-e2e.sh` / `scenarios/`, scenarios registered in `lib/scenarios.tsv`), the load suite (`run-load.sh`), the UI capture (`capture/`) and the coverage tooling (`coverage/`). See its [README](dev/jenkins-env/README.md) |
+| [dev/run-mvn-verify.sh](dev/run-mvn-verify.sh) | The local gate equivalent to CI: `mvn clean install` with the CI quality gates, writing `dev/reports/<id>-mvn-verify.md` |
+| [dev/windows-env/](dev/windows-env/) | Windows container harness for the plugin unit tests (reproducing the `windows-21`-only CI failure) |
+| [dev/pr-assets/](dev/pr-assets/) | Screenshots the PRs link to |
+| `dev/reports/` | The latest report of each kind (mvn verify, E2E, load, UI capture, coverage, Windows unit tests). Older ones are deleted when a newer one is committed |
+
+`run-e2e.sh` and `run-mvn-verify.sh` refuse uncommitted changes, so that a report always names a state that can
+be rebuilt; `--debug` lifts that and writes to `dev/reports/debug/` (not committed, marked NOT REPRODUCIBLE).
 
 ---
 
 ## Status / 現況
 
+- **#689 remote `updateLock` implemented** (2026-12-03): `updateLock(serverId:)` and `POST /lease/{lockId}/update`
+  on **`feature/689-remote-update-lock`** (`e74b033b`, one commit on `upstream/master` `f79dbf95`, pushed to the
+  fork). mvn verify BUILD SUCCESS 711/0/1skip, E2E 33/33 (S23 added). Merges without conflict with #1136,
+  `upstream/master` `dadd7556`, #1151 and #1153. PR not opened yet. See LRR_DESIGN/RESULT_I689.
+- **Phase 1 complete** (2026-09-12): PR #1077 (M2 + M3, submitted 2026-08-14) merged and released in
+  `1560.va_b_cd589f23eb_`. #1025 was rewritten to describe what shipped, and closed.
+- **PR #1055 merged** (2026-08-04) and released in 1554. M1I (2026-06-22, the queued-expiry-poll-404 fix found by
+  the load suite) and M1J (2026-07-19, the remote settings help links) were the last cycles on it.
 - **Phase 1 / M1H complete** (2026-06-21): PR #1055 CI follow-up. Addressed the 4 Jenkins Security Scan alerts
   (#49–52) on the remote API and re-synced master. #49/#50/#51: `doCheckUrl` / `doCheckForcedServerId` now require
   POST (+ ADMINISTER on `doCheckUrl`) with `checkMethod="post"` on the form fields. #52 = **B2**: `GET /acquire/{lockId}`
@@ -202,7 +233,7 @@ Early design drafts (Japanese only, historical): [dev/docs-j/design-00/](dev/doc
   all). 375 unit tests; E2E 18/18 PASS (S14/S15). See LRR_RESULT_P1_M1C.
 - Phase 1 / M1B complete, including follow-ups F-1–F-3 (2026-06-12): all 8 steps
   + 3 follow-up items, 360 unit tests, 16/16 E2E.
-- Plugin branches (kept local; force-push/PR pending):
+- Phase 1 / M1 plugin branches (historical; `feature/1025-remote-lr-p1-m1` became PR #1055):
   - `feature/1025-remote-lr-p1-m1` — **PR branch** (HEAD `4f3577f`): the whole feature as a single squashed
     commit on current upstream master (`87c4a7e`), comments cleaned for review. mvn 382/0, E2E 20/20.
   - `feature/1025-remote-lr-p1-m1g-rebased` — pre-squash reference (HEAD `4b40a42`): M1G stack rebased onto

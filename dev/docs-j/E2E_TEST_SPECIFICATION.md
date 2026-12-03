@@ -4,7 +4,8 @@
 
 > **統合について:** 本書は旧 `E2E_TEST_SPECIFICATION_P1_M1.md` / `_P1_M1A.md` /
 > `_P1_M1B.md` の 3 文書を統合したものです（2026-06-12）。各テスト項目には
-> 導入マイルストーン（**P1M1** / **P1M1A** / **P1M1B** / **P1M1C** / **P1M1D**）を付記しています。
+> 導入マイルストーン（**P1M1** / **P1M1A** / **P1M1B** / **P1M1C** / **P1M1D** / **P1M1E** / **P1M1I** /
+> **P1M2M3** / **Boundary**）か、導入した issue（**#689**）を付記しています。
 
 ---
 
@@ -34,6 +35,10 @@ lockable-resources-plugin の remote lock 機能について、次を自動検�
 | 18 | **データ境界**: リソース名のエンコーディング往復（空白 / 多バイト / 長名 / カンマ） | Boundary |
 | 19 | **時系列境界**: 終端レコード TTL・カタログ TTL・中断（abort）の各しきい値の内外両側 | Boundary |
 | 20 | **スケール境界**: カタログ規模に対する discovery のコストと、lock 取得への干渉 | Boundary |
+| 21 | `GET /resources` が公開リソースだけを現在の状態つきで返し、保持者の身元を出さないこと | P1M2M3 |
+| 22 | クライアントの LR ページに remote 保持が出て、解放後に消えること。delegated mode の表示（ローカルリソースも並べる） | P1M2M3 |
+| 23 | メンテナンススイッチ: 新規 acquire だけを 503 で断り、発行済みの lease は乱さないこと | P1M2M3 |
+| 24 | `updateLock(serverId:)` が指定したサーバーで保持中のリソースだけを変え、保持していないリソースは拒否すること | #689 |
 
 ---
 
@@ -61,6 +66,11 @@ lockable-resources-plugin の remote lock 機能について、次を自動検�
 | S16 | `remote-resource-properties` | リソースプロパティ env var の伝搬 | `VAR0_<PROP>` が remote body に届く（M1D 共有 env var 生成） | a, b | P1M1D |
 | S17 | `remote-unknown-rejected` | 未知/未公開リソースの acquire | 一律 404 で即時拒否＋サーバーに ephemeral 非作成（H-1 回帰） | a, b | P1M1E |
 | S18 | `remote-acquire-timeout` | 枯渇 allocate timeout（>120s）| timeout が `LOCK_WAIT_TIMEOUT` で fail-closed（404/通信失敗でない）。queued-expiry-poll-404 回帰 | a, b | P1M1I |
+| S19 | `remote-resources-endpoint` | `GET /resources`（REST 直叩き） | 未公開リソースが出ない・状態が載る・メモと予約者名が出ない・一時停止中も状態は正しい | a, b | P1M2M3 |
+| S20 | `client-side-remote-view` | A が B のリソースを保持中に A の LR ページを読む | Remote タブに保持中の行が出て、解放後に消える | a, b | P1M2M3 |
+| S21 | `delegated-mode-page` | Forced server ID=b の A の LR ページ | delegated バッジ＋B の公開リソース＋A のローカルリソースが並ぶ。解除でバッジが消える | a, b | P1M2M3 |
+| S22 | `remote-maintenance-switch` | B の新規 acquire を一時停止 | 新規は 503 `ACQUIRES_PAUSED` でクライアントは待つ。停止前の lease は保持されたまま正常に解放 | a, b | P1M2M3 |
+| S23 | `remote-update-lock-multi-server` | A が B と C の同名リソースを同時に保持して `updateLock(serverId:)` | 更新は serverId のサーバーにだけ届く。保持していないリソースは拒否し、ほかへ送らない。disable は解放後も残る | a, b, c | #689 |
 | B01 | `acquire-payload-boundaries` | POST /acquire の値域 | 拒否 13 種の status+errorCode、1 MiB 上限の両側 | a, b | Boundary |
 | B02 | `lease-lifecycle-edges` | lease の状態不整合な操作 | 未知/解放済/QUEUED への heartbeat・release・poll、TERMINAL_TTL の両側 | a, b | Boundary |
 | B03 | `resource-name-boundaries` | リソース名のエンコーディング | 空白 / 多バイト / 244 文字 / カンマ入り名の往復 | a, b | Boundary |
@@ -1405,6 +1415,309 @@ reports/<runId>-e2e-test/remote-acquire-timeout/scenario-details.md
 
 ---
 
+## S19: remote-resources-endpoint — `GET /resources` の公開範囲と状態 【P1M2M3】
+
+### テスト意図
+
+`GET /resources` は、クライアントの LR ページ（S20 / S21）が remote リソースを描画するときの元になる
+discovery エンドポイントです。次の 3 点が同時に成り立つことは、実環境を通さないと示せません。
+
+- **exposeLabel が見える範囲を決める**。公開していないリソースは一覧に出ない
+- **各エントリが現在の状態を持つ**。クライアントが remote リソースを描画できるのはこのため
+- **保持者の身元は出さない**。サーバーの管理者が公開したのはリソースであって、それを使っているビルドの
+  名前ではない。この一覧は、このサーバーにアカウントを持たない人も見るコントローラーで描画される
+
+予約したリソースに、わざと識別できるメモと予約者名を付けておきます。どちらかがレスポンスのどこかに出たら、
+3 点目が壊れています。あわせて、メンテナンススイッチ（S22）で新規 acquire を止めたときに、同じ一覧が
+`acceptNewAcquires:false` を返し、リソースの状態は偽らないこと（止めても `RESERVED` のまま）を確認します。
+
+### 前提条件
+
+- **Controller B**: `configure_remote_server` で `s19-exposed-*`（exposeLabel=`remote-enabled`）を公開し、
+  `s19-hidden-*` は公開せずに作る
+- B 上で `s19-exposed-*` にメモ `S19_SECRET_NOTE` を付け、予約者 `s19-operator` で予約する
+
+### 手順
+
+パイプラインは使わず、B の API トークンで REST を直接呼びます。
+
+| 手順 | 内容 |
+|---|---|
+| 1 | `GET /lockable-resources/remote/v1/resources/` → `resources.json` |
+| 2 | B の新規 acquire 受付を OFF（`setAcceptNewAcquires(false)`）にして再取得 → `resources-paused.json`。終了時に ON へ戻す |
+
+### 検証基準
+
+| ID | 検証項目 | 期待値 |
+|---|---|---|
+| CP01 | エンドポイントが応答する | `200` |
+| CP02 | 公開リソースが一覧にある | `s19-exposed-*` を含む |
+| CP03 | exposeLabel が見える範囲の境界になっている | `s19-hidden-*` を含まない |
+| CP04 | エントリが状態を持つ | `"state"` を含む |
+| CP05 | 予約中のリソースが `RESERVED` と出る | `"RESERVED"` を含む |
+| CP06 | メモがサーバーの外に出ない | `S19_SECRET_NOTE` を含まない |
+| CP07 | 予約者名がサーバーの外に出ない | `s19-operator` を含まない |
+| CP08 | 保持者の種別は出る | `"heldByKind"` を含む |
+| CP09 | 受付中は `acceptNewAcquires` が true | `"acceptNewAcquires":true` |
+| CP10 | 一時停止中は `acceptNewAcquires` が false | `"acceptNewAcquires":false` |
+| CP11 | 一時停止してもリソースの状態は変わらない | `resources-paused.json` に `"RESERVED"` |
+
+### 出力ファイル
+
+```
+reports/<runId>-e2e-test/remote-resources-endpoint/resources.json
+reports/<runId>-e2e-test/remote-resources-endpoint/resources-paused.json
+reports/<runId>-e2e-test/remote-resources-endpoint/summary.txt
+reports/<runId>-e2e-test/remote-resources-endpoint/scenario-details.md
+```
+
+---
+
+## S20: client-side-remote-view — クライアントの LR ページに remote 保持を出す 【P1M2M3】
+
+### テスト意図
+
+LR ページは「このコントローラーがいまロックで何をしているか」に答えるページです。以前はローカルの
+リソースしか出さなかったため、別のコントローラーのボードを保持しているビルドは、このページから見えません
+でした。行は保持中に出て、解放したら消える必要があります。ロックより長く残る行は、無いよりも悪い
+（誰も見つけられないロックに見える）ので、消えることまで確認します。
+
+### 前提条件
+
+- `setup_remote_pair` で A→B を接続し、B に `s20-board-*` を公開
+
+### パイプライン構成
+
+| job 名 | controller | 内容 |
+|---|---|---|
+| `s20-hold` | A | `lock(resource: R, serverId: 'b') { echo 'S20_HOLDING'; sleep 45 }` |
+
+`S20_HOLDING` が出たら A の `/lockable-resources/` を取得し（`page-holding.html`）、ビルドの終了後にもう一度
+取得します（`page-released.html`）。
+
+### 検証基準
+
+| ID | 検証項目 | 期待値 |
+|---|---|---|
+| CP01 | ページに Remote タブがある | `data-lr-tab="remote"` を含む |
+| CP02 | 保持中のロックがリソース名で出る | `s20-board-*` を含む |
+| CP03 | `ACQUIRED` と出る | `ACQUIRED` を含む |
+| CP04 | 正はサーバー側にあるとページが書いている（クライアントの表示は観測であって権威ではない） | `source of truth` を含む |
+| CP05 | 保持したビルドの結果 | `SUCCESS` |
+| CP06 | 解放後は行が消える | `page-released.html` に `s20-board-*` を含まない |
+| CP07 | B でリソースが解放されている | free（ロック・lease・予約なし） |
+
+### 出力ファイル
+
+```
+reports/<runId>-e2e-test/client-side-remote-view/console.txt
+reports/<runId>-e2e-test/client-side-remote-view/page-holding.html
+reports/<runId>-e2e-test/client-side-remote-view/page-released.html
+reports/<runId>-e2e-test/client-side-remote-view/summary.txt
+reports/<runId>-e2e-test/client-side-remote-view/scenario-details.md
+```
+
+---
+
+## S21: delegated-mode-page — delegated mode の LR ページ 【P1M2M3】
+
+### テスト意図
+
+delegated mode では、このコントローラーでの `lock('x')` の意味が変わります。ページがそれを示さないと、
+ロックの行き先をもう表していない一覧を管理者が読むことになります。守りたい設計判断は 2 点目の
+**ローカルリソースを一覧に残す**ことです。ローカルリソースは存在し、ほかのコントローラーからは今も
+ロックできます。隠すと、存在するリソースが存在しないように見えてしまいます。
+
+### 前提条件
+
+- `setup_remote_pair` で A→B を接続し、B に `s21-remote-*` を公開
+- A にローカルリソース `s21-local-*`
+- A の Forced server ID を `b` にする（終了時に空へ戻す）
+
+### 手順
+
+| 手順 | 内容 |
+|---|---|
+| 1 | A の `/lockable-resources/` を取得（`page-warmup.html`）。カタログはバックグラウンドで取得されて `RLR_CATALOG_TTL_S` の間キャッシュされ、初回の読み込みは取得を起動するだけなので、TTL が過ぎてから読み直す（`page-delegated.html`） |
+| 2 | Forced server ID を空にして再取得（`page-peer.html`） |
+
+### 検証基準
+
+| ID | 検証項目 | 期待値 |
+|---|---|---|
+| CP01 | ページが delegated mode を示す | `Delegated mode` を含む |
+| CP02 | ローカルリソースも一覧に残る | `s21-local-*` を含む |
+| CP03 | ローカルリソースを残す理由をページが説明する | `remain lockable by other controllers` を含む |
+| CP04 | 委譲先（B）のリソースが出る | `s21-remote-*` を含む |
+| CP05 | バッジは設定に連動する（解除後は出ない） | `page-peer.html` に `Delegated mode` を含まない |
+| CP06 | 解除してもローカルリソースは残る | `page-peer.html` に `s21-local-*` を含む |
+
+### 出力ファイル
+
+```
+reports/<runId>-e2e-test/delegated-mode-page/page-warmup.html
+reports/<runId>-e2e-test/delegated-mode-page/page-delegated.html
+reports/<runId>-e2e-test/delegated-mode-page/page-peer.html
+reports/<runId>-e2e-test/delegated-mode-page/summary.txt
+reports/<runId>-e2e-test/delegated-mode-page/scenario-details.md
+```
+
+---
+
+## S22: remote-maintenance-switch — 新規 acquire の一時停止と発行済み lease の保全 【P1M2M3】
+
+### テスト意図
+
+このスイッチは、サーバーを止める前に管理者が新しい利用を締め出す（drain する）ためにあります。それが成り立つ
+のは、2 つが切り離せているときだけです。新規の acquire は断る一方、発行済みの lease は heartbeat も
+リソースも保ち、通常どおり解放できること。一時停止が発行済みの lease まで壊すなら、計画停止が障害に
+変わります。
+
+もう半分は、断り方が 503 であることです。503 はエラーではなく「あとで来て」の意味で、クライアントは
+ビルドを失敗させずに待ちます。
+
+### 前提条件
+
+- `setup_remote_pair` で A→B を接続し、B に `s22-held-*` を公開
+- B に label `remote-enabled` 付きの `s22-wanted-*`
+
+### パイプライン構成
+
+| job 名 | controller | 内容 |
+|---|---|---|
+| `s22-holder` | A | `lock(resource: HELD, serverId: 'b') { sleep 90 }`（一時停止の前に取得） |
+| `s22-waiter` | A | `lock(resource: WANTED, serverId: 'b') { echo 'S22_WAITER_IN' }`（一時停止中に起動） |
+
+### 手順
+
+| 手順 | 内容 |
+|---|---|
+| 1 | `s22-holder` が HELD を取得 |
+| 2 | B の新規 acquire 受付を OFF にする（終了時に ON へ戻す） |
+| 3 | `POST /acquire` を直接送り、503 を確認（`acquire-paused.json`） |
+| 4 | `s22-waiter` を起動し、コンソールに `not accepting new acquire requests` が出るまで待つ |
+| 5 | HELD が remote lease で保持されたままであることを確認 |
+| 6 | 受付を ON に戻し、両ビルドの完了を待つ |
+
+### 検証基準
+
+| ID | 検証項目 | 期待値 |
+|---|---|---|
+| CP01 | 一時停止中の新規 acquire は断られる | `503` / `ACQUIRES_PAUSED` |
+| CP02 | 一時停止中、waiter は body に入っていない | `S22_WAITER_IN` を含まない |
+| CP03 | 一時停止前に取った lease は保持されたまま | B で remote lease が保持 |
+| CP04 | 再開後の waiter の結果 | `SUCCESS` |
+| CP05 | waiter は最終的に body に入った | `S22_WAITER_IN` を含む |
+| CP06 | holder は一時停止をまたいで正常に完了 | `SUCCESS` |
+| CP07 | holder は通常どおり解放した | `S22_HOLDER_RELEASED` を含む |
+| CP08 | HELD が解放されている | free（ロック・lease・予約なし） |
+| CP09 | WANTED が解放されている | free（ロック・lease・予約なし） |
+
+### 出力ファイル
+
+```
+reports/<runId>-e2e-test/remote-maintenance-switch/acquire-paused.json
+reports/<runId>-e2e-test/remote-maintenance-switch/holder.txt
+reports/<runId>-e2e-test/remote-maintenance-switch/waiter-while-paused.txt
+reports/<runId>-e2e-test/remote-maintenance-switch/waiter-final.txt
+reports/<runId>-e2e-test/remote-maintenance-switch/summary.txt
+reports/<runId>-e2e-test/remote-maintenance-switch/scenario-details.md
+```
+
+---
+
+## S23: remote-update-lock-multi-server — `updateLock(serverId:)` は指定したサーバーの保持リソースだけを変える 【#689】
+
+### テスト意図
+
+remote の `updateLock`（`POST /lease/{lockId}/update`、issue #689）を、2 台のサーバーに同時にロックを
+持った状態で確かめます。A は B のリソースと C のリソースをネストして保持し、それぞれを `updateLock` で
+更新します。リソース名は B・C・A（ローカル）で同じにしてあるので、更新を区別できるのは `serverId` だけです。
+行き先を間違えた更新（別のコントローラー、または A の同名のローカルリソース）は、あるべきでない場所の
+メモ・ラベル・disabled cause として現れます。
+
+ステップは行き先を `serverId`（と Forced server ID）だけで決め、外側の `lock()` から推定しません。
+そのため、B で保持しているリソースを `serverId: 'c'` で指定すると、B へ黙って送られるのではなく拒否
+されます。あわせて次も確認します。
+
+- `serverId` に `env.CV_SERVER_ID`（`lock(variable: 'CV')` が出す値）を渡せる
+- disable した cause はサーバーで `[remote: <Client ID>] <cause>` として残る
+- disable は解放後も残る（壊れたリソースを隔離するという、この機能の用途そのもの）
+
+ユニットテスト（`UpdateLockStepRemoteTest` ほか）はサーバーをフィクスチャで置き換えるので、
+「本物の 2 台のうち正しい方にだけ届く」ことはここでしか示せません。
+
+### 前提条件
+
+- `setup_remote_pair` で A→B と A→C を接続し、B と C に同名の `s23-dut-*` を公開
+- B に `s23-bonly-*`（B のロックの extra で保持する）
+- A に同名のローカルリソース `s23-dut-*`
+- 必要コントローラー: a, b, c
+
+### パイプライン構成
+
+job `s23-update-two-servers`（A）:
+
+```groovy
+def attempt = { String what, Closure body ->
+  try { body(); echo "ACCEPTED ${what}" } catch (e) { echo "REFUSED ${what}: ${e.message}" }
+}
+lock(resource: RES, serverId: 'b', variable: 'BV', extra: [[resource: B_ONLY]]) {
+  lock(resource: RES, serverId: 'c', variable: 'CV') {
+    updateLock(serverId: 'b', resource: RES, setNote: 's23 via b', addLabels: 's23-mark-b',
+               disabledCause: 's23 broken on b')
+    updateLock(serverId: env.CV_SERVER_ID, resource: RES, setNote: 's23 via c', addLabels: 's23-mark-c')
+    updateLock(serverId: 'b', resource: B_ONLY, setNote: 's23 extra via b')
+    attempt('b-only via c') {
+      updateLock(serverId: 'c', resource: B_ONLY, setNote: 's23 must not land')
+    }
+    echo "S23_BODY_END"
+  }
+}
+```
+
+ビルドの後、各コントローラーで Groovy を実行し、リソースのメモ・ラベル・disabled の状態を読みます
+（`resource-attrs.txt`）。
+
+### 検証基準
+
+| ID | 検証項目 | 期待値 |
+|---|---|---|
+| CP01 | build 結果 | `SUCCESS` |
+| CP02 | body が最後まで実行された | `S23_BODY_END` を含む |
+| CP03 | B のリソースが `serverId: 'b'` で disable された | `Resource [RES] disabled on server [b]` |
+| CP04 | C のリソースが `env.CV_SERVER_ID` で更新された | `Resource [RES] updated on server [c].` |
+| CP05 | B で保持しているリソースを `serverId: 'c'` で指定すると拒否される | `REFUSED b-only via c: This build does not hold [B_ONLY] on the remote server c` |
+| CP06 | ……そして代わりにほかへ送られてもいない | `ACCEPTED b-only via c` を含まない |
+| CP07 | B: `b` の更新のメモ | `s23 via b` |
+| CP08 | B: `b` の更新のラベルがある | `true` |
+| CP09 | B: `c` の更新のラベルは無い | `false` |
+| CP10 | B: disable されていて、cause にクライアントが名乗られている | `[remote: jenkins-a] s23 broken on b` |
+| CP11 | C: `c` の更新のメモ | `s23 via c` |
+| CP12 | C: `c` の更新のラベルがある | `true` |
+| CP13 | C: `b` の更新のラベルは無い | `false` |
+| CP14 | C: `b` の更新で disable されていない | `false` |
+| CP15 | B の extra: 自分の更新のメモで、拒否された更新のメモではない | `s23 extra via b` |
+| CP16 | A: 同名のローカルリソースが存在する | `true` |
+| CP17 | A: そのメモは変わっていない | （空） |
+| CP18 | A: どちらの更新のラベルも無い | `false` |
+| CP19 | A: disable されていない | `false` |
+| CP20 | B のリソースが解放されている | free（ロック・lease・予約なし） |
+| CP21 | B の extra が解放されている | free |
+| CP22 | C のリソースが解放されている | free |
+| CP23 | 解放後も B のリソースは disable のまま | `true` |
+
+### 出力ファイル
+
+```
+reports/<runId>-e2e-test/remote-update-lock-multi-server/console.txt
+reports/<runId>-e2e-test/remote-update-lock-multi-server/resource-attrs.txt
+reports/<runId>-e2e-test/remote-update-lock-multi-server/summary.txt
+reports/<runId>-e2e-test/remote-update-lock-multi-server/scenario-details.md
+```
+
+---
+
 ## B01: acquire-payload-boundaries — POST /acquire の値域 【Boundary / data】
 
 ### テスト意図
@@ -1769,10 +2082,10 @@ reports/<runId>-e2e-test.md
 reports/<runId>-e2e-test/          ← シナリオ別アーティファクト
 ```
 
-レポート内容:
-- runId, executedAt, mode, commandLine, skipStart, cleanStart
-- 成功数 / 失敗数 / スキップ数
-- シナリオ別状態テーブル（16 行）
+レポート内容（詳細は「実行環境」節の「レポート」）:
+- runId, executedAt, mode, commandLine, plugin commit, harness (notes) commit
+- 成功数 / 失敗数 / スキップ数と軸別カバレッジ
+- シナリオ別状態テーブル（実行したシナリオごとに 1 行）
 - 各 `scenario-details.md` の内容
 
 ---
@@ -1797,6 +2110,8 @@ reports/<runId>-e2e-test/          ← シナリオ別アーティファクト
 | 2026-06-12 | 全 18 件（M1C follow-up / S15 込み、`--clean-start`） | **18/18 PASS** | `dev/reports/20260612233944-e2e-test.md` |
 | 2026-06-13 | 全 19 件（M1D / S16 込み、`--clean-start`） | **19/19 PASS** | `dev/reports/20260613132702-e2e-test.md` |
 | 2026-06-14 | 全 20 件（M1E / S17 込み、`--clean-start`） | **20/20 PASS** | `dev/reports/20260614004015-e2e-test.md` |
+| 2026-08-14 | 全 32 件（S19〜S22 と B01〜B07 込み、plugin `bdca858`） | **32/32 PASS** | `dev/reports/20260814195206-e2e-test.md` |
+| 2026-12-03 | 全 33 件（#689 / S23 込み、plugin `e74b033b`） | **33/33 PASS** | `dev/reports/20261203071123-e2e-test.md` |
 
 ---
 
@@ -1837,3 +2152,9 @@ reports/<runId>-e2e-test/          ← シナリオ別アーティファクト
   分析と残ギャップは `BOUNDARY_COVERAGE_ANALYSIS.md`。
   副産物: S08 が固定ラベル `hw` を使っていたため**前回実行のリソースを掴んでいた**ことを検出・修正
   （旧アサーションが前方一致だったため露見していなかった）。
+- 2026-08-10: M2+M3 Phase C のシナリオ S19〜S22（`m2m3`）を追加（`GET /resources`、クライアントの LR
+  ページ、delegated mode の表示、メンテナンススイッチ）。本書への記載は 2026-12-03。
+- 2026-12-03: #689 のシナリオ S23 (remote-update-lock-multi-server) を追加。`updateLock(serverId:)` が
+  指定したサーバーで保持中のリソースだけを変え、保持していないリソースは拒否することを、同名リソースを
+  持つ 3 台（A・B・C）で実証。シリーズ `i689` を追加、全 33 件 33/33 PASS。あわせて S19〜S22 の節と
+  一覧の行を書き足した。
