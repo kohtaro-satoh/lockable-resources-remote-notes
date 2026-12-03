@@ -73,8 +73,8 @@ with the step's own code, on a resource the lock holds only. Implemented as one 
 
 - [LRR_DESIGN_I689](dev/docs-e/i689/LRR_DESIGN_I689.md) ([j](dev/docs-j/i689/LRR_DESIGN_I689.md))
 - [LRR_RESULT_I689](dev/docs-e/i689/LRR_RESULT_I689.md) ([j](dev/docs-j/i689/LRR_RESULT_I689.md)) —
-  mvn verify 711/0/1skip, E2E 33/33 (S23 added), load and UI capture unchanged, coverage union
-  93.9% / 82.7%, no conflict with #1136
+  mvn verify 711/0/1skip, E2E 33/33 (S23 added), load unchanged, UI capture (existing screens unchanged,
+  #689's two photographed), coverage union 93.9% / 82.7%, no conflict with #1136
 
 Per-cycle result summaries: [LRR_RESULT_P1_M1C](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1C.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1C.md)),
 [LRR_RESULT_P1_M1D](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1D.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1D.md)),
@@ -99,10 +99,12 @@ issue that added it, P1M1 … P1M2M3 / Boundary / #689) + the latest run report:
 UI capture — the same states photographed on upstream and on this branch, because a tab, a badge and
 a banner are not reviewable from a diff:
 
-- [20261203113829-ui-capture.md](dev/reports/20261203113829-ui-capture.md) — upstream `f79dbf95` against
-  `e74b033b` (#689): all seven pairs unchanged apart from elapsed times. The harness is
-  `dev/jenkins-env/capture/`. The August run (`111a767`, M2+M3), whose before side predates the Remote tab and
-  which turned up five defects by looking, is in git history (commit `8288058`)
+- [20261203151206-ui-capture.md](dev/reports/20261203151206-ui-capture.md) — upstream `f79dbf95` against
+  `e74b033b` (#689): the seven existing screens unchanged, plus #689's two — the Server ID field on
+  `updateLock`, and a resource disabled from the client as it shows on the server's page. It also records
+  what the same pipeline does on the base: `serverId` dropped with a warning, `updateLock` run locally. The
+  harness is `dev/jenkins-env/capture/`. The August run (`111a767`, M2+M3), whose before side predates the
+  Remote tab and which turned up five defects by looking, is in git history (commit `8288058`)
 
 High-load / stress test specification (a separate suite; this is how the M1I regression was found) + the latest run report:
 
@@ -193,7 +195,7 @@ be rebuilt; `--debug` lifts that and writes to `dev/reports/debug/` (not committ
 - **#689 remote `updateLock` implemented** (2026-12-03): `updateLock(serverId:)` and `POST /lease/{lockId}/update`
   on **`feature/689-remote-update-lock`** (`e74b033b`, one commit on `upstream/master` `f79dbf95`, pushed to the
   fork). mvn verify BUILD SUCCESS 711/0/1skip, E2E 33/33 (S23 added), load (stress / timeout-race: overlaps 0,
-  HUNG 0), coverage (union 93.9% / 82.7% of the remote code) and UI capture (no visible change) all run on
+  HUNG 0), coverage (union 93.9% / 82.7% of the remote code) and UI capture (existing screens unchanged) all run on
   `e74b033b`. Merges without conflict with #1136,
   `upstream/master` `dadd7556`, #1151 and #1153. PR not opened yet. See LRR_DESIGN/RESULT_I689.
 - **Phase 1 complete** (2026-09-12): PR #1077 (M2 + M3, submitted 2026-08-14) merged and released in

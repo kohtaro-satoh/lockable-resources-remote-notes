@@ -35,8 +35,8 @@ lock holds can be updated, so a remote request never creates a resource on the s
 
 ## Verification
 
-All without `--debug` (reports reproducible from the committed plugin and notes). Load, coverage and
-UI capture ran on notes `d5eb8e1`.
+All without `--debug` (reports reproducible from the committed plugin and notes). Load and coverage
+ran on notes `d5eb8e1`, the UI capture on `1eeecdb`, which adds its #689 shots.
 
 | Check | Result | Report |
 |---|---|---|
@@ -45,7 +45,7 @@ UI capture ran on notes `d5eb8e1`.
 | `run-load.sh --preset stress` (4×50 = 200 jobs) | 179 SUCCESS / 21 FAILURE, every failure a clean `LOCK_WAIT_TIMEOUT` (fail-closed). **Overlaps 0, HUNG 0** | `dev/reports/20261203095829-load-test-stress.md` |
 | `run-load.sh --preset timeout-race` | 99 SUCCESS / 101 FAILURE, all `LOCK_WAIT_TIMEOUT` (the preset exists to make deadlines expire in bulk). **Overlaps 0, HUNG 0** | `dev/reports/20261203101041-load-test-timeout-race.md` |
 | Coverage (unit, E2E, load, and their union) | Remote-related code, line / branch: unit 91.6% / 79.2%, E2E 81.3% / 60.1%, load 47.2% / 27.7%, **union 93.9% / 82.7%**. No remote class left unentered | `dev/reports/20261203113826-coverage-union.md` and the per-layer reports |
-| UI capture (upstream `f79dbf95` against `e74b033b`) | 5 of the 7 pairs byte-identical; the other 2 differ only in printed elapsed times. **No visible change** | `dev/reports/20261203113829-ui-capture.md` |
+| UI capture (upstream `f79dbf95` against `e74b033b`, 9 pairs) | The 7 existing screens **unchanged** (5 pairs byte-identical, 2 differing by font rendering only). #689's 2 screens photographed: the Server ID field on `updateLock`, and a resource disabled from the client as the server shows it | `dev/reports/20261203151206-ui-capture.md` |
 | Unit tests in the Windows container | Not run yet (to be run from the Windows-side session) | — |
 
 - The stress failure count moves between runs (10 in August on `111a767`, 12 in this round's
@@ -58,9 +58,13 @@ UI capture ran on notes `d5eb8e1`.
 - The coverage unit layer (`mvn -P enable-jacoco clean verify`) also passed 711 with 0 failures, and the
   instrumented E2E passed 33/33. As in August, the E2E and load reports of the instrumented runs are
   not kept, because the agent distorts the timings
-- #689's only UI change is the *Server ID* field on `updateLock`, and the capture script does not
-  photograph the snippet generator. The cause a remote update leaves on the server
-  (`[remote: <clientId>] <cause>`) is asserted by E2E S23 through the API, not photographed
+- The UI capture gained two shots for #689 (notes `1eeecdb`). The snippet generator's `updateLock` has
+  the Server ID field, and the generated script carries `serverId: 'hw-lab'`. After a client pipeline
+  disables `hw-rig-02`, which it holds, the server's resource table shows it DISABLED with the reason
+  `[remote: jenkins-a] rig did not power on`
+- The same pipeline on the upstream base drops `serverId` with an "Unknown parameter" warning and runs
+  `updateLock` on the client itself (FAILURE here, as the client has no resource of that name). With a
+  local resource of the same name, it would have disabled that one, with only the warning
 
 - The Maven log shows that spotless (129 files clean), spotbugs (`BugInstance size is 0`), javadoc, enforcer and
   surefire actually ran. checkstyle and pmd are not bound in the POM and do not run (the "ok" in the report's gate
@@ -94,7 +98,8 @@ The branch was merged with each of the following with `git merge-tree`. None con
   Pushed to origin
 - notes: the S23 scenario (`73b59d7`), the report rotation with the README and the E2E series table (`2932224`),
   this cycle's documents (DESIGN / RESULT in Japanese and English, E2E specification S19–S23, README;
-  `d5eb8e1`), and the rotation of the load, coverage and UI capture reports
+  `d5eb8e1`), the #689 shots in the UI capture (`1eeecdb`), and the rotation of the load, coverage and UI
+  capture reports
 
 ## Open items / next
 
