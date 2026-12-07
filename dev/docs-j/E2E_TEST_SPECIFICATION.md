@@ -2114,6 +2114,7 @@ reports/<runId>-e2e-test/          ← シナリオ別アーティファクト
 | 2026-06-14 | 全 20 件（M1E / S17 込み、`--clean-start`） | **20/20 PASS** | `dev/reports/20260614004015-e2e-test.md` |
 | 2026-08-14 | 全 32 件（S19〜S22 と B01〜B07 込み、plugin `bdca858`） | **32/32 PASS** | `dev/reports/20260814195206-e2e-test.md` |
 | 2026-12-03 | 全 33 件（#689 / S23 込み、plugin `e74b033b`） | **33/33 PASS** | `dev/reports/20261203071123-e2e-test.md` |
+| 2026-12-07 | 全 33 件（#689 に権限の確認を足した plugin `5359533b`） | **33/33 PASS** | `dev/reports/20261207124141-e2e-test.md` |
 
 ---
 

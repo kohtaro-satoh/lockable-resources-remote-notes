@@ -96,7 +96,7 @@ issue that added it, P1M1 … P1M2M3 / Boundary / #689) + the latest run report:
 - [BOUNDARY_COVERAGE_ANALYSIS](dev/docs-e/BOUNDARY_COVERAGE_ANALYSIS.md) ([j](dev/docs-j/BOUNDARY_COVERAGE_ANALYSIS.md)) — what the suite covers on the
   data / time / scale axes, what it does not, and the findings that came out of closing the gaps.
   This is how the A6 defect (a queued remote request never timing out on its own deadline) was found
-- latest run (plugin `e74b033b`): [20261203071123-e2e-test.md](dev/reports/20261203071123-e2e-test.md) —
+- latest run (plugin `5359533b`): [20261207124141-e2e-test.md](dev/reports/20261207124141-e2e-test.md) —
   33/33 PASS (21 function / 4 data / 6 time / 2 scale)
 
 UI capture — the same states photographed on upstream and on this branch, because a tab, a badge and
