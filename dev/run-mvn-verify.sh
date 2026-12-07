@@ -92,6 +92,12 @@ MVN_ARGS=(-B -ntp -Dstyle.color=never -Dset.changelist clean install)
 if [[ "$SKIP_TESTS" == "true" ]]; then
     MVN_ARGS+=(-DskipTests)
 fi
+# -Dset.changelist makes the changelist extension refuse a dirty tree before anything is built, so
+# --debug, which exists to build one, has to let it through. Only --debug: without it a dirty tree is
+# refused below, so the flag could only hide a mistake.
+if $DEBUG_MODE; then
+    MVN_ARGS+=(-Dignore.dirt)
+fi
 
 HEAD_DESC="$(git -C "$PLUGIN_REPO" log -1 --format='%h %s' 2>/dev/null || echo 'n/a')"
 DIRTY_COUNT="$(git -C "$PLUGIN_REPO" status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
