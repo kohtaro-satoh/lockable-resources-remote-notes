@@ -28,16 +28,20 @@ that predates it is linked rather than repeated:
 
 ## Verification
 
-Commit `e74b033b`. The PR's head, `c1a7ac97`, is the same patch rebased onto `upstream/master` `dadd7556`
-(`git patch-id` matches).
+The PR has two commits on `upstream/master` `8197ca96`. `0794b028` is `e74b033b` rebased by GitHub's Update
+branch (`git patch-id` matches); `5359533b` adds the permission check that review asked for.
 
-| Suite | Result |
-|---|---|
-| `mvn verify` | [report](dev/reports/20261203073804-mvn-verify.md): 711 run / 0 failures / 1 skip; spotless, spotbugs and javadoc clean |
-| Unit tests on Windows | [report](dev/reports/20261203154212-windows-unittest.md): the same 711 / 0 / 1 skip in a Windows Server 2022 container with JDK 21 |
-| E2E | [report](dev/reports/20261203071123-e2e-test.md): 33/33 (21 function / 4 data / 6 time / 2 scale) |
-| Load `stress` | [report](dev/reports/20261203095829-load-test-stress.md): 179 SUCCESS / 21 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |
-| Load `timeout-race` | [report](dev/reports/20261203101041-load-test-timeout-race.md): 99 SUCCESS / 101 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |
+| Suite | Commit | Result |
+|---|---|---|
+| `mvn verify` | `5359533b` | [report](dev/reports/20261207120521-mvn-verify.md): 729 run / 0 failures / 1 skip; spotless, spotbugs and javadoc clean |
+| E2E | `5359533b` | [report](dev/reports/20261207124141-e2e-test.md): 33/33 (21 function / 4 data / 6 time / 2 scale) |
+| Unit tests on Windows | `e74b033b` | [report](dev/reports/20261203154212-windows-unittest.md): 711 / 0 / 1 skip in a Windows Server 2022 container with JDK 21 |
+| Load `stress` | `e74b033b` | [report](dev/reports/20261203095829-load-test-stress.md): 179 SUCCESS / 21 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |
+| Load `timeout-race` | `e74b033b` | [report](dev/reports/20261203101041-load-test-timeout-race.md): 99 SUCCESS / 101 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |
+
+The permission commit changes only the update request and the resources page's Disable / Enable, not the
+lock and release path that the load suite drives, so the Windows and load runs were not repeated for it. The
+E2E servers grant every permission to a logged-in user; a missing permission is covered by the unit tests.
 
 S23 is the E2E scenario for this PR: three controllers have a resource of the same name, and
 `updateLock(serverId:)` must change only the one on the named server. The run covers all 33 scenarios,
