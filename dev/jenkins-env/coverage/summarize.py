@@ -26,6 +26,7 @@ def is_remote(package: str, cls: str) -> bool:
 
 def main() -> None:
     csv_path, label, sha = sys.argv[1], sys.argv[2], sys.argv[3]
+    not_reproducible = "--not-reproducible" in sys.argv[4:]
 
     rows = []
     with open(csv_path, newline="", encoding="utf-8") as fh:
@@ -57,6 +58,8 @@ def main() -> None:
     out = []
     w = out.append
     w(f"# Coverage — {label}\n")
+    if not_reproducible:
+        w("> **NOT REPRODUCIBLE** - run with --debug, which allows uncommitted changes.\n")
     w(f"- plugin: `{sha}`")
     w(f"- source: `{csv_path}`")
     w("- measured by attaching the JaCoCo agent to the four controllers, so this is what the suite")

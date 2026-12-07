@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+#
+# pre-commit - no report of uncommitted code gets committed, on any branch.
+#
+# Reports are what the PR and its notes cite, so the commit a report names has to be the code it
+# measured. The scripts under dev/ refuse to run on uncommitted changes, and their --debug runs write
+# to dev/reports/debug/, which is ignored. This is the check at the one place everything passes
+# through: whichever script made a report, and whether it is committed to main or to a PR branch.
+#
+# Refuses a commit that adds or changes
+#   - anything under dev/reports/debug/ (it can only get staged with `git add -f`)
+#   - a report, dev/reports/<name>.md, whose header says NOT REPRODUCIBLE or "+ local changes".
+#     Only the header, the lines before the first "## " heading: that is where every script writes
+#     what it ran on, and below it are logs, which may contain anything.
+#
+# Hooks are not cloned. Install with dev/githooks/install.sh.
+
+set -u
+
+bad=()
+while IFS= read -r -d '' path; do
+    case "$path" in
+        dev/reports/debug/*) bad+=("$path  (debug output)"); continue ;;
+        dev/reports/*/*) continue ;;  # a report's raw artifacts; its .md carries the provenance
+        dev/reports/*.md) ;;
+        *) continue ;;
+    esac
+    # ":path" is the staged content, which is what gets committed, not the file on disk.
+    marker="$(git show ":$path" | sed -n '/^## /q;p' | grep -m1 -oE 'NOT REPRODUCIBLE|\+ local changes')"
+    if [[ -n "$marker" ]]; then
+        bad+=("$path  ($marker)")
+    fi
+done < <(git diff --cached --name-only -z --diff-filter=ACMR)
+
+if [[ ${#bad[@]} -eq 0 ]]; then
+    exit 0
+fi
+
+{
+    echo "[pre-commit] Not committed: these reports were made from uncommitted code or harness."
+    printf '  %s\n' "${bad[@]}"
+    echo ""
+    echo "  Commit the plugin and the notes changes first, then run the script again. To leave a file"
+    echo "  out of this commit: git restore --staged <path>"
+} >&2
+exit 1

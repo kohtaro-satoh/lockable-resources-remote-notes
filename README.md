@@ -94,6 +94,11 @@ Every remote class is reached. In the union, the classes #689 adds to or changes
 | [dev/jenkins-env/coverage/](dev/jenkins-env/coverage/) | JaCoCo agent wiring, per-layer collection, and the union report. Off by default |
 | [dev/windows-env/](dev/windows-env/) | Windows container that runs the unit tests. See its [README](dev/windows-env/README.md) |
 | [dev/run-mvn-verify.sh](dev/run-mvn-verify.sh) | CI-equivalent `mvn clean install` with all the static gates |
+| [dev/githooks/](dev/githooks/) | The pre-commit hook that keeps reports of uncommitted code out of every commit, and its installer |
+
+Every script that writes a report refuses uncommitted changes in the plugin and in this repository, so a
+report always names a commit it can be rebuilt from. `--debug` lifts that and writes to `dev/reports/debug/`,
+which is not committed; the pre-commit hook refuses such a report wherever it would end up.
 
 ---
 
