@@ -40,14 +40,42 @@ The remote `updateLock` takes **the same options with the same meaning** as the 
 carries them out with **the same code as the local step**. Every option goes through, enabling
 (`disabledCause: null`) included.
 
-### 2.1 No narrowing by permission
+### 2.1 Permissions: what the resources page needs for the same change
 
-The local `updateLock` has no permission check at run time; it trusts whoever writes the pipeline. Narrowing it
-for remote only would be inconsistent: the difference between local and remote is not physical distance. So no
-category like "administrator options" is introduced (decided 2026-12-02).
+The plugin checks its permissions only on the resources page and its HTTP endpoints (the remote API among them);
+no step checks them. The local `updateLock` has no permission check at run time either.
 
-Authorization on the server is what every other remote API call has: the `RemoteUse` permission, plus the lockId
-on the request as proof of ownership.
+A remote request comes over HTTP, as the user on the server that the client authenticates as with its API token.
+It has a user, as a click on the page does, so the server can apply the page's rules. Besides `RemoteUse` and the
+lockId (proof of ownership), each option needs **the permission that the resources page needs for the same
+change**:
+
+| Option | Permission |
+|---|---|
+| `disabledCause` | Disable (new) |
+| `setLabels` / `addLabels` / `removeLabels` / `createResource` / `deleteResource` | Configure |
+| `setNote` | Reserve |
+
+- Acquire and release only take and return the request's own lock, and need no permission, as a local `lock()`
+  does not. They stay at `RemoteUse` alone
+- `updateLock` changes the resource itself, and the change outlives the lock, so it is treated apart from them
+- **Disable is new.** Taking a resource out of service and putting it back is an operation closer to Reserve /
+  Steal / Unlock than to creating or relabelling one (Configure). Using Configure for it would mean giving
+  Configure to client tokens, and with it the resources page's HTTP endpoints, which create, edit and delete any
+  resource, the unexposed ones included
+- Configure implies Disable, so whoever could disable a resource before still can. The page's Disable / Enable
+  check it too
+- A missing permission is refused with 403 `MISSING_PERMISSION` before the lock is looked at, so a request without
+  it learns nothing about the lock
+- The meaning of the options and the code that carries them out do not change (transparent equivalence, #1025),
+  and neither does the step's DSL
+- Permissions belong to users on the server. To vary them per client, give each client its own user
+
+History: the first version (`e74b033b`) had `RemoteUse` alone, on the grounds that "the local `updateLock` trusts
+whoever writes the pipeline, and narrowing it for remote only would be inconsistent" (decided 2026-12-02). In
+review, vidhumahajan pointed out that `RemoteUse` alone could disable a resource, which needs Configure on the
+page, and Martin suggested "Remote && configure". That led to the above (decided 2026-12-04, commented on the PR).
+It still narrows nothing for remote only: no new category is introduced, the page's rules are applied as they are.
 
 ### 2.2 Excluded: only what touches "never create a resource on the server"
 
@@ -103,12 +131,14 @@ The body is the options of the `updateLock` step, with the same names and the sa
 2. Build an `UpdateLockStep` from the body through its setters. The setters carry the meaning as they do for the
    step (blank is "not given", a blank `disabledCause` is "enable")
 3. `UpdateLockStep.validate()` checks how the options combine, by the step's own rules
-4. `RemoteLockManager.updateHeldResource(lockId, step)` runs under `syncResources`
+4. The permissions of the options (§2.1) are checked; a missing one is 403 `MISSING_PERMISSION`. This comes before
+   the lock is looked at
+5. `RemoteLockManager.updateHeldResource(lockId, step)` runs under `syncResources`
    - The lock is ACQUIRED or STALE (as for release: STALE only means the state is unknown, and a request carrying
      the owner's lockId is accepted)
    - The lock holds the resource (both the name in the record and `remoteLockedBy` on the resource)
-   - `disabledCause` is prefixed with `[remote: <clientId>] ` (`[remote] ` without a clientId). A remote client
-     has no user name on the server, so this is what shows who disabled the resource
+   - `disabledCause` is prefixed with `[remote: <clientId>] ` (`[remote] ` without a clientId), so that the
+     server's page shows which client disabled the resource
    - It calls `UpdateLockStepExecution.apply(step, lrm, null)`. The local step's `start()` goes through the same
      `apply()`
 
@@ -126,6 +156,7 @@ The check and the change happen under the same monitor as release, so a release 
 | 400 | `INVALID_FIELD_VALUE` | a value of the wrong type |
 | 400 | `INVALID_REQUEST` | options that do not go together by the step's rules (refused by `validate()`) |
 | 403 | `REMOTE_API_DISABLED` | the remote API is not enabled |
+| 403 | `MISSING_PERMISSION` | an option's permission is missing (the message names it, as `Lockable Resources/Disable (disabledCause)`); nothing is changed |
 | 404 | `RESOURCE_NOT_HELD` | the lock is active but does not hold the resource |
 | 409 | `UPDATE_REJECTED` | the step would fail for the same reason (`deleteResource` on a locked resource, for one) |
 | 410 | `LOCK_NOT_FOUND` | the lock is unknown, still queued, or over |
@@ -233,3 +264,4 @@ API is split "just in case" (decided 2026-12-02).
 | Date | Change |
 |---|---|
 | 2026-12-03 | First version (records the design as implemented in `e74b033b`) |
+| 2026-12-07 | §2.1 replaced: from "no narrowing by permission" to "what the resources page needs for the same change" (a new Disable permission). §3.3 and §3.4 follow. Implemented in `5359533b` |
