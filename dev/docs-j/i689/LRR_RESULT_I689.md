@@ -1,8 +1,8 @@
 # #689 結果（remote の updateLock：`POST /lease/{lockId}/update`）
 
 > 設計: [LRR_DESIGN_I689.md](LRR_DESIGN_I689.md)
-> ブランチ: `feature/689-remote-update-lock`（コミット `e74b033b`、`upstream/master` `f79dbf95` の上の 1 コミット、
-> origin に push 済み）
+> ブランチ: `feature/689-remote-update-lock`（`upstream/master` `8197ca96` の上の 2 コミット。`0794b028` は Martin が
+> `e74b033b` を #1155 の上へ rebase したもの、`5359533b` は権限の追加）
 > PR: [jenkinsci/lockable-resources-plugin#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)
 
 ## 概要
@@ -14,6 +14,10 @@
 サーバーは `POST /lease/{lockId}/update` で `updateLock` のオプションをそのまま受け、ローカルのステップと同じ
 コード（`UpdateLockStepExecution.apply()`）で実行する（等価透過）。更新できるのはそのロックが保持している
 リソースだけなので、remote の要求がサーバーにリソースを作ることはない。
+
+サーバーは、`RemoteUse` に加えて、資源のページで同じ変更をするときの権限をオプションごとに求める。disable /
+enable には新設の Disable（Configure を持てば含まれる）、ラベル・作成・削除には Configure、メモには Reserve。
+これはレビューを受けて 2 つ目のコミットで足した（「権限の追加」の節）。
 
 ## 差分（plugin、コミット `e74b033b`）
 
@@ -35,7 +39,8 @@
 
 ## 検証
 
-すべて `--debug` なし（plugin・notes ともコミット済みの状態から再現できるレポート）。load とカバレッジは
+`e74b033b` での検証。すべて `--debug` なし（plugin・notes ともコミット済みの状態から再現できるレポート）。
+mvn verify と E2E のレポートは `5359533b` の分に入れ替えたので、この表の 2 つは git の履歴にある。load とカバレッジは
 notes `d5eb8e1`、UI capture は撮影を足した `1eeecdb`、Windows の単体テストは `ed5a426` で回した。
 
 | 検証 | 結果 | レポート |
@@ -89,19 +94,84 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
 | `upstream/master` `dadd7556`（#1148 リソースの並べ替え） | 衝突なし |
 | #1151・#1153（`Messages.properties` / `README.md` が重なる open PR） | 衝突なし |
 
+## 権限の追加（コミット `5359533b`、2026-12-07）
+
+### 経緯
+
+- 2026-12-03、vidhumahajan のレビュー: 「RemoteUse だけで、ロックが保持する資源のラベル・メモ・disabled を変え
+  られる。資源のページで disable するには Configure が要る」。Martin が「Remote && configure」を提案
+- 2026-12-04、方針を PR にコメント: リモートの要求には、`RemoteUse` に加えて、資源のページで同じ変更をするときの
+  権限をオプションごとに求める。disable / enable 用に Disable 権限を新設し、Configure を持てば含まれるようにする
+  （設計 §2.1）。vidhumahajan は賛成し、「Disable だけのユーザーには Disable / Enable が見え、Edit / Delete は
+  見えない」ことのテストを提案
+- 2026-12-05、Martin が #1155 をマージしたあと、本 PR を GitHub の Update branch で rebase し（`0794b028`、
+  `git patch-id` は `e74b033b` と一致）、Approve。権限を含めるかへの言葉での返事はなし
+- 2026-12-07、権限を `0794b028` の上の 2 つ目のコミットとして追加
+
+### 差分（`0794b028` → `5359533b`）
+
+| 種類 | ファイル | 行 |
+|---|---|---|
+| 既存 | `actions/LockableResourcesRootAction.java`（`DISABLE` を新設、`doDisable` / `doEnable` を `DISABLE` で確認） | +14 / -2 |
+| 既存 | `actions/RemoteApiV1Action.java`（`doUpdate` で `missingPermissions`、403 `MISSING_PERMISSION`） | +57 / -4 |
+| 既存 | `remote/RemoteLockManager.java`（Javadoc の理由づけだけ） | +2 / -2 |
+| リソース | `Messages.properties`（Disable の説明）、`table.jelly`（Disable / Enable ボタンの条件を `it.DISABLE` に）、`help-serverId.html`（必要な権限） | +9 / -1 |
+| 文書 | `README.md`（権限表に Disable、Reserve に「メモの編集」、RemoteUse から updateLock の節へ、updateLock の節に権限の項目）、`remote-api-curl.md`（必要な権限、エラー表に 403） | +20 / -10 |
+| テスト | `RemoteApiV1ActionTest`（+1 本）、`UpdateLockStepRemoteTest`（+1 本）、`LockableResourcesRootActionDisableTest`（+1 本） | +171 |
+
+合計 11 ファイル / +273・-19。追加したテストメソッドは 3 本（PR 全体で 36 本）。
+
+- `RemoteApiV1ActionTest.updateNeedsWhatTheResourcesPageNeedsForTheSameChange`: RemoteUse だけ・＋Disable・
+  ＋Configure・＋Reserve の 4 ユーザーで、オプションごとに通る・断られるを確かめる。資源名だけの要求は何も
+  要らないこと、未知の lockId にも 403 を返す（ロックを見る前に確かめている）こと、Configure は Disable を
+  含むが Reserve は含まないことも
+- `UpdateLockStepRemoteTest.theServerChecksThePermissionOfTheClientsUser`: API トークンで認証する実際の往復で、
+  Disable が無いとステップが `MISSING_PERMISSION` で失敗して資源は有効のまま、付けると通ること
+- `LockableResourcesRootActionDisableTest.theDisablePermissionIsEnoughToDisableAndEnable`: Disable だけの
+  ユーザーには Disable / Enable が見えて使え、Edit / Delete は見えず、削除の POST は 403。同じ資源の行で、
+  Configure のユーザーには Edit / Delete が見える（vidhumahajan の提案）
+
+### 検証
+
+| 検証 | 結果 | レポート |
+|---|---|---|
+| `run-mvn-verify.sh` | **BUILD SUCCESS**。729 件・失敗 0・エラー 0・スキップ 1（既知の `LockStepInversePrecedenceTest`）。729 は rebase 前の 721 に、#1155 の 5 件とこのコミットの 3 件を足したもの。spotless（131 ファイル clean）、spotbugs（`BugInstance size is 0`）。36 分 | `dev/reports/20261207120521-mvn-verify.md` |
+| `run-e2e.sh`（全件） | **33/33 PASS**（function 21 / data 4 / time 6 / scale 2）。S23 は 23 チェックポイントすべて PASS | `dev/reports/20261207124141-e2e-test.md` |
+
+- E2E 環境のサーバーは「ログインすれば全権限」（`FullControlOnceLoggedInAuthorizationStrategy`）なので、
+  クライアントのユーザーは Disable も持つ。権限が足りないときに断る動きは、上の単体テストで確かめている
+- load・カバレッジ・UI capture・Windows の単体テストは `e74b033b` のまま（取り直していない）。このコミットが
+  変えるのは更新の要求と資源のページの Disable / Enable だけで、load が負荷をかけるロックと解放の経路には
+  触れない
+
+### 衝突確認（2026-12-07、`5359533b` で `git merge-tree`）
+
+- #1142（資源の詳細ページ、ボタンを `_resourceActions.jelly` へ移す）とは `table.jelly` の 1 行だけが衝突する。
+  後から入る側が `_resourceActions.jelly` の Disable / Enable の条件を `it.DISABLE` にする（#1154 が先なら
+  #1142 側で足す、と vidhumahajan）。#1142 のテストは「Configure を持つ人に disable が見える」ことを確かめて
+  おり、Configure は Disable を含むのでそのまま通る
+- #1136・#1151・#1153 とは衝突なし。`upstream/master`（`8197ca96`、#1155 まで）は `5359533b` の祖先
+
 ## コミット
 
 - plugin: `feature/689-remote-update-lock` `e74b033b`「Let updateLock change a resource held on a remote server」。
   origin に push 済み。PR #1154 を draft から外すときに `upstream/master` `dadd7556`（#1148）の上へ rebase し、
-  `c1a7ac97` になった。差分は同一（`git patch-id` が一致）なので、上の検証はそのまま当てはまる
+  `c1a7ac97` になった。差分は同一（`git patch-id` が一致）なので、上の検証はそのまま当てはまる。2026-12-05 に
+  Martin が #1155 の上へ rebase して `0794b028`（これも `git patch-id` が一致）。2026-12-07 に権限の `5359533b`
+  「Check the page's permission for each remote updateLock change」を足した
 - notes: S23 シナリオ（`73b59d7`）、レポートの入れ替えと README・E2E 仕様のシリーズ表（`2932224`）、
   本サイクルの文書（DESIGN / RESULT の日英、E2E 仕様 S19〜S23、README。`d5eb8e1`）、UI capture への #689 の
   撮影の追加（`1eeecdb`）、load・カバレッジ・UI capture のレポートの入れ替え、Windows コンテナでの単体テストの
-  レポートの入れ替え（`c03f518`）
+  レポートの入れ替え（`c03f518`）。権限の追加では、DESIGN §2.1 の差し替え（`03bfb4b`）、`5359533b` での mvn verify と
+  E2E のレポートの入れ替え（`58a6e32`）、この節。あわせて、未コミットの状態のレポートを正式な場所に残さないための
+  ガードと pre-commit フック（`c4693eb`・`6f76174`）
 
 ## 残課題・次
 
 - **PR**: [#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)（`upstream/master` 向け、
-  2026-12-03 に draft で作成し、同日 Ready for review。#689 にも告知のコメント済み）
+  2026-12-03 に draft で作成し、同日 Ready for review。#689 にも告知のコメント済み）。2026-12-05 に Martin が
+  1 つ目のコミットを Approve。権限の 2 つ目のコミットで、もう一度見てもらう
+- #1142 とどちらが先に入るかで、後の側が `_resourceActions.jelly` の Disable / Enable の条件を `it.DISABLE` にする
+- load・カバレッジ・UI capture・Windows の単体テストは `e74b033b` のまま
 - 設計の未決: ロックが保持していないリソースへの更新（設計 §6）
 - #1114 の `updateLock` が steal / reserve に広がったら、フィールドを足して同じ endpoint に乗せる

@@ -69,16 +69,18 @@ absorbs the M1 leftovers. Merged 2026-09-12, which completed Phase 1.
 `updateLock(serverId:)` and `POST /lease/{lockId}/update`: the remote counterpart of #1114's
 `updateLock(disabledCause:)`, so that a pipeline can take a resource it holds on a server out of
 circulation before releasing it. Transparent equivalence: the server carries the step's options out
-with the step's own code, on a resource the lock holds only. One commit, submitted as
-[PR #1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154) (ready for review since 2026-12-03).
+with the step's own code, on a resource the lock holds only, and checks what the resources page checks for the
+same change. Two commits, submitted as
+[PR #1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154) (ready for review since 2026-12-03; the
+second, after review, adds the permission check).
 The material for its reviewers is on
 [docs/remote-lr-pull-1154](https://github.com/kohtaro-satoh/lockable-resources-remote-notes/tree/docs/remote-lr-pull-1154).
 
 - [LRR_DESIGN_I689](dev/docs-e/i689/LRR_DESIGN_I689.md) ([j](dev/docs-j/i689/LRR_DESIGN_I689.md))
 - [LRR_RESULT_I689](dev/docs-e/i689/LRR_RESULT_I689.md) ([j](dev/docs-j/i689/LRR_RESULT_I689.md)) —
-  mvn verify 711/0/1skip, the same 711/0/1skip in the Windows container, E2E 33/33 (S23 added), load
-  unchanged, UI capture (existing screens unchanged, #689's two photographed), coverage union 93.9% / 82.7%,
-  no conflict with #1136
+  with the permission check (`5359533b`): mvn verify 729/0/1skip, E2E 33/33 (S23 added). On `e74b033b`: the
+  Windows container 711/0/1skip, load unchanged, UI capture (existing screens unchanged, #689's two
+  photographed), coverage union 93.9% / 82.7%. Conflicts only with #1142, in one line of `table.jelly`
 
 Per-cycle result summaries: [LRR_RESULT_P1_M1C](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1C.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1C.md)),
 [LRR_RESULT_P1_M1D](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1D.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1D.md)),
@@ -201,13 +203,15 @@ commit that adds anything under `dev/reports/debug/`, or a report whose header s
 
 ## Status / 現況
 
-- **#689 remote `updateLock` in review** (2026-12-03): `updateLock(serverId:)` and `POST /lease/{lockId}/update`,
+- **#689 remote `updateLock` in review** (2026-12-07): `updateLock(serverId:)` and `POST /lease/{lockId}/update`,
   submitted as **[PR #1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)** from
-  `feature/689-remote-update-lock`, ready for review. mvn verify BUILD SUCCESS 711/0/1skip, E2E 33/33 (S23 added),
-  load (stress / timeout-race: overlaps 0, HUNG 0), coverage (union 93.9% / 82.7% of the remote code), UI capture
-  (existing screens unchanged) and the Windows container unit tests (711/0/1skip) all ran on `e74b033b`. When the
-  PR left draft it was rebased onto `upstream/master` `dadd7556` (#1148) as `c1a7ac97`, the same patch
-  (`git patch-id` matches). No conflict with #1136, #1151 or #1153. #689 has a comment pointing to the PR.
+  `feature/689-remote-update-lock`. Martin approved it on 2026-12-05, after rebasing it onto #1155 as `0794b028`
+  (the same patch as `e74b033b`). Review asked what permission a remote update needs, so a second commit,
+  `5359533b`, adds a Disable permission (implied by Configure) and checks, option by option, what the resources
+  page checks for the same change. On `5359533b`: mvn verify BUILD SUCCESS 729/0/1skip, E2E 33/33. On
+  `e74b033b`: load (stress / timeout-race: overlaps 0, HUNG 0), coverage (union 93.9% / 82.7% of the remote code),
+  UI capture (existing screens unchanged) and the Windows container unit tests (711/0/1skip). Conflicts only with
+  #1142, in one line of `table.jelly`; none with #1136, #1151 or #1153. #689 has a comment pointing to the PR.
   Reviewer material: [docs/remote-lr-pull-1154](https://github.com/kohtaro-satoh/lockable-resources-remote-notes/tree/docs/remote-lr-pull-1154).
   See LRR_DESIGN/RESULT_I689.
 - **Phase 1 complete** (2026-09-12): PR #1077 (M2 + M3, submitted 2026-08-14) merged and released in
