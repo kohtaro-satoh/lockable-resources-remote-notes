@@ -41,7 +41,12 @@ param(
     [string]$Tag = 'lrr-win-test:ltsc2022-jdk21',
 
     # Leave the container in place for `docker exec` / `docker logs` poking.
-    [switch]$Keep
+    [switch]$Keep,
+
+    # Run with uncommitted changes in the notes. The report goes to dev/reports/debug/ and is
+    # marked NOT REPRODUCIBLE. The --debug of the bash scripts; -Debug is a PowerShell common
+    # parameter, hence the name.
+    [switch]$AllowUncommitted
 )
 
 $ErrorActionPreference = 'Stop'
@@ -69,6 +74,28 @@ if (-not @(docker images -q $Tag)) {
 }
 $imageId = (docker images -q $Tag)
 
+# Provenance. The plugin is cloned inside the container at -Rev, so the host's plugin working
+# tree plays no part. The notes do: this script and the image shape the run and the report, and
+# the report names the notes commit it ran from. So, as in the bash scripts, uncommitted changes
+# outside dev/reports/ are refused unless -AllowUncommitted. dev/reports/ is left out, as in
+# lib/common.sh: a report waiting to be committed is not a change to the harness.
+$harnessSha = (git -C $repoRoot rev-parse --short HEAD 2>$null)
+if (-not $harnessSha) { $harnessSha = 'unknown' }
+$harnessDirty = @(git -C $repoRoot status --porcelain -- ':(exclude,top)dev/reports' 2>$null)
+if ($harnessDirty.Count -gt 0) {
+    if (-not $AllowUncommitted) {
+        Write-Host 'The notes have uncommitted changes outside dev/reports/:' -ForegroundColor Red
+        $harnessDirty | ForEach-Object { Write-Host "    $_" }
+        throw 'Commit or stash first, or pass -AllowUncommitted (the report goes to dev/reports/debug/ and is not reproducible).'
+    }
+    $harnessSha = "$harnessSha + local changes"
+}
+if ($AllowUncommitted) {
+    # Out of dev/reports/: debug runs are not committed, and the retention policy must not let
+    # one evict the report that closed a cycle.
+    $reportsDir = Join-Path $reportsDir 'debug'
+}
+
 New-Item -ItemType Directory -Force -Path $reportsDir | Out-Null
 
 $ts = Get-Date -Format 'yyyyMMddHHmmss'
@@ -76,15 +103,6 @@ $slug = "$ts-windows-unittest"
 $outDir = Join-Path $reportsDir $slug
 $reportMd = Join-Path $reportsDir "$slug.md"
 $container = "lrr-win-test-$ts"
-
-# Provenance. Unlike run-mvn-verify.sh this does not refuse a dirty tree: the plugin
-# source is cloned inside the container, so the host's working trees have no bearing on
-# what gets tested. The harness SHA is recorded so the report still says what produced it.
-$harnessSha = (git -C $repoRoot rev-parse --short HEAD 2>$null)
-if (-not $harnessSha) { $harnessSha = 'unknown' }
-if (@(git -C $repoRoot status --porcelain 2>$null).Count -gt 0) {
-    $harnessSha = "$harnessSha + local changes"
-}
 
 # ---------------------------------------------------------------- run
 
@@ -219,6 +237,10 @@ if (Test-Path $envTxt) {
 $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine("# Windows container unit test report ($ts)")
 [void]$sb.AppendLine('')
+if ($AllowUncommitted) {
+    [void]$sb.AppendLine('> **NOT REPRODUCIBLE** - run with -AllowUncommitted, which allows uncommitted changes.')
+    [void]$sb.AppendLine('')
+}
 [void]$sb.AppendLine("- Result: **$result** (exit $code)")
 [void]$sb.AppendLine("- Duration: $([int]$elapsed.TotalMinutes)m$($elapsed.Seconds)s")
 [void]$sb.AppendLine("- Revision requested: ``$Rev``")

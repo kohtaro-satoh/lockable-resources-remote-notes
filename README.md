@@ -186,10 +186,16 @@ Early design drafts (Japanese only, historical): [dev/docs-j/design-00/](dev/doc
 | [dev/run-mvn-verify.sh](dev/run-mvn-verify.sh) | The local gate equivalent to CI: `mvn clean install` with the CI quality gates, writing `dev/reports/<id>-mvn-verify.md` |
 | [dev/windows-env/](dev/windows-env/) | Windows container harness for the plugin unit tests, built to reproduce the `windows-21`-only CI failure of #1077 and used again for #1154. See its [README](dev/windows-env/README.md) |
 | [dev/pr-assets/](dev/pr-assets/) | Screenshots the PRs link to |
+| [dev/githooks/](dev/githooks/) | The pre-commit hook that keeps reports of uncommitted code out of every commit, and its installer |
 | `dev/reports/` | The latest report of each kind (mvn verify, E2E, load, UI capture, coverage, Windows unit tests). Older ones are deleted when a newer one is committed |
 
-`run-e2e.sh` and `run-mvn-verify.sh` refuse uncommitted changes, so that a report always names a state that can
-be rebuilt; `--debug` lifts that and writes to `dev/reports/debug/` (not committed, marked NOT REPRODUCIBLE).
+Every script that writes a report refuses uncommitted changes in the plugin and in this repository (outside
+`dev/reports/`), so that a report always names a state that can be rebuilt. `--debug` (`-AllowUncommitted` for
+the Windows script) lifts that and writes to `dev/reports/debug/` (not committed, marked NOT REPRODUCIBLE).
+
+The pre-commit hook in `dev/githooks/` backs this up on every branch, the PR branches included: it refuses a
+commit that adds anything under `dev/reports/debug/`, or a report whose header says NOT REPRODUCIBLE or
+"+ local changes". Hooks are not cloned, so install it once per clone with `dev/githooks/install.sh`.
 
 ---
 

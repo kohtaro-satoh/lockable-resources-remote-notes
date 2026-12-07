@@ -13,6 +13,10 @@
 # PLUGIN_DIR's HEAD, exactly as it does for run-e2e.sh. To photograph upstream without disturbing
 # the working tree, point PLUGIN_DIR at a worktree:
 #   git -C <plugin> worktree add --detach /tmp/lrr-before <upstream-sha>
+#
+# Like run-e2e.sh, refuses uncommitted changes in the plugin (through start.sh, or in what is
+# already deployed with --skip-start) and in the harness. --debug lifts that: the shots go to
+# reports/debug/.
 set -euo pipefail
 
 CAPTURE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -22,6 +26,7 @@ source "$SCRIPT_DIR/lib/common.sh"
 LABEL="after"
 SHOTS=""
 SKIP_START=false
+DEBUG_MODE=false
 CHROME_IMAGE="zenika/alpine-chrome:with-puppeteer"
 
 while [[ $# -gt 0 ]]; do
@@ -29,20 +34,41 @@ while [[ $# -gt 0 ]]; do
     --label) LABEL="$2"; shift 2 ;;
     --shots) SHOTS="$2"; shift 2 ;;
     --skip-start) SKIP_START=true; shift ;;
-    -h|--help) sed -n '2,16p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    --debug) DEBUG_MODE=true; shift ;;
+    -h|--help) sed -n '2,20p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
 
+require_clean_harness
+# Without --skip-start, start.sh refuses a dirty plugin itself. With it, nothing is built, so the
+# check is on what start.sh recorded when it deployed.
+if $SKIP_START && ! $DEBUG_MODE; then
+  DEPLOYED_STATE="$(cut -f3 "$SCRIPT_DIR/.deployed-plugin" 2>/dev/null || true)"
+  if [[ "$DEPLOYED_STATE" != clean ]]; then
+    err "The controllers do not run a committed plugin (.deployed-plugin: ${DEPLOYED_STATE:-missing})."
+    err "Start them without --debug, or pass --debug here (shots go to reports/debug/)."
+    exit 1
+  fi
+fi
+
+REPORTS_ROOT="$SCRIPT_DIR/../reports"
+START_FLAGS=(--clean)
+if $DEBUG_MODE; then
+  REPORTS_ROOT="$REPORTS_ROOT/debug"
+  START_FLAGS+=(--debug)
+  log "--debug: uncommitted changes allowed; shots go to reports/debug/ and are NOT reproducible"
+fi
+
 RUN_ID="${CAPTURE_RUN_ID:-$(date '+%Y%m%d%H%M%S')}"
-OUT_DIR="$SCRIPT_DIR/../reports/$RUN_ID-ui-capture"
+OUT_DIR="$REPORTS_ROOT/$RUN_ID-ui-capture"
 mkdir -p "$OUT_DIR"
 
 log "Capture run $RUN_ID (label: $LABEL) -> $OUT_DIR"
 
 if ! $SKIP_START; then
   log "Starting controllers (deploys PLUGIN_DIR's HEAD)"
-  "$SCRIPT_DIR/start.sh" --clean
+  "$SCRIPT_DIR/start.sh" "${START_FLAGS[@]}"
 fi
 wait_for_controllers 240 a b
 

@@ -12,6 +12,10 @@
 #
 # A per-layer report cannot answer it. A line missed by the unit tests may well be covered by E2E;
 # only the union tells you when the answer is nobody.
+#
+# Refuses a PLUGIN_DIR with uncommitted changes, a layer from reports/debug/ and an uncommitted
+# harness, so that the commit the report names is what was measured. --debug lifts that: the report
+# goes to reports/debug/ and is marked NOT REPRODUCIBLE.
 set -euo pipefail
 
 COVERAGE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -20,11 +24,13 @@ source "$SCRIPT_DIR/lib/common.sh"
 
 UNIT_EXEC=""
 LAYER_DIRS=()
+DEBUG_MODE=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --unit) UNIT_EXEC="$2"; shift 2 ;;
     --exec) LAYER_DIRS+=("$2"); shift 2 ;;
-    -h|--help) sed -n '2,15p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    --debug) DEBUG_MODE=true; shift ;;
+    -h|--help) sed -n '2,19p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) err "Unknown option: $1"; exit 2 ;;
   esac
 done
@@ -35,11 +41,38 @@ CLASSES="$PLUGIN_DIR/target/classes"
 SOURCES="$PLUGIN_DIR/src/main/java"
 [[ -d "$CLASSES" ]] || { err "No compiled classes at $CLASSES"; exit 1; }
 
+PLUGIN_SHA="$(git -C "$PLUGIN_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+PLUGIN_DIRTY="$(git -C "$PLUGIN_DIR" status --porcelain 2>/dev/null || true)"
+problems=()
+[[ -z "$PLUGIN_DIRTY" ]] || problems+=("$PLUGIN_DIR has uncommitted changes")
+for d in "${LAYER_DIRS[@]:-}"; do
+  [[ -n "$d" && -d "$d" ]] || continue
+  case "$(cd "$d" && pwd)/" in
+    */reports/debug/*) problems+=("layer $d is debug output, which is not reproducible") ;;
+  esac
+done
+if [[ ${#problems[@]} -gt 0 ]] && ! $DEBUG_MODE; then
+  err "The report would not describe committed code:"
+  printf '  - %s\n' "${problems[@]}" >&2
+  err "Fix that and re-run, or pass --debug (report goes to reports/debug/ and is not reproducible)."
+  exit 1
+fi
+require_clean_harness
+[[ -z "$PLUGIN_DIRTY" ]] || PLUGIN_SHA="$PLUGIN_SHA + local changes"
+
+REPORTS_ROOT="$SCRIPT_DIR/../reports"
+SUMMARY_FLAGS=()
+if $DEBUG_MODE; then
+  REPORTS_ROOT="$REPORTS_ROOT/debug"
+  SUMMARY_FLAGS+=(--not-reproducible)
+  log "--debug: uncommitted changes allowed; report goes to reports/debug/ and is NOT reproducible"
+fi
+
 MVN="$HOME/.local/apache-maven-3.9.9/bin/mvn"
 [[ -x "$MVN" ]] || MVN=mvn
 
 RUN_ID="${COVERAGE_RUN_ID:-$(date '+%Y%m%d%H%M%S')}"
-OUT_DIR="$SCRIPT_DIR/../reports/$RUN_ID-coverage-union"
+OUT_DIR="$REPORTS_ROOT/$RUN_ID-coverage-union"
 POOL="$COVERAGE_DIR/target/union"
 rm -rf "$POOL"; mkdir -p "$POOL" "$OUT_DIR"
 
@@ -65,8 +98,8 @@ log "Reporting the union of $n exec file(s)"
   -Dlrr.plugin.classes="$CLASSES" -Dlrr.plugin.sources="$SOURCES" \
   -Dlrr.exec.dir="$POOL" -Dlrr.report.dir="$OUT_DIR/site"
 
-PLUGIN_SHA="$(git -C "$PLUGIN_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
-python3 "$COVERAGE_DIR/summarize.py" "$OUT_DIR/site/jacoco.csv" "union of all layers" "$PLUGIN_SHA" > "$OUT_DIR.md"
+python3 "$COVERAGE_DIR/summarize.py" "$OUT_DIR/site/jacoco.csv" "union of all layers" "$PLUGIN_SHA" \
+  "${SUMMARY_FLAGS[@]}" > "$OUT_DIR.md"
 
 log "Report:  $OUT_DIR.md"
 log "Browse:  $OUT_DIR/site/index.html"

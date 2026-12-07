@@ -28,10 +28,12 @@ From `dev/windows-env/scripts/` in PowerShell:
 | `-ExtraMvnArgs` | Extra Maven arguments. `-Penable-jacoco -DforkCount=1C` is what CI adds |
 | `-Memory` / `-Cpus` | Container limits (defaults 8g / 6) |
 | `-Keep` | Leave the stopped container in place for `docker logs` and inspection |
+| `-AllowUncommitted` | Run although the notes have uncommitted changes outside `dev/reports/`. The report goes to `dev/reports/debug/` and is marked NOT REPRODUCIBLE. This is `--debug` of the bash scripts; `-Debug` is a PowerShell common parameter |
 
 The report is written to `dev/reports/<timestamp>-windows-unittest.md`, with the Maven log, the surefire
-reports and the environment next to it. The report records the notes commit it ran from. "+ local changes"
-there means the notes working tree had uncommitted changes. That does not change what was tested.
+reports and the environment next to it. The report records the notes commit it ran from. The script and the
+image shape the run and the report, so uncommitted changes in the notes are refused unless
+`-AllowUncommitted`. Reports in `dev/reports/` waiting to be committed do not count.
 
 To compare with the code before a change, run the base revision first and the branch second. A failure that
 appears only on the branch is the one worth reading.
