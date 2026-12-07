@@ -21,10 +21,12 @@ that predates it is linked rather than repeated:
 
 - [LRR_DESIGN_I689](dev/docs-e/i689/LRR_DESIGN_I689.md) ([j](dev/docs-j/i689/LRR_DESIGN_I689.md)): the
   design this PR implements. The server runs the step's own code on the options as given; an update is
-  limited to the resources the lock holds, so it never creates one; it goes where `serverId` or the Forced
-  server ID says and is never inferred; the endpoint's fields and errors; and what is not included
+  limited to the resources the lock holds, so it never creates one; each option needs what the resources page
+  needs for the same change, with a new Disable permission for disabling and enabling; it goes where `serverId`
+  or the Forced server ID says and is never inferred; the endpoint's fields and errors; and what is not included
 - [LRR_RESULT_I689](dev/docs-e/i689/LRR_RESULT_I689.md) ([j](dev/docs-j/i689/LRR_RESULT_I689.md)): the diff
-  by file, the verification below, a mutation check on the tests, and the conflict check against open PRs
+  by file, the verification below, a mutation check on the tests, the permission commit and how review led to
+  it, and the conflict check against open PRs
 
 ## Verification
 
@@ -59,7 +61,7 @@ they held, and both counts are in the reports.
 ### Coverage
 
 How much of the remote code each layer actually reaches, measured by attaching the JaCoCo agent to the
-controllers, not inferred.
+controllers, not inferred. On `e74b033b`, before the permission check.
 
 | Layer | Line | Branch |
 |---|---|---|
@@ -75,7 +77,7 @@ Every remote class is reached. In the union, the classes #689 adds to or changes
 ### UI
 
 - [ui-capture](dev/reports/20261203151206-ui-capture.md): the same states photographed on upstream
-  `f79dbf95` and on this branch. The seven existing remote locking screens are unchanged. Two shots are
+  `f79dbf95` and on `e74b033b`. The seven existing remote locking screens are unchanged. Two shots are
   new: the Server ID field that `updateLock` gains in the snippet generator, and a resource that a client
   disabled, as the server's resources page shows it
 
