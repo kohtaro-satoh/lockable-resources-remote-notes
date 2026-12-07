@@ -39,13 +39,38 @@ UI から Unreserve させる運用で代用していた。
 remote の `updateLock` は、ローカルの `updateLock` と**同じオプションを同じ意味で**受け、サーバーは**ローカルの
 ステップと同じコード**でそれを実行する。enable（`disabledCause: null`）も含めて全オプションを通す。
 
-### 2.1 権限で絞らない
+### 2.1 権限: 資源のページで同じ変更をするときの権限を見る
 
-ローカルの `updateLock` には実行時の権限チェックがなく、パイプラインの書き手を信頼している（性善説）。
-remote だけ独自に絞るのは筋が違う。ローカルと remote の差は物理的な距離ではない。したがって
-「管理者向けのオプション」のような区分は持ち込まない（2026-12-02 ユーザー判断）。
+プラグインの権限を確かめているのは、資源のページとその HTTP エンドポイント（remote API を含む）だけで、
+どのステップも確かめない。ローカルの `updateLock` にも実行時の権限チェックはない。
 
-サーバー側の認可は、ほかの remote API と同じ `RemoteUse` 権限と、要求に付いた lockId（持ち主の証明）だけ。
+remote の要求は HTTP で、クライアントが API トークンで認証したサーバー上のユーザーとして届く。ページの操作と
+同じくユーザーが付いているので、サーバーはページと同じ規則で確かめられる。そこで、`RemoteUse` と lockId
+（持ち主の証明）に加えて、**資源のページで同じ変更をするときの権限**をオプションごとに求める。
+
+| オプション | 権限 |
+|---|---|
+| `disabledCause` | Disable（新設） |
+| `setLabels` / `addLabels` / `removeLabels` / `createResource` / `deleteResource` | Configure |
+| `setNote` | Reserve |
+
+- 取得と解放は、その要求自身のロックを取って返すだけで、ローカルの `lock()` と同じく権限は要らない。
+  `RemoteUse` だけのまま
+- `updateLock` は資源そのものを変え、その変更はロックより長く残る。そのため取得・解放とは分けて扱う
+- **Disable は新設**。資源を使えなくして戻すのは、作成やラベルの変更（Configure）より、Reserve / Steal / Unlock に
+  近い運用の操作。Configure で済ませると、クライアントのトークンに Configure を渡すことになる。そのトークンでは、
+  資源のページの HTTP エンドポイントから、公開していない資源も含めて作成・編集・削除ができてしまう
+- Configure を持てば Disable も含まれる（それまで disable できた人は引き続きできる）。資源のページの
+  Disable / Enable もこの権限で確かめる
+- 足りなければ、ロックを見る前に 403 `MISSING_PERMISSION` で断る。権限のない要求に、ロックのことを漏らさない
+- オプションの意味と、実行するコードは変えない（等価透過、#1025）。ステップの DSL もそのまま
+- 権限はサーバー上のユーザーにつく。クライアントごとに変えたいときは、クライアントごとにユーザーを分ける
+
+経緯: 初版（`e74b033b`）は、「ローカルの `updateLock` は書き手を信頼している（性善説）。remote だけ独自に絞るのは
+筋が違う」として `RemoteUse` だけにしていた（2026-12-02 ユーザー判断）。レビューで vidhumahajan から「RemoteUse
+だけで、ページでは Configure が要る disable ができる」と指摘され、Martin の「Remote && configure」の提案を受けて
+上の形にした（2026-12-04 ユーザー判断、PR にコメント）。新しい区分を作ったのではなく、ページと同じ規則をそのまま
+当てているので、「remote だけ独自に絞らない」は保っている。
 
 ### 2.2 除外するのは「サーバーにリソースを作らない」に触れるものだけ
 
@@ -97,12 +122,13 @@ remote には「remote の要求はサーバーにリソースを作らない（
 2. 本文から `UpdateLockStep` を setter で組み立てる。setter が意味づけ（空白は指定なし、空白の
    `disabledCause` は enable）をそのまま担う
 3. `UpdateLockStep.validate()` で、オプションの組み合わせをステップと同じ規則で確かめる
-4. `RemoteLockManager.updateHeldResource(lockId, step)` を `syncResources` の中で実行する
+4. オプションごとの権限（§2.1）を確かめる。足りなければ 403 `MISSING_PERMISSION`。ロックを見る前に行う
+5. `RemoteLockManager.updateHeldResource(lockId, step)` を `syncResources` の中で実行する
    - ロックが ACQUIRED か STALE であること（release と同じ。STALE は状態不明なだけで、持ち主の lockId 付きの
      要求は受ける）
    - そのロックがリソースを保持していること（記録上の名前と、リソース側の `remoteLockedBy` の両方）
-   - `disabledCause` には `[remote: <clientId>] ` を前に付ける（clientId が無ければ `[remote] `）。remote の
-     クライアントにはサーバー上のユーザー名が無いので、誰が disable したかをこれで示す
+   - `disabledCause` には `[remote: <clientId>] ` を前に付ける（clientId が無ければ `[remote] `）。どの
+     クライアントが disable したかを、サーバーのページで示すため
    - `UpdateLockStepExecution.apply(step, lrm, null)` を呼ぶ。ローカルのステップの `start()` も同じ `apply()`
      を通る
 
@@ -120,6 +146,7 @@ remote には「remote の要求はサーバーにリソースを作らない（
 | 400 | `INVALID_FIELD_VALUE` | 型の違う値 |
 | 400 | `INVALID_REQUEST` | ステップの規則で組み合わせられないオプション（`validate()` の拒否） |
 | 403 | `REMOTE_API_DISABLED` | remote API が無効 |
+| 403 | `MISSING_PERMISSION` | オプションに要る権限が無い（メッセージに `Lockable Resources/Disable (disabledCause)` のように出す）。何も変えない |
 | 404 | `RESOURCE_NOT_HELD` | ロックは有効だが、そのリソースを保持していない |
 | 409 | `UPDATE_REJECTED` | ステップでも同じ理由で失敗する（ロック中のリソースの `deleteResource` など） |
 | 410 | `LOCK_NOT_FOUND` | ロックが未知、まだキューにいる、またはもう終わっている |
@@ -225,3 +252,4 @@ upstream のレビューでは、既存ファイルの差分は回帰のリス�
 | 日付 | 内容 |
 |---|---|
 | 2026-12-03 | 初版（実装 `e74b033b` の時点の設計を記録） |
+| 2026-12-07 | §2.1 を「権限で絞らない」から「資源のページで同じ変更をするときの権限を見る」に差し替え（Disable 権限を新設）。§3.3・§3.4 も合わせて更新。実装 `5359533b` |
