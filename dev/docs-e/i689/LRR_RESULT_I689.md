@@ -1,8 +1,8 @@
 # #689 result (updateLock over remote: `POST /lease/{lockId}/update`)
 
 > Design: [LRR_DESIGN_I689.md](LRR_DESIGN_I689.md)
-> Branch: `feature/689-remote-update-lock` (two commits on `upstream/master` `8197ca96`: `0794b028`, Martin's rebase
-> of `e74b033b` onto #1155, and `5359533b`, the permissions)
+> Branch: `feature/689-remote-update-lock` (two commits on `upstream/master` `2cbd0df6`: `5858e9f3` and `a54b7b35`,
+> Martin's rebase onto #1149 of `e74b033b` and of `5359533b`, the permissions; the same patches)
 > PR: [jenkinsci/lockable-resources-plugin#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)
 
 ## Summary
@@ -41,7 +41,7 @@ deleting, Reserve for the note. It came with review, in a second commit ("Permis
 ## Verification
 
 Verification of `e74b033b`. All without `--debug` (reports reproducible from the committed plugin and notes).
-The mvn verify and E2E reports were replaced by those of `5359533b`, so the two in this table are in git history. Load and coverage
+The mvn verify and E2E reports were replaced by those of the latest `a54b7b35`, so the two in this table are in git history. Load and coverage
 ran on notes `d5eb8e1`, the UI capture on `1eeecdb`, which adds its #689 shots, and the Windows unit
 tests on `ed5a426`.
 
@@ -112,7 +112,10 @@ The branch was merged with each of the following with `git merge-tree`. None con
   Disable sees Disable / Enable but not Edit or Delete
 - 2026-12-05, Martin merged #1155, rebased this PR with GitHub's Update branch (`0794b028`, `git patch-id` equal to
   `e74b033b`'s) and approved it. No answer in words on whether to include the permission
-- 2026-12-07, the permission was added as a second commit on top of `0794b028`
+- 2026-12-07, the permission was added as a second commit on top of `0794b028`, pushed, and another review was
+  requested. CI all green. vidhumahajan commented in agreement with the suggested test and the permission table
+- 2026-12-11, Martin rebased this PR after merging #1150 and again after #1149 (`5858e9f3`, `a54b7b35`; both
+  with `git patch-id` equal to before). CI all green on `a54b7b35`. mvn verify and E2E were re-run on `a54b7b35`
 
 ### Changes (`0794b028` → `5359533b`)
 
@@ -140,23 +143,28 @@ The branch was merged with each of the following with `git merge-tree`. None con
 
 ### Verification
 
+Re-run on `a54b7b35` (on `upstream/master` `2cbd0df6`), after Martin's rebase.
+
 | Check | Result | Report |
 |---|---|---|
-| `run-mvn-verify.sh` | **BUILD SUCCESS**. 729 tests, 0 failures, 0 errors, 1 skipped (the known `LockStepInversePrecedenceTest`). 729 is the 721 before the rebase, plus 5 from #1155 and 3 from this commit. Spotless (131 files clean), spotbugs (`BugInstance size is 0`). 36 min | `dev/reports/20261207120521-mvn-verify.md` |
-| `run-e2e.sh` (all) | **33/33 PASS** (function 21 / data 4 / time 6 / scale 2). S23 passed all 23 checkpoints | `dev/reports/20261207124141-e2e-test.md` |
+| `run-mvn-verify.sh` | **BUILD SUCCESS**. 734 tests, 0 failures, 0 errors, 1 skipped (the known `LockStepInversePrecedenceTest`). 734 is the 721 before the rebase, plus 5 from #1155, 2 from #1150, 3 from #1149 and 3 from this commit. Spotless (132 files clean), spotbugs (`BugInstance size is 0`). 37 min | `dev/reports/20261211162038-mvn-verify.md` |
+| `run-e2e.sh` (all) | **33/33 PASS** (function 21 / data 4 / time 6 / scale 2). S23 passed all 23 checkpoints | `dev/reports/20261211165809-e2e-test.md` |
+
+- `5359533b`, before the rebase (on `8197ca96`), gave the same results: verify 729 tests, 0 failures, 1 skipped;
+  E2E 33/33 PASS. Its reports (`20261207120521-mvn-verify.md`, `20261207124141-e2e-test.md`) are in git history
 
 - The E2E servers grant every permission to a logged-in user (`FullControlOnceLoggedInAuthorizationStrategy`), so
   the client's user has Disable. The refusal of a missing permission is covered by the unit tests above
 - Load, coverage, UI capture and the Windows unit tests stay at `e74b033b` (not re-run). This commit changes only
   the update request and the page's Disable / Enable, not the lock and release path the load runs stress
 
-### Conflict check (2026-12-07, `git merge-tree` on `5359533b`)
+### Conflict check (2026-12-11, `git merge-tree` on `a54b7b35`; the same on `5359533b` on 2026-12-07)
 
 - #1142 (resource detail page, moves the buttons into `_resourceActions.jelly`) conflicts in one line of
   `table.jelly`. Whichever lands second sets the Disable / Enable condition in `_resourceActions.jelly` to
   `it.DISABLE` (vidhumahajan: if #1154 goes in first, #1142 adds it). #1142's tests check that a Configure user sees
   disable, which still holds since Configure implies Disable
-- No conflict with #1136, #1151 or #1153. `upstream/master` (`8197ca96`, up to #1155) is an ancestor of `5359533b`
+- No conflict with #1136, #1151 or #1153. `upstream/master` (`2cbd0df6`, up to #1149) is an ancestor of `a54b7b35`
 
 ## Commits
 
@@ -164,12 +172,14 @@ The branch was merged with each of the following with `git merge-tree`. None con
   Pushed to origin. When PR #1154 left draft, it was rebased onto `upstream/master` `dadd7556` (#1148) as
   `c1a7ac97`. The patch is the same (`git patch-id` matches), so the verification above stands for it. On
   2026-12-05 Martin rebased it onto #1155 as `0794b028` (`git patch-id` matches again). On 2026-12-07 the
-  permissions were added as `5359533b` "Check the page's permission for each remote updateLock change"
+  permissions were added as `5359533b` "Check the page's permission for each remote updateLock change". On
+  2026-12-11 Martin rebased the branch twice, onto #1150 and then #1149; it is now `5858e9f3` and `a54b7b35`
+  (`git patch-id` matches for both)
 - notes: the S23 scenario (`73b59d7`), the report rotation with the README and the E2E series table (`2932224`),
   this cycle's documents (DESIGN / RESULT in Japanese and English, E2E specification S19–S23, README;
   `d5eb8e1`), the #689 shots in the UI capture (`1eeecdb`), the rotation of the load, coverage and UI
   capture reports, and that of the Windows container unit test report (`c03f518`). For the permissions: design
-  §2.1 replaced (`03bfb4b`), the mvn verify and E2E reports of `5359533b` (`58a6e32`), and this section. Along with
+  §2.1 replaced (`03bfb4b`), the mvn verify and E2E reports of `5359533b` (`58a6e32`), this section (`12aa90c`), and the re-run on `a54b7b35`. Along with
   them, the guard and the pre-commit hook that keep reports of uncommitted code out of the record (`c4693eb`,
   `6f76174`)
 
@@ -177,7 +187,9 @@ The branch was merged with each of the following with `git merge-tree`. None con
 
 - **PR**: [#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154), against `upstream/master`
   (opened as a draft on 2026-12-03 and marked ready for review the same day; #689 has a comment pointing to it).
-  Martin approved the first commit on 2026-12-05; the second, with the permissions, needs another look
+  Martin approved the first commit on 2026-12-05. The second, with the permissions, was pushed on 2026-12-07 with
+  a request for another review; vidhumahajan agreed. Martin rebased it on 2026-12-11 (the approval stands).
+  Waiting for Martin's re-review
 - Whichever of #1142 and this PR lands second sets the Disable / Enable condition in `_resourceActions.jelly` to
   `it.DISABLE`
 - Load, coverage, UI capture and the Windows unit tests stay at `e74b033b`

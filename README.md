@@ -78,7 +78,7 @@ The material for its reviewers is on
 
 - [LRR_DESIGN_I689](dev/docs-e/i689/LRR_DESIGN_I689.md) ([j](dev/docs-j/i689/LRR_DESIGN_I689.md))
 - [LRR_RESULT_I689](dev/docs-e/i689/LRR_RESULT_I689.md) ([j](dev/docs-j/i689/LRR_RESULT_I689.md)) —
-  with the permission check (`5359533b`): mvn verify 729/0/1skip, E2E 33/33 (S23 added). On `e74b033b`: the
+  with the permission check (`a54b7b35`): mvn verify 734/0/1skip, E2E 33/33 (S23 added). On `e74b033b`: the
   Windows container 711/0/1skip, load unchanged, UI capture (existing screens unchanged, #689's two
   photographed), coverage union 93.9% / 82.7%. Conflicts only with #1142, in one line of `table.jelly`
 
@@ -98,7 +98,7 @@ issue that added it, P1M1 … P1M2M3 / Boundary / #689) + the latest run report:
 - [BOUNDARY_COVERAGE_ANALYSIS](dev/docs-e/BOUNDARY_COVERAGE_ANALYSIS.md) ([j](dev/docs-j/BOUNDARY_COVERAGE_ANALYSIS.md)) — what the suite covers on the
   data / time / scale axes, what it does not, and the findings that came out of closing the gaps.
   This is how the A6 defect (a queued remote request never timing out on its own deadline) was found
-- latest run (plugin `5359533b`): [20261207124141-e2e-test.md](dev/reports/20261207124141-e2e-test.md) —
+- latest run (plugin `a54b7b35`): [20261211165809-e2e-test.md](dev/reports/20261211165809-e2e-test.md) —
   33/33 PASS (21 function / 4 data / 6 time / 2 scale)
 
 UI capture — the same states photographed on upstream and on this branch, because a tab, a badge and
@@ -203,15 +203,17 @@ commit that adds anything under `dev/reports/debug/`, or a report whose header s
 
 ## Status / 現況
 
-- **#689 remote `updateLock` in review** (2026-12-07): `updateLock(serverId:)` and `POST /lease/{lockId}/update`,
+- **#689 remote `updateLock` in review** (2026-12-11): `updateLock(serverId:)` and `POST /lease/{lockId}/update`,
   submitted as **[PR #1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)** from
   `feature/689-remote-update-lock`. Martin approved it on 2026-12-05, after rebasing it onto #1155 as `0794b028`
   (the same patch as `e74b033b`). Review asked what permission a remote update needs, so a second commit,
   `5359533b`, adds a Disable permission (implied by Configure) and checks, option by option, what the resources
-  page checks for the same change. On `5359533b`: mvn verify BUILD SUCCESS 729/0/1skip, E2E 33/33. On
-  `e74b033b`: load (stress / timeout-race: overlaps 0, HUNG 0), coverage (union 93.9% / 82.7% of the remote code),
-  UI capture (existing screens unchanged) and the Windows container unit tests (711/0/1skip). Conflicts only with
-  #1142, in one line of `table.jelly`; none with #1136, #1151 or #1153. #689 has a comment pointing to the PR.
+  page checks for the same change. Martin rebased the branch onto #1149 on 2026-12-11, as `5858e9f3` and
+  `a54b7b35` (the same patches); waiting for his re-review. On `a54b7b35`: mvn verify BUILD SUCCESS 734/0/1skip,
+  E2E 33/33. On `e74b033b`: load (stress / timeout-race: overlaps 0, HUNG 0), coverage (union 93.9% / 82.7% of
+  the remote code), UI capture (existing screens unchanged) and the Windows container unit tests (711/0/1skip).
+  Conflicts only with #1142, in one line of `table.jelly`; none with #1136, #1151 or #1153. #689 has a comment
+  pointing to the PR.
   Reviewer material: [docs/remote-lr-pull-1154](https://github.com/kohtaro-satoh/lockable-resources-remote-notes/tree/docs/remote-lr-pull-1154).
   See LRR_DESIGN/RESULT_I689.
 - **Phase 1 complete** (2026-09-12): PR #1077 (M2 + M3, submitted 2026-08-14) merged and released in
