@@ -30,13 +30,14 @@ that predates it is linked rather than repeated:
 
 ## Verification
 
-The PR has two commits on `upstream/master` `8197ca96`. `0794b028` is `e74b033b` rebased by GitHub's Update
-branch (`git patch-id` matches); `5359533b` adds the permission check that review asked for.
+The PR has two commits on `upstream/master` `2cbd0df6`: `5858e9f3`, the feature, and `a54b7b35`, the permission
+check that review asked for. They are `e74b033b` and `5359533b` rebased by GitHub's Update branch
+(`git patch-id` matches).
 
 | Suite | Commit | Result |
 |---|---|---|
-| `mvn verify` | `5359533b` | [report](dev/reports/20261207120521-mvn-verify.md): 729 run / 0 failures / 1 skip; spotless, spotbugs and javadoc clean |
-| E2E | `5359533b` | [report](dev/reports/20261207124141-e2e-test.md): 33/33 (21 function / 4 data / 6 time / 2 scale) |
+| `mvn verify` | `a54b7b35` | [report](dev/reports/20261211162038-mvn-verify.md): 734 run / 0 failures / 1 skip; spotless, spotbugs and javadoc clean |
+| E2E | `a54b7b35` | [report](dev/reports/20261211165809-e2e-test.md): 33/33 (21 function / 4 data / 6 time / 2 scale) |
 | Unit tests on Windows | `e74b033b` | [report](dev/reports/20261203154212-windows-unittest.md): 711 / 0 / 1 skip in a Windows Server 2022 container with JDK 21 |
 | Load `stress` | `e74b033b` | [report](dev/reports/20261203095829-load-test-stress.md): 179 SUCCESS / 21 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |
 | Load `timeout-race` | `e74b033b` | [report](dev/reports/20261203101041-load-test-timeout-race.md): 99 SUCCESS / 101 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |

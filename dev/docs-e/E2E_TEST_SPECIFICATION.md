@@ -2134,7 +2134,8 @@ The report records (see "Report" under Environment for more):
 | 2026-06-14 | All 20 (incl. M1E / S17, `--clean-start`) | **20/20 PASS** | `dev/reports/20260614004015-e2e-test.md` |
 | 2026-08-14 | All 32 (incl. S19–S22 and B01–B07, plugin `bdca858`) | **32/32 PASS** | `dev/reports/20260814195206-e2e-test.md` |
 | 2026-12-03 | All 33 (incl. #689 / S23, plugin `e74b033b`) | **33/33 PASS** | `dev/reports/20261203071123-e2e-test.md` |
-| 2026-12-07 | All 33 (plugin `5359533b`, #689 with the permission check) | **33/33 PASS** | [`dev/reports/20261207124141-e2e-test.md`](../reports/20261207124141-e2e-test.md) |
+| 2026-12-07 | All 33 (plugin `5359533b`, #689 with the permission check) | **33/33 PASS** | `dev/reports/20261207124141-e2e-test.md` |
+| 2026-12-11 | All 33 (plugin `a54b7b35`, `5359533b` rebased onto #1149) | **33/33 PASS** | [`dev/reports/20261211165809-e2e-test.md`](../reports/20261211165809-e2e-test.md) |
 
 Only the latest report is kept in `dev/reports/`; the earlier ones are in the git history.
 
