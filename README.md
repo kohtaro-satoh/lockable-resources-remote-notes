@@ -30,14 +30,15 @@ that predates it is linked rather than repeated:
 
 ## Verification
 
-The PR has two commits on `upstream/master` `2cbd0df6`: `5858e9f3`, the feature, and `a54b7b35`, the permission
-check that review asked for. They are `e74b033b` and `5359533b` rebased by GitHub's Update branch
-(`git patch-id` matches).
+The PR has two commits on `upstream/master` `fa1a23e3`: `b1a7a472`, the feature, and `5ff44a32`, the permission
+check that review asked for. `b1a7a472` is `e74b033b` rebased (`git patch-id` matches). `5ff44a32` is `5359533b`
+with the conflict with #1142 resolved: #1142 moved the Disable / Enable buttons into `_resourceActions.jelly`, so
+the permission check moved with them and now covers the resource detail page too (see LRR_RESULT_I689).
 
 | Suite | Commit | Result |
 |---|---|---|
-| `mvn verify` | `a54b7b35` | [report](dev/reports/20261211162038-mvn-verify.md): 734 run / 0 failures / 1 skip; spotless, spotbugs and javadoc clean |
-| E2E | `a54b7b35` | [report](dev/reports/20261211165809-e2e-test.md): 33/33 (21 function / 4 data / 6 time / 2 scale) |
+| `mvn verify` | `5ff44a32` | [report](dev/reports/20261216071544-mvn-verify.md): 793 run / 0 failures / 1 skip; spotless, spotbugs and javadoc clean |
+| E2E | `5ff44a32` | [report](dev/reports/20261216075538-e2e-test.md): 33/33 (21 function / 4 data / 6 time / 2 scale) |
 | Unit tests on Windows | `e74b033b` | [report](dev/reports/20261203154212-windows-unittest.md): 711 / 0 / 1 skip in a Windows Server 2022 container with JDK 21 |
 | Load `stress` | `e74b033b` | [report](dev/reports/20261203095829-load-test-stress.md): 179 SUCCESS / 21 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |
 | Load `timeout-race` | `e74b033b` | [report](dev/reports/20261203101041-load-test-timeout-race.md): 99 SUCCESS / 101 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |

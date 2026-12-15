@@ -1,8 +1,9 @@
 # #689 結果（remote の updateLock：`POST /lease/{lockId}/update`）
 
 > 設計: [LRR_DESIGN_I689.md](LRR_DESIGN_I689.md)
-> ブランチ: `feature/689-remote-update-lock`（`upstream/master` `2cbd0df6` の上の 2 コミット。`5858e9f3` は
-> `e74b033b`、`a54b7b35` は権限の追加 `5359533b` を、Martin が #1149 の上へ rebase したもの。中身は同じ）
+> ブランチ: `feature/689-remote-update-lock`（`upstream/master` `fa1a23e3` の上の 2 コミット。`b1a7a472` は
+> `e74b033b` を rebase したもの（中身は同じ）。`5ff44a32` は権限の追加 `5359533b` を、#1142 との衝突を解消して
+> 載せ直したもの）
 > PR: [jenkinsci/lockable-resources-plugin#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)
 
 ## 概要
@@ -40,7 +41,7 @@ enable には新設の Disable（Configure を持てば含まれる）、ラベ�
 ## 検証
 
 `e74b033b` での検証。すべて `--debug` なし（plugin・notes ともコミット済みの状態から再現できるレポート）。
-mvn verify と E2E のレポートは最新の `a54b7b35` の分に入れ替えたので、この表の 2 つは git の履歴にある。load とカバレッジは
+mvn verify と E2E のレポートは最新の `5ff44a32` の分に入れ替えたので、この表の 2 つは git の履歴にある。load とカバレッジは
 notes `d5eb8e1`、UI capture は撮影を足した `1eeecdb`、Windows の単体テストは `ed5a426` で回した。
 
 | 検証 | 結果 | レポート |
@@ -109,7 +110,11 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
 - 2026-12-07、権限を `0794b028` の上の 2 つ目のコミットとして追加し、push して再レビューを依頼。CI は全緑。
   vidhumahajan は提案のテストと権限の表に賛成のコメント
 - 2026-12-11、Martin が #1150・#1149 をマージするたびに本 PR を rebase（`5858e9f3`・`a54b7b35`。どちらも
-  `git patch-id` が rebase 前と一致）。`a54b7b35` でも CI は全緑。mvn verify と E2E を `a54b7b35` で取り直した
+  `git patch-id` が rebase 前と一致）。`a54b7b35` でも CI は全緑。mvn verify と E2E を `a54b7b35` で取り直した。
+  Martin は同じ日にもう 2 回 rebase し、`fef7b2ed`（#1160 の上、これも `git patch-id` が一致）
+- 2026-12-14、#1142（資源の詳細ページ）が先にマージされ、本 PR は衝突した。2026-12-15、Martin から解消の依頼
+- 2026-12-16、`upstream/master` `fa1a23e3`（#1183）の上へ rebase して衝突を解消（`b1a7a472`・`5ff44a32`）。
+  mvn verify と E2E を `5ff44a32` で取り直した
 
 ### 差分（`0794b028` → `5359533b`）
 
@@ -134,17 +139,36 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
   ユーザーには Disable / Enable が見えて使え、Edit / Delete は見えず、削除の POST は 403。同じ資源の行で、
   Configure のユーザーには Edit / Delete が見える（vidhumahajan の提案）
 
+### #1142 との衝突の解消（`fef7b2ed` → `5ff44a32`、2026-12-16）
+
+#1142 は、Disable / Enable を含む操作ボタンを `table.jelly` から `_resourceActions.jelly` へ移し、資源の詳細
+ページも同じファイルを include するようにした。このコミットの `table.jelly` の 1 行は行き先がなくなったので、
+移動先へ付け替えた。1 つ目のコミットは `git patch-id` が変わらない。
+
+| ファイル | 変更 |
+|---|---|
+| `table.jelly` | upstream のまま（このコミットの変更はなくなった） |
+| `_resourceActions.jelly` | Disable / Enable の条件を `it.CONFIGURE` から `it.DISABLE` に（1 行）。詳細ページも `it="${action}"` で同じファイルを include するので、一覧と詳細ページの両方に効く |
+| `src/doc/examples/resource-detail-page.md`（#1142 の文書） | 操作の表で、Disable / Enable の権限を Configure から Disable に（1 行） |
+| `LockableResourcesRootActionDisableTest` | `theDisablePermissionIsEnoughToDisableAndEnable` に詳細ページの確認を追加（+5 行）。Disable だけのユーザーに Disable が見えて、Edit は見えない |
+
+コミット全体は 12 ファイル / +279・-20（前は 11 ファイル / +273・-19）。テストメソッドの本数は変わらない。#1142 の
+`LockableResourceDetailPageTest` は Configure のユーザーで確かめており、Configure は Disable を含むので、変えずに
+通る。vidhumahajan が「#1154 の後で詳細ページに Disable のチェックを足す」としていた作業は、同じファイルなので
+要らなくなった。
+
 ### 検証
 
-Martin の rebase の後の `a54b7b35`（`upstream/master` `2cbd0df6` の上）で取り直した。
+#1142 との衝突を解消した `5ff44a32`（`upstream/master` `fa1a23e3` の上）で取り直した。
 
 | 検証 | 結果 | レポート |
 |---|---|---|
-| `run-mvn-verify.sh` | **BUILD SUCCESS**。734 件・失敗 0・エラー 0・スキップ 1（既知の `LockStepInversePrecedenceTest`）。734 は rebase 前の 721 に、#1155 の 5 件、#1150 の 2 件、#1149 の 3 件、このコミットの 3 件を足したもの。spotless（132 ファイル clean）、spotbugs（`BugInstance size is 0`）。37 分 | `dev/reports/20261211162038-mvn-verify.md` |
-| `run-e2e.sh`（全件） | **33/33 PASS**（function 21 / data 4 / time 6 / scale 2）。S23 は 23 チェックポイントすべて PASS | `dev/reports/20261211165809-e2e-test.md` |
+| `run-mvn-verify.sh` | **BUILD SUCCESS**。793 件・失敗 0・エラー 0・スキップ 1（既知の `LockStepInversePrecedenceTest`）。793 は `a54b7b35` の 734 に、#1149 の後に upstream に入った 59 件を足したもの。spotless（142 ファイル clean）、spotbugs（`BugInstance size is 0`）。40 分 | `dev/reports/20261216071544-mvn-verify.md` |
+| `run-e2e.sh`（全件） | **33/33 PASS**（function 21 / data 4 / time 6 / scale 2）。S23 は 23 チェックポイントすべて PASS | `dev/reports/20261216075538-e2e-test.md` |
 
-- rebase 前の `5359533b`（`8197ca96` の上）でも同じ結果だった。verify は 729 件・失敗 0・スキップ 1、E2E は
-  33/33 PASS。そのレポート（`20261207120521-mvn-verify.md`・`20261207124141-e2e-test.md`）は git の履歴にある
+- それより前の `a54b7b35`（`2cbd0df6` の上、verify 734 件）と `5359533b`（`8197ca96` の上、verify 729 件）でも
+  同じ結果だった（verify は失敗 0・スキップ 1、E2E は 33/33 PASS）。そのレポート（`20261211162038-mvn-verify.md`・
+  `20261211165809-e2e-test.md`、`20261207120521-mvn-verify.md`・`20261207124141-e2e-test.md`）は git の履歴にある
 
 - E2E 環境のサーバーは「ログインすれば全権限」（`FullControlOnceLoggedInAuthorizationStrategy`）なので、
   クライアントのユーザーは Disable も持つ。権限が足りないときに断る動きは、上の単体テストで確かめている
@@ -152,13 +176,16 @@ Martin の rebase の後の `a54b7b35`（`upstream/master` `2cbd0df6` の上）�
   変えるのは更新の要求と資源のページの Disable / Enable だけで、load が負荷をかけるロックと解放の経路には
   触れない
 
-### 衝突確認（2026-12-11、`a54b7b35` で `git merge-tree`。2026-12-07 の `5359533b` でも同じ結果）
+### 衝突確認（2026-12-16、`5ff44a32` で `git merge-tree`）
 
-- #1142（資源の詳細ページ、ボタンを `_resourceActions.jelly` へ移す）とは `table.jelly` の 1 行だけが衝突する。
-  後から入る側が `_resourceActions.jelly` の Disable / Enable の条件を `it.DISABLE` にする（#1154 が先なら
-  #1142 側で足す、と vidhumahajan）。#1142 のテストは「Configure を持つ人に disable が見える」ことを確かめて
-  おり、Configure は Disable を含むのでそのまま通る
-- #1136・#1151・#1153 とは衝突なし。`upstream/master`（`2cbd0df6`、#1149 まで）は `a54b7b35` の祖先
+- `upstream/master`（`fa1a23e3`、#1183 まで）は `5ff44a32` の祖先
+- 開いている 12 件の PR のうち、#1177（Overview の Queue items にリモートの待ちを数える、2026-12-13 作成）とは
+  `RemoteApiV1ActionTest` だけが衝突する。どちらもテストを同じ位置（ヘルパーの前）に足しているだけで、両方を
+  残せば解ける
+- #1015 は `upstream/master` そのものと衝突しており、このブランチとは関係しない。#1136・#1151 を含む残りの 10 件
+  とは衝突なし
+- 2026-12-11 までの確認（`a54b7b35`・`5359533b`）では、#1142 と `table.jelly` の 1 行だけが衝突していた。
+  それを解消したのが上の節
 
 ## コミット
 
@@ -167,12 +194,14 @@ Martin の rebase の後の `a54b7b35`（`upstream/master` `2cbd0df6` の上）�
   `c1a7ac97` になった。差分は同一（`git patch-id` が一致）なので、上の検証はそのまま当てはまる。2026-12-05 に
   Martin が #1155 の上へ rebase して `0794b028`（これも `git patch-id` が一致）。2026-12-07 に権限の `5359533b`
   「Check the page's permission for each remote updateLock change」を足した。2026-12-11 に Martin が #1150・
-  #1149 の上へ 2 回 rebase し、今は `5858e9f3`・`a54b7b35`（どちらも `git patch-id` が一致）
+  #1149 の上へ 2 回 rebase して `5858e9f3`・`a54b7b35`、同日さらに 2 回 rebase して `e13f2640`・`fef7b2ed`
+  （どれも `git patch-id` が一致）。2026-12-16 に #1142 との衝突を解消して `fa1a23e3` の上へ rebase し、
+  今は `b1a7a472`・`5ff44a32`（1 つ目は `git patch-id` が一致、2 つ目は付け替えの分だけ違う）
 - notes: S23 シナリオ（`73b59d7`）、レポートの入れ替えと README・E2E 仕様のシリーズ表（`2932224`）、
   本サイクルの文書（DESIGN / RESULT の日英、E2E 仕様 S19〜S23、README。`d5eb8e1`）、UI capture への #689 の
   撮影の追加（`1eeecdb`）、load・カバレッジ・UI capture のレポートの入れ替え、Windows コンテナでの単体テストの
   レポートの入れ替え（`c03f518`）。権限の追加では、DESIGN §2.1 の差し替え（`03bfb4b`）、`5359533b` での mvn verify と
-  E2E のレポートの入れ替え（`58a6e32`）、この節（`12aa90c`）、`a54b7b35` での取り直し。あわせて、未コミットの状態のレポートを正式な場所に残さないための
+  E2E のレポートの入れ替え（`58a6e32`）、この節（`12aa90c`）、`a54b7b35` での取り直し（`180e050`）、#1142 との衝突の解消と `5ff44a32` での取り直し。あわせて、未コミットの状態のレポートを正式な場所に残さないための
   ガードと pre-commit フック（`c4693eb`・`6f76174`）
 
 ## 残課題・次
@@ -180,8 +209,9 @@ Martin の rebase の後の `a54b7b35`（`upstream/master` `2cbd0df6` の上）�
 - **PR**: [#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)（`upstream/master` 向け、
   2026-12-03 に draft で作成し、同日 Ready for review。#689 にも告知のコメント済み）。2026-12-05 に Martin が
   1 つ目のコミットを Approve。2026-12-07 に権限の 2 つ目のコミットを push して再レビューを依頼し、vidhumahajan
-  は賛成。2026-12-11 に Martin が rebase（Approve は残っている）。Martin の再レビュー待ち
-- #1142 とどちらが先に入るかで、後の側が `_resourceActions.jelly` の Disable / Enable の条件を `it.DISABLE` にする
+  は賛成。2026-12-11 に Martin が rebase（Approve は残っている）。2026-12-14 に #1142 が先にマージされて衝突し、
+  2026-12-16 に解消（`5ff44a32`）。Martin の再レビュー待ち
+- #1177 が先に入ったら、`RemoteApiV1ActionTest` の衝突を両方残して解く
 - load・カバレッジ・UI capture・Windows の単体テストは `e74b033b` のまま
 - 設計の未決: ロックが保持していないリソースへの更新（設計 §6）
 - #1114 の `updateLock` が steal / reserve に広がったら、フィールドを足して同じ endpoint に乗せる
