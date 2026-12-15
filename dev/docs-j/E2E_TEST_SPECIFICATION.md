@@ -2116,6 +2116,7 @@ reports/<runId>-e2e-test/          ← シナリオ別アーティファクト
 | 2026-12-03 | 全 33 件（#689 / S23 込み、plugin `e74b033b`） | **33/33 PASS** | `dev/reports/20261203071123-e2e-test.md` |
 | 2026-12-07 | 全 33 件（#689 に権限の確認を足した plugin `5359533b`） | **33/33 PASS** | `dev/reports/20261207124141-e2e-test.md` |
 | 2026-12-11 | 全 33 件（`5359533b` を #1149 の上へ rebase した plugin `a54b7b35`） | **33/33 PASS** | `dev/reports/20261211165809-e2e-test.md` |
+| 2026-12-16 | 全 33 件（#1142 との衝突を解消して #1183 の上へ rebase した plugin `5ff44a32`） | **33/33 PASS** | `dev/reports/20261216075538-e2e-test.md` |
 
 ---
 
