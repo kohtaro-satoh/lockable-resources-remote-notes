@@ -1,9 +1,9 @@
 # #689 結果（remote の updateLock：`POST /lease/{lockId}/update`）
 
 > 設計: [LRR_DESIGN_I689.md](LRR_DESIGN_I689.md)
-> ブランチ: `feature/689-remote-update-lock`（`upstream/master` `fa1a23e3` の上の 2 コミット。`b1a7a472` は
-> `e74b033b` を rebase したもの（中身は同じ）。`5ff44a32` は権限の追加 `5359533b` を、#1142 との衝突を解消して
-> 載せ直したもの）
+> ブランチ: `feature/689-remote-update-lock`（`upstream/master` `f7d6a18f` の上の 2 コミット。`1cedb53a` は
+> `e74b033b` を rebase したもの（中身は同じ）。`235d0e2b` は権限の追加 `5359533b` を、#1142 との衝突を解消して
+> 載せ直したもの（`5ff44a32`）を、Martin が #1180 の上へ rebase したもの）
 > PR: [jenkinsci/lockable-resources-plugin#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)
 
 ## 概要
@@ -41,7 +41,7 @@ enable には新設の Disable（Configure を持てば含まれる）、ラベ�
 ## 検証
 
 `e74b033b` での検証。すべて `--debug` なし（plugin・notes ともコミット済みの状態から再現できるレポート）。
-mvn verify と E2E のレポートは最新の `5ff44a32` の分に入れ替えたので、この表の 2 つは git の履歴にある。load とカバレッジは
+mvn verify と E2E のレポートは最新の `235d0e2b` の分に入れ替えたので、この表の 2 つは git の履歴にある。load とカバレッジは
 notes `d5eb8e1`、UI capture は撮影を足した `1eeecdb`、Windows の単体テストは `ed5a426` で回した。
 
 | 検証 | 結果 | レポート |
@@ -114,7 +114,9 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
   Martin は同じ日にもう 2 回 rebase し、`fef7b2ed`（#1160 の上、これも `git patch-id` が一致）
 - 2026-12-14、#1142（資源の詳細ページ）が先にマージされ、本 PR は衝突した。2026-12-15、Martin から解消の依頼
 - 2026-12-16、`upstream/master` `fa1a23e3`（#1183）の上へ rebase して衝突を解消（`b1a7a472`・`5ff44a32`）。
-  mvn verify と E2E を `5ff44a32` で取り直した
+  mvn verify と E2E を `5ff44a32` で取り直した。同日、解消を PR にコメントし、本文の検証結果も差し替えた
+- 2026-12-18、Martin が #1186・#1180 をマージするたびに本 PR を rebase（`f1936760`・`235d0e2b`。どちらも
+  `git patch-id` が `5ff44a32` と一致）。`235d0e2b` で CI は全緑。mvn verify と E2E を `235d0e2b` で取り直した
 
 ### 差分（`0794b028` → `5359533b`）
 
@@ -159,15 +161,17 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
 
 ### 検証
 
-#1142 との衝突を解消した `5ff44a32`（`upstream/master` `fa1a23e3` の上）で取り直した。
+Martin が #1180 の上へ rebase した `235d0e2b`（`upstream/master` `f7d6a18f` の上）で取り直した。中身は #1142 との
+衝突を解消した `5ff44a32` と同じ。
 
 | 検証 | 結果 | レポート |
 |---|---|---|
-| `run-mvn-verify.sh` | **BUILD SUCCESS**。793 件・失敗 0・エラー 0・スキップ 1（既知の `LockStepInversePrecedenceTest`）。793 は `a54b7b35` の 734 に、#1149 の後に upstream に入った 59 件を足したもの。spotless（142 ファイル clean）、spotbugs（`BugInstance size is 0`）。40 分 | `dev/reports/20261216071544-mvn-verify.md` |
-| `run-e2e.sh`（全件） | **33/33 PASS**（function 21 / data 4 / time 6 / scale 2）。S23 は 23 チェックポイントすべて PASS | `dev/reports/20261216075538-e2e-test.md` |
+| `run-mvn-verify.sh` | **BUILD SUCCESS**。795 件・失敗 0・エラー 0・スキップ 1（既知の `LockStepInversePrecedenceTest`）。795 は `5ff44a32` の 793 に、#1186 と #1180 の 1 件ずつを足したもの。spotless（143 ファイル clean）、spotbugs（`BugInstance size is 0`）。42 分 | `dev/reports/20261219083933-mvn-verify.md` |
+| `run-e2e.sh`（全件） | **33/33 PASS**（function 21 / data 4 / time 6 / scale 2）。S23 は 23 チェックポイントすべて PASS | `dev/reports/20261219092139-e2e-test.md` |
 
-- それより前の `a54b7b35`（`2cbd0df6` の上、verify 734 件）と `5359533b`（`8197ca96` の上、verify 729 件）でも
-  同じ結果だった（verify は失敗 0・スキップ 1、E2E は 33/33 PASS）。そのレポート（`20261211162038-mvn-verify.md`・
+- それより前の `5ff44a32`（`fa1a23e3` の上、verify 793 件）、`a54b7b35`（`2cbd0df6` の上、verify 734 件）、
+  `5359533b`（`8197ca96` の上、verify 729 件）でも同じ結果だった（verify は失敗 0・スキップ 1、E2E は 33/33 PASS）。
+  そのレポート（`20261216071544-mvn-verify.md`・`20261216075538-e2e-test.md`、`20261211162038-mvn-verify.md`・
   `20261211165809-e2e-test.md`、`20261207120521-mvn-verify.md`・`20261207124141-e2e-test.md`）は git の履歴にある
 
 - E2E 環境のサーバーは「ログインすれば全権限」（`FullControlOnceLoggedInAuthorizationStrategy`）なので、
@@ -176,14 +180,14 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
   変えるのは更新の要求と資源のページの Disable / Enable だけで、load が負荷をかけるロックと解放の経路には
   触れない
 
-### 衝突確認（2026-12-16、`5ff44a32` で `git merge-tree`）
+### 衝突確認（2026-12-19、`235d0e2b` で `git merge-tree`。2026-12-16 の `5ff44a32` でも同じ結果）
 
-- `upstream/master`（`fa1a23e3`、#1183 まで）は `5ff44a32` の祖先
-- 開いている 12 件の PR のうち、#1177（Overview の Queue items にリモートの待ちを数える、2026-12-13 作成）とは
+- `upstream/master`（`f7d6a18f`、#1180 まで）は `235d0e2b` の祖先
+- 開いている 11 件の PR のうち、#1177（Overview の Queue items にリモートの待ちを数える、2026-12-13 作成）とは
   `RemoteApiV1ActionTest` だけが衝突する。どちらもテストを同じ位置（ヘルパーの前）に足しているだけで、両方を
   残せば解ける
-- #1015 は `upstream/master` そのものと衝突しており、このブランチとは関係しない。#1136・#1151 を含む残りの 10 件
-  とは衝突なし
+- #1185・#1015 は `upstream/master` そのものと衝突しており（#1185 は #1186 と）、このブランチとは関係しない。
+  #1136・#1151 を含む残りの 8 件とは衝突なし
 - 2026-12-11 までの確認（`a54b7b35`・`5359533b`）では、#1142 と `table.jelly` の 1 行だけが衝突していた。
   それを解消したのが上の節
 
@@ -196,12 +200,13 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
   「Check the page's permission for each remote updateLock change」を足した。2026-12-11 に Martin が #1150・
   #1149 の上へ 2 回 rebase して `5858e9f3`・`a54b7b35`、同日さらに 2 回 rebase して `e13f2640`・`fef7b2ed`
   （どれも `git patch-id` が一致）。2026-12-16 に #1142 との衝突を解消して `fa1a23e3` の上へ rebase し、
-  今は `b1a7a472`・`5ff44a32`（1 つ目は `git patch-id` が一致、2 つ目は付け替えの分だけ違う）
+  `b1a7a472`・`5ff44a32`（1 つ目は `git patch-id` が一致、2 つ目は付け替えの分だけ違う）。2026-12-18 に Martin が
+  #1186・#1180 の上へ 2 回 rebase し、今は `1cedb53a`・`235d0e2b`（どちらも `5ff44a32` までと `git patch-id` が一致）
 - notes: S23 シナリオ（`73b59d7`）、レポートの入れ替えと README・E2E 仕様のシリーズ表（`2932224`）、
   本サイクルの文書（DESIGN / RESULT の日英、E2E 仕様 S19〜S23、README。`d5eb8e1`）、UI capture への #689 の
   撮影の追加（`1eeecdb`）、load・カバレッジ・UI capture のレポートの入れ替え、Windows コンテナでの単体テストの
   レポートの入れ替え（`c03f518`）。権限の追加では、DESIGN §2.1 の差し替え（`03bfb4b`）、`5359533b` での mvn verify と
-  E2E のレポートの入れ替え（`58a6e32`）、この節（`12aa90c`）、`a54b7b35` での取り直し（`180e050`）、#1142 との衝突の解消と `5ff44a32` での取り直し。あわせて、未コミットの状態のレポートを正式な場所に残さないための
+  E2E のレポートの入れ替え（`58a6e32`）、この節（`12aa90c`）、`a54b7b35` での取り直し（`180e050`）、#1142 との衝突の解消と `5ff44a32` での取り直し（`a0c2f15`）、`235d0e2b` での取り直し。あわせて、未コミットの状態のレポートを正式な場所に残さないための
   ガードと pre-commit フック（`c4693eb`・`6f76174`）
 
 ## 残課題・次
@@ -210,7 +215,8 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
   2026-12-03 に draft で作成し、同日 Ready for review。#689 にも告知のコメント済み）。2026-12-05 に Martin が
   1 つ目のコミットを Approve。2026-12-07 に権限の 2 つ目のコミットを push して再レビューを依頼し、vidhumahajan
   は賛成。2026-12-11 に Martin が rebase（Approve は残っている）。2026-12-14 に #1142 が先にマージされて衝突し、
-  2026-12-16 に解消（`5ff44a32`）。Martin の再レビュー待ち
+  2026-12-16 に解消（`5ff44a32`）。2026-12-18 に Martin が #1180 の上へ rebase（`235d0e2b`、CI 全緑、Approve は
+  残っている）。Martin の再レビュー待ち
 - #1177 が先に入ったら、`RemoteApiV1ActionTest` の衝突を両方残して解く
 - load・カバレッジ・UI capture・Windows の単体テストは `e74b033b` のまま
 - 設計の未決: ロックが保持していないリソースへの更新（設計 §6）

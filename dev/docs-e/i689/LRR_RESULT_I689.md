@@ -1,8 +1,9 @@
 # #689 result (updateLock over remote: `POST /lease/{lockId}/update`)
 
 > Design: [LRR_DESIGN_I689.md](LRR_DESIGN_I689.md)
-> Branch: `feature/689-remote-update-lock` (two commits on `upstream/master` `fa1a23e3`: `b1a7a472`, a rebase of
-> `e74b033b` with the same patch, and `5ff44a32`, the permissions of `5359533b` with the conflict with #1142 resolved)
+> Branch: `feature/689-remote-update-lock` (two commits on `upstream/master` `f7d6a18f`: `1cedb53a`, a rebase of
+> `e74b033b` with the same patch, and `235d0e2b`, the permissions of `5359533b` with the conflict with #1142 resolved
+> as `5ff44a32`, which Martin rebased onto #1180)
 > PR: [jenkinsci/lockable-resources-plugin#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)
 
 ## Summary
@@ -41,7 +42,7 @@ deleting, Reserve for the note. It came with review, in a second commit ("Permis
 ## Verification
 
 Verification of `e74b033b`. All without `--debug` (reports reproducible from the committed plugin and notes).
-The mvn verify and E2E reports were replaced by those of the latest `5ff44a32`, so the two in this table are in git history. Load and coverage
+The mvn verify and E2E reports were replaced by those of the latest `235d0e2b`, so the two in this table are in git history. Load and coverage
 ran on notes `d5eb8e1`, the UI capture on `1eeecdb`, which adds its #689 shots, and the Windows unit
 tests on `ed5a426`.
 
@@ -120,7 +121,10 @@ The branch was merged with each of the following with `git merge-tree`. None con
 - 2026-12-14, #1142 (resource detail page) was merged first, and this PR conflicted. On 2026-12-15 Martin asked
   for the conflict to be resolved
 - 2026-12-16, rebased onto `upstream/master` `fa1a23e3` (#1183) with the conflict resolved (`b1a7a472`,
-  `5ff44a32`). mvn verify and E2E were re-run on `5ff44a32`
+  `5ff44a32`). mvn verify and E2E were re-run on `5ff44a32`. The same day the resolution was commented on the PR,
+  and the verification in its description was updated
+- 2026-12-18, Martin rebased this PR after merging #1186 and again after #1180 (`f1936760`, `235d0e2b`; both with
+  `git patch-id` equal to `5ff44a32`'s). CI all green on `235d0e2b`. mvn verify and E2E were re-run on `235d0e2b`
 
 ### Changes (`0794b028` → `5359533b`)
 
@@ -166,15 +170,17 @@ it is the same file.
 
 ### Verification
 
-Re-run on `5ff44a32` (on `upstream/master` `fa1a23e3`), with the conflict with #1142 resolved.
+Re-run on `235d0e2b` (on `upstream/master` `f7d6a18f`), Martin's rebase onto #1180. It has the same patches as
+`5ff44a32`, where the conflict with #1142 was resolved.
 
 | Check | Result | Report |
 |---|---|---|
-| `run-mvn-verify.sh` | **BUILD SUCCESS**. 793 tests, 0 failures, 0 errors, 1 skipped (the known `LockStepInversePrecedenceTest`). 793 is the 734 of `a54b7b35` plus the 59 that came into upstream after #1149. Spotless (142 files clean), spotbugs (`BugInstance size is 0`). 40 min | `dev/reports/20261216071544-mvn-verify.md` |
-| `run-e2e.sh` (all) | **33/33 PASS** (function 21 / data 4 / time 6 / scale 2). S23 passed all 23 checkpoints | `dev/reports/20261216075538-e2e-test.md` |
+| `run-mvn-verify.sh` | **BUILD SUCCESS**. 795 tests, 0 failures, 0 errors, 1 skipped (the known `LockStepInversePrecedenceTest`). 795 is the 793 of `5ff44a32` plus one each from #1186 and #1180. Spotless (143 files clean), spotbugs (`BugInstance size is 0`). 42 min | `dev/reports/20261219083933-mvn-verify.md` |
+| `run-e2e.sh` (all) | **33/33 PASS** (function 21 / data 4 / time 6 / scale 2). S23 passed all 23 checkpoints | `dev/reports/20261219092139-e2e-test.md` |
 
-- The earlier `a54b7b35` (on `2cbd0df6`, verify 734 tests) and `5359533b` (on `8197ca96`, verify 729 tests) gave
-  the same results (verify 0 failures, 1 skipped; E2E 33/33 PASS). Their reports (`20261211162038-mvn-verify.md`,
+- The earlier `5ff44a32` (on `fa1a23e3`, verify 793 tests), `a54b7b35` (on `2cbd0df6`, verify 734 tests) and
+  `5359533b` (on `8197ca96`, verify 729 tests) gave the same results (verify 0 failures, 1 skipped; E2E 33/33
+  PASS). Their reports (`20261216071544-mvn-verify.md`, `20261216075538-e2e-test.md`, `20261211162038-mvn-verify.md`,
   `20261211165809-e2e-test.md`, `20261207120521-mvn-verify.md`, `20261207124141-e2e-test.md`) are in git history
 
 - The E2E servers grant every permission to a logged-in user (`FullControlOnceLoggedInAuthorizationStrategy`), so
@@ -182,14 +188,14 @@ Re-run on `5ff44a32` (on `upstream/master` `fa1a23e3`), with the conflict with #
 - Load, coverage, UI capture and the Windows unit tests stay at `e74b033b` (not re-run). This commit changes only
   the update request and the page's Disable / Enable, not the lock and release path the load runs stress
 
-### Conflict check (2026-12-16, `git merge-tree` on `5ff44a32`)
+### Conflict check (2026-12-19, `git merge-tree` on `235d0e2b`; the same on `5ff44a32` on 2026-12-16)
 
-- `upstream/master` (`fa1a23e3`, up to #1183) is an ancestor of `5ff44a32`
-- Of the 12 other open PRs, #1177 (count remote waiters in the Overview's Queue items, opened 2026-12-13)
+- `upstream/master` (`f7d6a18f`, up to #1180) is an ancestor of `235d0e2b`
+- Of the 11 other open PRs, #1177 (count remote waiters in the Overview's Queue items, opened 2026-12-13)
   conflicts in `RemoteApiV1ActionTest` only. Both add tests at the same place (before the helpers); keeping both
   resolves it
-- #1015 conflicts with `upstream/master` itself, not with this branch. No conflict with the other 10, #1136 and
-  #1151 among them
+- #1185 and #1015 conflict with `upstream/master` itself (#1185 with #1186), not with this branch. No conflict
+  with the other 8, #1136 and #1151 among them
 - Up to 2026-12-11 (`a54b7b35`, `5359533b`) the only conflict was one line of `table.jelly` with #1142, resolved
   as in the section above
 
@@ -202,13 +208,14 @@ Re-run on `5ff44a32` (on `upstream/master` `fa1a23e3`), with the conflict with #
   permissions were added as `5359533b` "Check the page's permission for each remote updateLock change". On
   2026-12-11 Martin rebased the branch twice, onto #1150 and then #1149, as `5858e9f3` and `a54b7b35`, and twice
   more the same day, as `e13f2640` and `fef7b2ed` (`git patch-id` matches for all). On 2026-12-16 it was rebased
-  onto `fa1a23e3` with the conflict with #1142 resolved; it is now `b1a7a472` and `5ff44a32` (the first with the
-  same `git patch-id`, the second different only by the moved line)
+  onto `fa1a23e3` with the conflict with #1142 resolved, as `b1a7a472` and `5ff44a32` (the first with the same
+  `git patch-id`, the second different only by the moved line). On 2026-12-18 Martin rebased it twice, onto #1186
+  and then #1180; it is now `1cedb53a` and `235d0e2b` (`git patch-id` matches `5ff44a32`'s pair)
 - notes: the S23 scenario (`73b59d7`), the report rotation with the README and the E2E series table (`2932224`),
   this cycle's documents (DESIGN / RESULT in Japanese and English, E2E specification S19–S23, README;
   `d5eb8e1`), the #689 shots in the UI capture (`1eeecdb`), the rotation of the load, coverage and UI
   capture reports, and that of the Windows container unit test report (`c03f518`). For the permissions: design
-  §2.1 replaced (`03bfb4b`), the mvn verify and E2E reports of `5359533b` (`58a6e32`), this section (`12aa90c`), the re-run on `a54b7b35` (`180e050`), and the conflict resolution with the re-run on `5ff44a32`. Along with
+  §2.1 replaced (`03bfb4b`), the mvn verify and E2E reports of `5359533b` (`58a6e32`), this section (`12aa90c`), the re-run on `a54b7b35` (`180e050`), the conflict resolution with the re-run on `5ff44a32` (`a0c2f15`), and the re-run on `235d0e2b`. Along with
   them, the guard and the pre-commit hook that keep reports of uncommitted code out of the record (`c4693eb`,
   `6f76174`)
 
@@ -218,8 +225,8 @@ Re-run on `5ff44a32` (on `upstream/master` `fa1a23e3`), with the conflict with #
   (opened as a draft on 2026-12-03 and marked ready for review the same day; #689 has a comment pointing to it).
   Martin approved the first commit on 2026-12-05. The second, with the permissions, was pushed on 2026-12-07 with
   a request for another review; vidhumahajan agreed. Martin rebased it on 2026-12-11 (the approval stands).
-  #1142 was merged first on 2026-12-14 and conflicted; resolved on 2026-12-16 (`5ff44a32`). Waiting for Martin's
-  re-review
+  #1142 was merged first on 2026-12-14 and conflicted; resolved on 2026-12-16 (`5ff44a32`). Martin rebased it
+  onto #1180 on 2026-12-18 (`235d0e2b`, CI all green, the approval stands). Waiting for Martin's re-review
 - If #1177 lands first, resolve the `RemoteApiV1ActionTest` conflict by keeping both
 - Load, coverage, UI capture and the Windows unit tests stay at `e74b033b`
 - Open design question: updating a resource the lock does not hold (design §6)
