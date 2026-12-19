@@ -30,15 +30,16 @@ that predates it is linked rather than repeated:
 
 ## Verification
 
-The PR has two commits on `upstream/master` `fa1a23e3`: `b1a7a472`, the feature, and `5ff44a32`, the permission
-check that review asked for. `b1a7a472` is `e74b033b` rebased (`git patch-id` matches). `5ff44a32` is `5359533b`
+The PR has two commits on `upstream/master` `f7d6a18f`: `1cedb53a`, the feature, and `235d0e2b`, the permission
+check that review asked for. `1cedb53a` is `e74b033b` rebased (`git patch-id` matches). `235d0e2b` is `5359533b`
 with the conflict with #1142 resolved: #1142 moved the Disable / Enable buttons into `_resourceActions.jelly`, so
-the permission check moved with them and now covers the resource detail page too (see LRR_RESULT_I689).
+the permission check moved with them and now covers the resource detail page too (see LRR_RESULT_I689). Martin
+rebased the resolved pair onto #1180 with GitHub's Update branch (`git patch-id` matches).
 
 | Suite | Commit | Result |
 |---|---|---|
-| `mvn verify` | `5ff44a32` | [report](dev/reports/20261216071544-mvn-verify.md): 793 run / 0 failures / 1 skip; spotless, spotbugs and javadoc clean |
-| E2E | `5ff44a32` | [report](dev/reports/20261216075538-e2e-test.md): 33/33 (21 function / 4 data / 6 time / 2 scale) |
+| `mvn verify` | `235d0e2b` | [report](dev/reports/20261219083933-mvn-verify.md): 795 run / 0 failures / 1 skip; spotless, spotbugs and javadoc clean |
+| E2E | `235d0e2b` | [report](dev/reports/20261219092139-e2e-test.md): 33/33 (21 function / 4 data / 6 time / 2 scale) |
 | Unit tests on Windows | `e74b033b` | [report](dev/reports/20261203154212-windows-unittest.md): 711 / 0 / 1 skip in a Windows Server 2022 container with JDK 21 |
 | Load `stress` | `e74b033b` | [report](dev/reports/20261203095829-load-test-stress.md): 179 SUCCESS / 21 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |
 | Load `timeout-race` | `e74b033b` | [report](dev/reports/20261203101041-load-test-timeout-race.md): 99 SUCCESS / 101 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |
