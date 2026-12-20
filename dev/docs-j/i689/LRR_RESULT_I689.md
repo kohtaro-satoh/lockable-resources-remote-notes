@@ -41,7 +41,7 @@ enable には新設の Disable（Configure を持てば含まれる）、ラベ�
 ## 検証
 
 `e74b033b` での検証。すべて `--debug` なし（plugin・notes ともコミット済みの状態から再現できるレポート）。
-mvn verify と E2E のレポートは最新の `39db7b27` の分に入れ替えたので、この表の 2 つは git の履歴にある。load とカバレッジは
+mvn verify・E2E・Windows の単体テストのレポートは最新の `39db7b27` の分に入れ替えたので、この表の 3 つは git の履歴にある。load とカバレッジは
 notes `d5eb8e1`、UI capture は撮影を足した `1eeecdb`、Windows の単体テストは `ed5a426` で回した。
 
 | 検証 | 結果 | レポート |
@@ -119,7 +119,7 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
   `git patch-id` が `5ff44a32` と一致）。`235d0e2b` で CI は全緑。mvn verify と E2E を `235d0e2b` で取り直した
 - 2026-12-20、#1177（Overview の Queue items にリモートの待ちを数える）がマージされ、本 PR は
   `RemoteApiV1ActionTest` で衝突した（予想していたもの）。`upstream/master` `df4bf07c` の上へ rebase して解消
-  （`34a7e31a`・`39db7b27`）。mvn verify と E2E を `39db7b27` で取り直した
+  （`34a7e31a`・`39db7b27`）。mvn verify・E2E・Windows コンテナの単体テストを `39db7b27` で取り直した
 
 ### 差分（`0794b028` → `5359533b`）
 
@@ -179,6 +179,7 @@ import を足していたので、1 つ目のコミットの同じ import は要
 |---|---|---|
 | `run-mvn-verify.sh` | **BUILD SUCCESS**。796 件・失敗 0・エラー 0・スキップ 1（既知の `LockStepInversePrecedenceTest`）。796 は `235d0e2b` の 795 に、#1177 の 1 件を足したもの。spotless（143 ファイル clean）、spotbugs（`BugInstance size is 0`）。42 分 | `dev/reports/20261220095240-mvn-verify.md` |
 | `run-e2e.sh`（全件） | **33/33 PASS**（function 21 / data 4 / time 6 / scale 2）。S23 は 23 チェックポイントすべて PASS | `dev/reports/20261220103444-e2e-test.md` |
+| Windows コンテナでの単体テスト（`run-test.ps1 -Test '*Test'`、条件は `e74b033b` のときと同じ） | **PASS**。796 件・失敗 0・エラー 0・スキップ 1（同じ `LockStepInversePrecedenceTest`）。件数は上の verify と同じ。`UpdateLockStepRemoteTest` は 14 本すべて成功。23 分 | `dev/reports/20261220122156-windows-unittest.md` |
 
 - それより前の `235d0e2b`（`f7d6a18f` の上、verify 795 件）、`5ff44a32`（`fa1a23e3` の上、verify 793 件）、
   `a54b7b35`（`2cbd0df6` の上、verify 734 件）、`5359533b`（`8197ca96` の上、verify 729 件）でも同じ結果だった
@@ -189,7 +190,7 @@ import を足していたので、1 つ目のコミットの同じ import は要
 
 - E2E 環境のサーバーは「ログインすれば全権限」（`FullControlOnceLoggedInAuthorizationStrategy`）なので、
   クライアントのユーザーは Disable も持つ。権限が足りないときに断る動きは、上の単体テストで確かめている
-- load・カバレッジ・UI capture・Windows の単体テストは `e74b033b` のまま（取り直していない）。このコミットが
+- load・カバレッジ・UI capture は `e74b033b` のまま（取り直していない）。このコミットが
   変えるのは更新の要求と資源のページの Disable / Enable だけで、load が負荷をかけるロックと解放の経路には
   触れない
 
@@ -219,7 +220,7 @@ import を足していたので、1 つ目のコミットの同じ import は要
   本サイクルの文書（DESIGN / RESULT の日英、E2E 仕様 S19〜S23、README。`d5eb8e1`）、UI capture への #689 の
   撮影の追加（`1eeecdb`）、load・カバレッジ・UI capture のレポートの入れ替え、Windows コンテナでの単体テストの
   レポートの入れ替え（`c03f518`）。権限の追加では、DESIGN §2.1 の差し替え（`03bfb4b`）、`5359533b` での mvn verify と
-  E2E のレポートの入れ替え（`58a6e32`）、この節（`12aa90c`）、`a54b7b35` での取り直し（`180e050`）、#1142 との衝突の解消と `5ff44a32` での取り直し（`a0c2f15`）、`235d0e2b` での取り直し（`6b34fbd`）、#1177 との衝突の解消と `39db7b27` での取り直し。あわせて、未コミットの状態のレポートを正式な場所に残さないための
+  E2E のレポートの入れ替え（`58a6e32`）、この節（`12aa90c`）、`a54b7b35` での取り直し（`180e050`）、#1142 との衝突の解消と `5ff44a32` での取り直し（`a0c2f15`）、`235d0e2b` での取り直し（`6b34fbd`）、#1177 との衝突の解消と `39db7b27` での取り直し（`7db5f9c`）、`39db7b27` での Windows の単体テストの取り直し。あわせて、未コミットの状態のレポートを正式な場所に残さないための
   ガードと pre-commit フック（`c4693eb`・`6f76174`）
 
 ## 残課題・次
@@ -230,6 +231,6 @@ import を足していたので、1 つ目のコミットの同じ import は要
   は賛成。2026-12-11 に Martin が rebase（Approve は残っている）。2026-12-14 に #1142 が先にマージされて衝突し、
   2026-12-16 に解消（`5ff44a32`）。2026-12-18 に Martin が #1180 の上へ rebase（`235d0e2b`、CI 全緑、Approve は
   残っている）。2026-12-20 に #1177 がマージされて衝突し、同日解消（`39db7b27`）。Martin の再レビュー待ち
-- load・カバレッジ・UI capture・Windows の単体テストは `e74b033b` のまま
+- load・カバレッジ・UI capture は `e74b033b` のまま
 - 設計の未決: ロックが保持していないリソースへの更新（設計 §6）
 - #1114 の `updateLock` が steal / reserve に広がったら、フィールドを足して同じ endpoint に乗せる

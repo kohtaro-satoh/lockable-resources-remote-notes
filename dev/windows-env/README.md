@@ -3,8 +3,8 @@
 Runs the plugin's unit tests (`mvn test`) in a Windows Server 2022 container with JDK 21, which is
 close to ci.jenkins.io's `windows-21` leg. The harness was built when a test failed on `windows-21` only
 in #1077's CI. That test, `LockStepWithRestartTest#testReserveOverRestart`, turned out to be flaky on
-master as well. For #1154 the harness ran the whole suite on `e74b033b`:
-[report](../reports/20261203154212-windows-unittest.md).
+master as well. For #1154 the harness ran the whole suite, most recently on `39db7b27`:
+[report](../reports/20261220122156-windows-unittest.md).
 
 ## Requirements
 

@@ -78,8 +78,8 @@ The material for its reviewers is on
 
 - [LRR_DESIGN_I689](dev/docs-e/i689/LRR_DESIGN_I689.md) ([j](dev/docs-j/i689/LRR_DESIGN_I689.md))
 - [LRR_RESULT_I689](dev/docs-e/i689/LRR_RESULT_I689.md) ([j](dev/docs-j/i689/LRR_RESULT_I689.md)) —
-  with the permission check (`39db7b27`): mvn verify 796/0/1skip, E2E 33/33 (S23 added). On `e74b033b`: the
-  Windows container 711/0/1skip, load unchanged, UI capture (existing screens unchanged, #689's two
+  with the permission check (`39db7b27`): mvn verify 796/0/1skip, E2E 33/33 (S23 added), the Windows container
+  796/0/1skip. On `e74b033b`: load unchanged, UI capture (existing screens unchanged, #689's two
   photographed), coverage union 93.9% / 82.7%. The conflicts with #1142 (one line of `table.jelly`) and #1177 (tests at the same place) are resolved
 
 Per-cycle result summaries: [LRR_RESULT_P1_M1C](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1C.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1C.md)),
@@ -214,9 +214,9 @@ commit that adds anything under `dev/reports/debug/`, or a report whose header s
   put the buttons. Martin rebased it onto #1180 on 2026-12-18 as `1cedb53a` and `235d0e2b` (the same patches, CI
   green). #1177 was merged on 2026-12-20 and conflicted in `RemoteApiV1ActionTest` (tests added at the same
   place); the branch was rebased onto it as `34a7e31a` and `39db7b27`, keeping both. Waiting for Martin's
-  re-review. On `39db7b27`: mvn verify BUILD SUCCESS 796/0/1skip, E2E 33/33.
-  On `e74b033b`: load (stress / timeout-race: overlaps 0, HUNG 0), coverage (union 93.9% / 82.7% of the remote
-  code), UI capture (existing screens unchanged) and the Windows container unit tests (711/0/1skip). None of the
+  re-review. On `39db7b27`: mvn verify BUILD SUCCESS 796/0/1skip, E2E 33/33, the Windows container unit tests
+  796/0/1skip. On `e74b033b`: load (stress / timeout-race: overlaps 0, HUNG 0), coverage (union 93.9% / 82.7% of
+  the remote code) and UI capture (existing screens unchanged). None of the
   open PRs conflicts with the branch. #689 has a comment
   pointing to the PR.
   Reviewer material: [docs/remote-lr-pull-1154](https://github.com/kohtaro-satoh/lockable-resources-remote-notes/tree/docs/remote-lr-pull-1154).

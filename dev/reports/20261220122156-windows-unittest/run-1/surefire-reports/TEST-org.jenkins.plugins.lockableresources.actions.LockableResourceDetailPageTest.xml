@@ -1,0 +1,811 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="323.605" tests="18" errors="0" skipped="0" failures="0" flakes="0">
+  <properties>
+    <property name="java.specification.version" value="21"/>
+    <property name="sun.cpu.isalist" value="amd64"/>
+    <property name="sun.jnu.encoding" value="Cp1252"/>
+    <property name="java.class.path" value="C:\src\lrp\target\test-classes;C:\src\lrp\target\classes;C:\m2\io\jenkins\plugins\caffeine-api\3.3.1-214.v18eb_56b_34920\caffeine-api-3.3.1-214.v18eb_56b_34920.jar;C:\m2\com\github\ben-manes\caffeine\caffeine\3.3.1\caffeine-3.3.1.jar;C:\m2\org\jenkins-ci\plugins\credentials\1521.v1e4763284417\credentials-1521.v1e4763284417.jar;C:\m2\io\jenkins\plugins\commons-lang3-api\3.21.0-122.v6a_ea_4fd34049\commons-lang3-api-3.21.0-122.v6a_ea_4fd34049.jar;C:\m2\org\apache\commons\commons-lang3\3.21.0\commons-lang3-3.21.0.jar;C:\m2\io\jenkins\plugins\commons-text-api\1.15.0-218.va_61573470393\commons-text-api-1.15.0-218.va_61573470393.jar;C:\m2\org\apache\commons\commons-text\1.15.0\commons-text-1.15.0.jar;C:\m2\org\jenkins-ci\plugins\bouncycastle-api\2.30.1.87-312.v7904f076cdfd\bouncycastle-api-2.30.1.87-312.v7904f076cdfd.jar;C:\m2\org\bouncycastle\bcpg-jdk18on\1.87\bcpg-jdk18on-1.87.jar;C:\m2\org\bouncycastle\bcpkix-jdk18on\1.87\bcpkix-jdk18on-1.87.jar;C:\m2\org\bouncycastle\bcprov-jdk18on\1.87\bcprov-jdk18on-1.87.jar;C:\m2\org\bouncycastle\bcutil-jdk18on\1.87\bcutil-jdk18on-1.87.jar;C:\m2\io\jenkins\plugins\ionicons-api\94.vcc3065403257\ionicons-api-94.vcc3065403257.jar;C:\m2\org\jenkins-ci\plugins\mailer\534.v1b_36f5864073\mailer-534.v1b_36f5864073.jar;C:\m2\org\jenkins-ci\plugins\display-url-api\2.226.vff1391f4a_9c4\display-url-api-2.226.vff1391f4a_9c4.jar;C:\m2\org\jenkins-ci\modules\instance-identity\203.v15e81a_1b_7a_38\instance-identity-203.v15e81a_1b_7a_38.jar;C:\m2\io\jenkins\plugins\jakarta-mail-api\2.1.5-1\jakarta-mail-api-2.1.5-1.jar;C:\m2\io\jenkins\plugins\jakarta-activation-api\2.1.4-1\jakarta-activation-api-2.1.4-1.jar;C:\m2\jakarta\activation\jakarta.activation-api\2.1.4\jakarta.activation-api-2.1.4.jar;C:\m2\org\eclipse\angus\angus-activation\2.0.3\angus-activation-2.0.3.jar;C:\m2\jakarta\mail\jakarta.mail-api\2.1.5\jakarta.mail-api-2.1.5.jar;C:\m2\org\eclipse\angus\angus-mail\2.0.5\angus-mail-2.0.5.jar;C:\m2\org\jenkins-ci\plugins\matrix-project\917.v22eda_817646e\matrix-project-917.v22eda_817646e.jar;C:\m2\org\jenkins-ci\plugins\junit\1458.v38661c0638e2\junit-1458.v38661c0638e2.jar;C:\m2\com\pivovarit\parallel-collectors\2.6.1\parallel-collectors-2.6.1.jar;C:\m2\io\jenkins\plugins\bootstrap5-api\5.3.9-1156.va_4c7fef67c56\bootstrap5-api-5.3.9-1156.va_4c7fef67c56.jar;C:\m2\io\jenkins\plugins\checks-api\441.v54e82638ca_71\checks-api-441.v54e82638ca_71.jar;C:\m2\io\jenkins\plugins\echarts-api\6.1.0-1321.v86c4c5114494\echarts-api-6.1.0-1321.v86c4c5114494.jar;C:\m2\io\jenkins\plugins\jquery3-api\3.8.0-763.vde263c2767db_\jquery3-api-3.8.0-763.vde263c2767db_.jar;C:\m2\io\jenkins\plugins\jackson3-api\3.3.0-106.v7fce5d2b_e547\jackson3-api-3.3.0-106.v7fce5d2b_e547.jar;C:\m2\io\jenkins\plugins\snakeyaml-engine-api\3.2-18.v885ed7ff698f\snakeyaml-engine-api-3.2-18.v885ed7ff698f.jar;C:\m2\org\snakeyaml\snakeyaml-engine\3.2\snakeyaml-engine-3.2.jar;C:\m2\tools\jackson\core\jackson-core\3.3.0\jackson-core-3.3.0.jar;C:\m2\tools\jackson\core\jackson-databind\3.3.0\jackson-databind-3.3.0.jar;C:\m2\tools\jackson\dataformat\jackson-dataformat-toml\3.3.0\jackson-dataformat-toml-3.3.0.jar;C:\m2\tools\jackson\dataformat\jackson-dataformat-xml\3.3.0\jackson-dataformat-xml-3.3.0.jar;C:\m2\tools\jackson\dataformat\jackson-dataformat-yaml\3.3.0\jackson-dataformat-yaml-3.3.0.jar;C:\m2\io\jenkins\plugins\plugin-util-api\7.1403.vd380b_c42e90c\plugin-util-api-7.1403.vd380b_c42e90c.jar;C:\m2\org\jenkins-ci\plugins\antisamy-markup-formatter\173.v680e3a_b_69ff3\antisamy-markup-formatter-173.v680e3a_b_69ff3.jar;C:\m2\com\googlecode\owasp-java-html-sanitizer\owasp-java-html-sanitizer\20220608.1\owasp-java-html-sanitizer-20220608.1.jar;C:\m2\org\jenkins-ci\plugins\script-security\1436.1438.v3dc5ef7d16f2\script-security-1436.1438.v3dc5ef7d16f2.jar;C:\m2\org\kohsuke\groovy-sandbox\1.34.2\groovy-sandbox-1.34.2.jar;C:\m2\org\jenkins-ci\plugins\structs\362.va_b_695ef4fdf9\structs-362.va_b_695ef4fdf9.jar;C:\m2\org\jenkins-ci\plugins\variant\70.va_d9f17f859e0\variant-70.va_d9f17f859e0.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-support\1035.v6a_23b_e298a_5d\workflow-support-1035.v6a_23b_e298a_5d.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-step-api\730.vdc9cb_b_1ea_43a_\workflow-step-api-730.vdc9cb_b_1ea_43a_.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-api\1429.v7a_1b_efb_a_f7c5\workflow-api-1429.v7a_1b_efb_a_f7c5.jar;C:\m2\org\jenkins-ci\plugins\scm-api\732.v830c71a_cfed3\scm-api-732.v830c71a_cfed3.jar;C:\m2\io\jenkins\plugins\asm-api\9.11.1-226.vff833a_e4c58e\asm-api-9.11.1-226.vff833a_e4c58e.jar;C:\m2\org\ow2\asm\asm\9.10.1\asm-9.10.1.jar;C:\m2\org\ow2\asm\asm-analysis\9.11.1\asm-analysis-9.11.1.jar;C:\m2\org\ow2\asm\asm-commons\9.11.1\asm-commons-9.11.1.jar;C:\m2\org\ow2\asm\asm-tree\9.11.1\asm-tree-9.11.1.jar;C:\m2\org\ow2\asm\asm-util\9.11.1\asm-util-9.11.1.jar;C:\m2\org\jboss\marshalling\jboss-marshalling-river\2.3.0\jboss-marshalling-river-2.3.0.jar;C:\m2\org\jboss\marshalling\jboss-marshalling\2.3.0\jboss-marshalling-2.3.0.jar;C:\m2\io\jenkins\configuration-as-code\2153.v419360f1db_66\configuration-as-code-2153.v419360f1db_66.jar;C:\m2\io\jenkins\plugins\json-api\20260814-226.v20f9685d642c\json-api-20260814-226.v20f9685d642c.jar;C:\m2\org\json\json\20260814\json-20260814.jar;C:\m2\io\jenkins\plugins\nimbus-jose-jwt-api\10.11-15.v24b_c5b_fddeb_d\nimbus-jose-jwt-api-10.11-15.v24b_c5b_fddeb_d.jar;C:\m2\com\nimbusds\nimbus-jose-jwt\10.11\nimbus-jose-jwt-10.11.jar;C:\m2\io\jenkins\plugins\prism-api\1.30.0-830.v51e96b_cd8df4\prism-api-1.30.0-830.v51e96b_cd8df4.jar;C:\m2\io\jenkins\plugins\font-awesome-api\7.3.1-1013.v0835a_879ec6d\font-awesome-api-7.3.1-1013.v0835a_879ec6d.jar;C:\m2\io\jenkins\plugins\snakeyaml-api\2.7-152.vc672728cf536\snakeyaml-api-2.7-152.vc672728cf536.jar;C:\m2\org\yaml\snakeyaml\2.7\snakeyaml-2.7.jar;C:\m2\io\vavr\vavr\1.1.0\vavr-1.1.0.jar;C:\m2\io\vavr\vavr-match\1.0.0\vavr-match-1.0.0.jar;C:\m2\io\jenkins\configuration-as-code\test-harness\2153.v419360f1db_66\test-harness-2153.v419360f1db_66.jar;C:\m2\com\github\erosb\everit-json-schema\1.14.6\everit-json-schema-1.14.6.jar;C:\m2\commons-validator\commons-validator\1.9.0\commons-validator-1.9.0.jar;C:\m2\commons-digester\commons-digester\2.1\commons-digester-2.1.jar;C:\m2\com\damnhandy\handy-uri-templates\2.1.8\handy-uri-templates-2.1.8.jar;C:\m2\joda-time\joda-time\2.10.2\joda-time-2.10.2.jar;C:\m2\com\google\re2j\re2j\1.8\re2j-1.8.jar;C:\m2\com\github\stefanbirkner\system-rules\1.19.0\system-rules-1.19.0.jar;C:\m2\com\vladsch\flexmark\flexmark-all\0.64.8\flexmark-all-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark\0.64.8\flexmark-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-abbreviation\0.64.8\flexmark-ext-abbreviation-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util\0.64.8\flexmark-util-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-admonition\0.64.8\flexmark-ext-admonition-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-anchorlink\0.64.8\flexmark-ext-anchorlink-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-aside\0.64.8\flexmark-ext-aside-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-attributes\0.64.8\flexmark-ext-attributes-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-autolink\0.64.8\flexmark-ext-autolink-0.64.8.jar;C:\m2\org\nibor\autolink\autolink\0.6.0\autolink-0.6.0.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-definition\0.64.8\flexmark-ext-definition-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-emoji\0.64.8\flexmark-ext-emoji-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-enumerated-reference\0.64.8\flexmark-ext-enumerated-reference-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-escaped-character\0.64.8\flexmark-ext-escaped-character-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-footnotes\0.64.8\flexmark-ext-footnotes-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-gfm-issues\0.64.8\flexmark-ext-gfm-issues-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-gfm-strikethrough\0.64.8\flexmark-ext-gfm-strikethrough-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-gfm-tasklist\0.64.8\flexmark-ext-gfm-tasklist-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-gfm-users\0.64.8\flexmark-ext-gfm-users-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-gitlab\0.64.8\flexmark-ext-gitlab-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-jekyll-front-matter\0.64.8\flexmark-ext-jekyll-front-matter-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-jekyll-tag\0.64.8\flexmark-ext-jekyll-tag-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-media-tags\0.64.8\flexmark-ext-media-tags-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-resizable-image\0.64.8\flexmark-ext-resizable-image-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-macros\0.64.8\flexmark-ext-macros-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-ins\0.64.8\flexmark-ext-ins-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-xwiki-macros\0.64.8\flexmark-ext-xwiki-macros-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-superscript\0.64.8\flexmark-ext-superscript-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-tables\0.64.8\flexmark-ext-tables-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-toc\0.64.8\flexmark-ext-toc-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-typographic\0.64.8\flexmark-ext-typographic-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-wikilink\0.64.8\flexmark-ext-wikilink-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-yaml-front-matter\0.64.8\flexmark-ext-yaml-front-matter-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-youtube-embedded\0.64.8\flexmark-ext-youtube-embedded-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-html2md-converter\0.64.8\flexmark-html2md-converter-0.64.8.jar;C:\m2\org\jsoup\jsoup\1.15.4\jsoup-1.15.4.jar;C:\m2\com\vladsch\flexmark\flexmark-jira-converter\0.64.8\flexmark-jira-converter-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-pdf-converter\0.64.8\flexmark-pdf-converter-0.64.8.jar;C:\m2\com\ibm\icu\icu4j\72.1\icu4j-72.1.jar;C:\m2\com\openhtmltopdf\openhtmltopdf-core\1.0.10\openhtmltopdf-core-1.0.10.jar;C:\m2\com\openhtmltopdf\openhtmltopdf-pdfbox\1.0.10\openhtmltopdf-pdfbox-1.0.10.jar;C:\m2\org\apache\pdfbox\pdfbox\2.0.24\pdfbox-2.0.24.jar;C:\m2\org\apache\pdfbox\fontbox\2.0.24\fontbox-2.0.24.jar;C:\m2\org\apache\pdfbox\xmpbox\2.0.24\xmpbox-2.0.24.jar;C:\m2\de\rototor\pdfbox\graphics2d\0.32\graphics2d-0.32.jar;C:\m2\com\openhtmltopdf\openhtmltopdf-rtl-support\1.0.10\openhtmltopdf-rtl-support-1.0.10.jar;C:\m2\com\vladsch\flexmark\flexmark-profile-pegdown\0.64.8\flexmark-profile-pegdown-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-ast\0.64.8\flexmark-util-ast-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-builder\0.64.8\flexmark-util-builder-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-collection\0.64.8\flexmark-util-collection-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-data\0.64.8\flexmark-util-data-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-dependency\0.64.8\flexmark-util-dependency-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-format\0.64.8\flexmark-util-format-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-html\0.64.8\flexmark-util-html-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-misc\0.64.8\flexmark-util-misc-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-options\0.64.8\flexmark-util-options-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-sequence\0.64.8\flexmark-util-sequence-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-visitor\0.64.8\flexmark-util-visitor-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-youtrack-converter\0.64.8\flexmark-youtrack-converter-0.64.8.jar;C:\m2\org\jenkins-ci\plugins\jackson2-api\2.22.4-449.v4ee9f4ec4123\jackson2-api-2.22.4-449.v4ee9f4ec4123.jar;C:\m2\io\jenkins\plugins\jackson-annotations2-api\2.23-28.v3db_d0f5f2387\jackson-annotations2-api-2.23-28.v3db_d0f5f2387.jar;C:\m2\com\fasterxml\jackson\core\jackson-annotations\2.23\jackson-annotations-2.23.jar;C:\m2\com\fasterxml\jackson\core\jackson-databind\2.22.4\jackson-databind-2.22.4.jar;C:\m2\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.22.4\jackson-datatype-jsr310-2.22.4.jar;C:\m2\com\fasterxml\jackson\datatype\jackson-datatype-jdk8\2.22.4\jackson-datatype-jdk8-2.22.4.jar;C:\m2\com\fasterxml\jackson\datatype\jackson-datatype-json-org\2.22.4\jackson-datatype-json-org-2.22.4.jar;C:\m2\com\fasterxml\jackson\module\jackson-module-parameter-names\2.22.4\jackson-module-parameter-names-2.22.4.jar;C:\m2\com\fasterxml\jackson\core\jackson-core\2.22.4\jackson-core-2.22.4.jar;C:\m2\com\fasterxml\jackson\module\jackson-module-jaxb-annotations\2.22.4\jackson-module-jaxb-annotations-2.22.4.jar;C:\m2\com\fasterxml\jackson\module\jackson-module-jakarta-xmlbind-annotations\2.22.4\jackson-module-jakarta-xmlbind-annotations-2.22.4.jar;C:\m2\com\fasterxml\jackson\dataformat\jackson-dataformat-cbor\2.22.4\jackson-dataformat-cbor-2.22.4.jar;C:\m2\com\fasterxml\jackson\dataformat\jackson-dataformat-csv\2.22.4\jackson-dataformat-csv-2.22.4.jar;C:\m2\com\fasterxml\jackson\dataformat\jackson-dataformat-xml\2.22.4\jackson-dataformat-xml-2.22.4.jar;C:\m2\io\jenkins\plugins\woodstox-core-api\7.3.0-16.v017f30ed004c\woodstox-core-api-7.3.0-16.v017f30ed004c.jar;C:\m2\com\fasterxml\woodstox\woodstox-core\7.3.0\woodstox-core-7.3.0.jar;C:\m2\org\codehaus\woodstox\stax2-api\4.3.1\stax2-api-4.3.1.jar;C:\m2\com\fasterxml\jackson\dataformat\jackson-dataformat-yaml\2.22.4\jackson-dataformat-yaml-2.22.4.jar;C:\m2\com\fasterxml\jackson\dataformat\jackson-dataformat-toml\2.22.4\jackson-dataformat-toml-2.22.4.jar;C:\m2\io\jenkins\plugins\javax-activation-api\1.2.0-8\javax-activation-api-1.2.0-8.jar;C:\m2\com\sun\activation\javax.activation\1.2.0\javax.activation-1.2.0.jar;C:\m2\io\jenkins\plugins\jaxb\2.3.9-143.v5979df3304e6\jaxb-2.3.9-143.v5979df3304e6.jar;C:\m2\javax\xml\bind\jaxb-api\2.3.1\jaxb-api-2.3.1.jar;C:\m2\io\jenkins\plugins\jakarta-xml-bind-api\4.0.9-19.v2b_a_5b_44d9a_1c\jakarta-xml-bind-api-4.0.9-19.v2b_a_5b_44d9a_1c.jar;C:\m2\com\sun\xml\bind\jaxb-impl\4.0.9\jaxb-impl-4.0.9.jar;C:\m2\com\sun\xml\bind\jaxb-core\4.0.9\jaxb-core-4.0.9.jar;C:\m2\jakarta\xml\bind\jakarta.xml.bind-api\4.0.5\jakarta.xml.bind-api-4.0.5.jar;C:\m2\org\jenkins-ci\plugins\mock-slave\217.v67c790ca_a_c31\mock-slave-217.v67c790ca_a_c31.jar;C:\m2\org\jenkins-ci\plugins\durable-task\686.v80ff80875b_82\durable-task-686.v80ff80875b_82.jar;C:\m2\io\jenkins\plugins\lib-durable-task\91.v991f7ef418ee\lib-durable-task-91.v991f7ef418ee.jar;C:\m2\org\jenkins-ci\plugins\pipeline-build-step\605.v00486e8f4b_3e\pipeline-build-step-605.v00486e8f4b_3e.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-basic-steps\1129.v60e3c7e6654d\workflow-basic-steps-1129.v60e3c7e6654d.jar;C:\m2\org\jenkins-ci\plugins\apache-httpcomponents-client-4-api\4.5.14-269.vfa_2321039a_83\apache-httpcomponents-client-4-api-4.5.14-269.vfa_2321039a_83.jar;C:\m2\org\apache\httpcomponents\fluent-hc\4.5.14\fluent-hc-4.5.14.jar;C:\m2\org\apache\httpcomponents\httpasyncclient\4.1.5\httpasyncclient-4.1.5.jar;C:\m2\org\apache\httpcomponents\httpasyncclient-cache\4.1.5\httpasyncclient-cache-4.1.5.jar;C:\m2\org\apache\httpcomponents\httpclient\4.5.14\httpclient-4.5.14.jar;C:\m2\org\apache\httpcomponents\httpclient-cache\4.5.14\httpclient-cache-4.5.14.jar;C:\m2\org\apache\httpcomponents\httpcore\4.4.16\httpcore-4.4.16.jar;C:\m2\org\apache\httpcomponents\httpcore-nio\4.4.16\httpcore-nio-4.4.16.jar;C:\m2\org\apache\httpcomponents\httpmime\4.5.14\httpmime-4.5.14.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-durable-task-step\1479.v56e587f413a_7\workflow-durable-task-step-1479.v56e587f413a_7.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-cps\4403.4405.va_b_cdb_b_d0b_89f\workflow-cps-4403.4405.va_b_cdb_b_d0b_89f.jar;C:\m2\com\cloudbees\diff4j\1.3\diff4j-1.3.jar;C:\m2\com\cloudbees\groovy-cps\4403.4405.va_b_cdb_b_d0b_89f\groovy-cps-4403.4405.va_b_cdb_b_d0b_89f.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-scm-step\487.v41313a_96b_65d\workflow-scm-step-487.v41313a_96b_65d.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-job\1624.ve973eb_34e031\workflow-job-1624.ve973eb_34e031.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-support\1035.v6a_23b_e298a_5d\workflow-support-1035.v6a_23b_e298a_5d-tests.jar;C:\m2\org\jenkinsci\plugins\pipeline-model-definition\2.2293.v6e7193cec599\pipeline-model-definition-2.2293.v6e7193cec599.jar;C:\m2\org\jenkinsci\plugins\pipeline-model-api\2.2293.v6e7193cec599\pipeline-model-api-2.2293.v6e7193cec599.jar;C:\m2\com\github\java-json-tools\json-schema-validator\2.2.14\json-schema-validator-2.2.14.jar;C:\m2\com\github\java-json-tools\jackson-coreutils-equivalence\1.0\jackson-coreutils-equivalence-1.0.jar;C:\m2\com\github\java-json-tools\jackson-coreutils\2.0\jackson-coreutils-2.0.jar;C:\m2\com\github\java-json-tools\msg-simple\1.2\msg-simple-1.2.jar;C:\m2\com\github\java-json-tools\btf\1.3\btf-1.3.jar;C:\m2\com\github\java-json-tools\json-schema-core\1.2.14\json-schema-core-1.2.14.jar;C:\m2\com\github\java-json-tools\uri-template\0.10\uri-template-0.10.jar;C:\m2\org\mozilla\rhino\1.7.7.2\rhino-1.7.7.2.jar;C:\m2\com\sun\mail\mailapi\1.6.2\mailapi-1.6.2.jar;C:\m2\com\googlecode\libphonenumber\libphonenumber\8.11.1\libphonenumber-8.11.1.jar;C:\m2\io\jenkins\plugins\joda-time-api\2.15.1-211.ve499f52b_da_33\joda-time-api-2.15.1-211.ve499f52b_da_33.jar;C:\m2\org\jenkinsci\plugins\pipeline-model-extensions\2.2293.v6e7193cec599\pipeline-model-extensions-2.2293.v6e7193cec599.jar;C:\m2\org\jenkinsci\plugins\pipeline-stage-tags-metadata\2.2293.v6e7193cec599\pipeline-stage-tags-metadata-2.2293.v6e7193cec599.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-multibranch\842.v3a_b_59b_57b_e6e\workflow-multibranch-842.v3a_b_59b_57b_e6e.jar;C:\m2\org\jenkins-ci\plugins\branch-api\2.1303.v9f3b_95dc329d\branch-api-2.1303.v9f3b_95dc329d.jar;C:\m2\org\jenkins-ci\plugins\cloudbees-folder\6.1107.v31f8955765c8\cloudbees-folder-6.1107.v31f8955765c8.jar;C:\m2\org\jenkins-ci\plugins\pipeline-stage-step\345.va_96187909426\pipeline-stage-step-345.va_96187909426.jar;C:\m2\org\jenkins-ci\plugins\credentials-binding\728.v902a_273b_8947\credentials-binding-728.v902a_273b_8947.jar;C:\m2\org\jenkins-ci\plugins\plain-credentials\199.v9f8e1f741799\plain-credentials-199.v9f8e1f741799.jar;C:\m2\org\jenkins-ci\plugins\ssh-credentials\372.va_250881b_08cd\ssh-credentials-372.va_250881b_08cd.jar;C:\m2\io\jenkins\plugins\pipeline-groovy-lib\806.v408277b_33d1d\pipeline-groovy-lib-806.v408277b_33d1d.jar;C:\m2\org\apache\ivy\ivy\2.5.3\ivy-2.5.3.jar;C:\m2\org\jenkins-ci\plugins\pipeline-input-step\568.v0c9db_2652741\pipeline-input-step-568.v0c9db_2652741.jar;C:\m2\org\mockito\mockito-junit-jupiter\5.24.0\mockito-junit-jupiter-5.24.0.jar;C:\m2\org\mockito\mockito-core\5.24.0\mockito-core-5.24.0.jar;C:\m2\net\bytebuddy\byte-buddy\1.17.7\byte-buddy-1.17.7.jar;C:\m2\net\bytebuddy\byte-buddy-agent\1.17.7\byte-buddy-agent-1.17.7.jar;C:\m2\org\objenesis\objenesis\3.3\objenesis-3.3.jar;C:\m2\org\junit\jupiter\junit-jupiter-api\6.1.3\junit-jupiter-api-6.1.3.jar;C:\m2\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;C:\m2\org\junit\platform\junit-platform-commons\6.1.3\junit-platform-commons-6.1.3.jar;C:\m2\uk\org\webcompere\system-stubs-jupiter\2.1.8\system-stubs-jupiter-2.1.8.jar;C:\m2\uk\org\webcompere\system-stubs-core\2.1.8\system-stubs-core-2.1.8.jar;C:\m2\org\jenkins-ci\main\jenkins-core\2.568.3\jenkins-core-2.568.3.jar;C:\m2\org\jenkins-ci\main\cli\2.568.3\cli-2.568.3.jar;C:\m2\org\jenkins-ci\main\remoting\3355.3357.v931d3c992987\remoting-3355.3357.v931d3c992987.jar;C:\m2\args4j\args4j\2.37\args4j-2.37.jar;C:\m2\com\github\spotbugs\spotbugs-annotations\4.9.8\spotbugs-annotations-4.9.8.jar;C:\m2\com\google\guava\guava\33.6.0-jre\guava-33.6.0-jre.jar;C:\m2\com\google\guava\failureaccess\1.0.3\failureaccess-1.0.3.jar;C:\m2\com\google\guava\listenablefuture\9999.0-empty-to-avoid-conflict-with-guava\listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar;C:\m2\com\google\inject\guice\6.0.0\guice-6.0.0.jar;C:\m2\javax\inject\javax.inject\1\javax.inject-1.jar;C:\m2\jakarta\inject\jakarta.inject-api\2.0.1\jakarta.inject-api-2.0.1.jar;C:\m2\com\sun\xml\txw2\txw2\20110809\txw2-20110809.jar;C:\m2\relaxngDatatype\relaxngDatatype\20020414\relaxngDatatype-20020414.jar;C:\m2\com\thoughtworks\xstream\xstream\1.4.21\xstream-1.4.21.jar;C:\m2\io\github\x-stream\mxparser\1.2.2\mxparser-1.2.2.jar;C:\m2\commons-beanutils\commons-beanutils\1.11.0\commons-beanutils-1.11.0.jar;C:\m2\commons-codec\commons-codec\1.22.0\commons-codec-1.22.0.jar;C:\m2\commons-collections\commons-collections\3.2.2\commons-collections-3.2.2.jar;C:\m2\commons-io\commons-io\2.22.0\commons-io-2.22.0.jar;C:\m2\commons-lang\commons-lang\2.6\commons-lang-2.6.jar;C:\m2\io\jenkins\tools\bridge-method-annotation\1.32\bridge-method-annotation-1.32.jar;C:\m2\jakarta\servlet\jsp\jstl\jakarta.servlet.jsp.jstl-api\2.0.0\jakarta.servlet.jsp.jstl-api-2.0.0.jar;C:\m2\jaxen\jaxen\2.0.4\jaxen-2.0.4.jar;C:\m2\jline\jline\2.14.6\jline-2.14.6.jar;C:\m2\net\java\dev\jna\jna\5.18.1\jna-5.18.1.jar;C:\m2\net\java\sezpoz\sezpoz\1.13\sezpoz-1.13.jar;C:\m2\net\jcip\jcip-annotations\1.0\jcip-annotations-1.0.jar;C:\m2\org\antlr\antlr4-runtime\4.13.2\antlr4-runtime-4.13.2.jar;C:\m2\org\apache\ant\ant\1.10.17\ant-1.10.17.jar;C:\m2\org\apache\ant\ant-launcher\1.10.17\ant-launcher-1.10.17.jar;C:\m2\org\apache\commons\commons-fileupload2-core\2.0.0-M5\commons-fileupload2-core-2.0.0-M5.jar;C:\m2\org\apache\commons\commons-fileupload2-jakarta-servlet5\2.0.0-M5\commons-fileupload2-jakarta-servlet5-2.0.0-M5.jar;C:\m2\org\codehaus\groovy\groovy-all\2.4.21\groovy-all-2.4.21.jar;C:\m2\org\fusesource\jansi\jansi\1.11\jansi-1.11.jar;C:\m2\org\jenkins-ci\annotation-indexer\1.213.v92788b_1f0a_21\annotation-indexer-1.213.v92788b_1f0a_21.jar;C:\m2\org\jenkins-ci\commons-jelly-tags-fmt\1.1-jenkins-20260418\commons-jelly-tags-fmt-1.1-jenkins-20260418.jar;C:\m2\org\jenkins-ci\commons-jelly\1.1-jenkins-20260418\commons-jelly-1.1-jenkins-20260418.jar;C:\m2\org\jenkins-ci\commons-jelly-tags-xml\1.1-jenkins-20260418\commons-jelly-tags-xml-1.1-jenkins-20260418.jar;C:\m2\org\jenkins-ci\commons-jexl\1.1-jenkins-20111212\commons-jexl-1.1-jenkins-20111212.jar;C:\m2\org\jenkins-ci\crypto-util\1.11\crypto-util-1.11.jar;C:\m2\org\jenkins-ci\memory-monitor\1.13\memory-monitor-1.13.jar;C:\m2\org\jenkins-ci\symbol-annotation\1.26\symbol-annotation-1.26.jar;C:\m2\org\jenkins-ci\task-reactor\1.10\task-reactor-1.10.jar;C:\m2\org\jenkins-ci\version-number\1.14\version-number-1.14.jar;C:\m2\org\jenkins-ci\main\websocket-spi\2.568.3\websocket-spi-2.568.3.jar;C:\m2\org\jfree\jfreechart\1.0.19\jfreechart-1.0.19.jar;C:\m2\org\jfree\jcommon\1.0.23\jcommon-1.0.23.jar;C:\m2\org\jvnet\hudson\commons-jelly-tags-define\1.1-jenkins-20260418\commons-jelly-tags-define-1.1-jenkins-20260418.jar;C:\m2\org\jvnet\localizer\localizer\1.31\localizer-1.31.jar;C:\m2\org\jvnet\winp\winp\1.31\winp-1.31.jar;C:\m2\org\kohsuke\access-modifier-annotation\1.35\access-modifier-annotation-1.35.jar;C:\m2\org\kohsuke\windows-package-checker\1.2\windows-package-checker-1.2.jar;C:\m2\org\kohsuke\stapler\json-lib\2.4-jenkins-15\json-lib-2.4-jenkins-15.jar;C:\m2\org\kohsuke\stapler\stapler\2088.2093.vd7c3e58008a_6\stapler-2088.2093.vd7c3e58008a_6.jar;C:\m2\jakarta\annotation\jakarta.annotation-api\3.0.0\jakarta.annotation-api-3.0.0.jar;C:\m2\javax\annotation\javax.annotation-api\1.3.2\javax.annotation-api-1.3.2.jar;C:\m2\org\eclipse\jetty\toolchain\jetty-servlet-api\4.0.9\jetty-servlet-api-4.0.9.jar;C:\m2\org\jvnet\tiger-types\2.2\tiger-types-2.2.jar;C:\m2\org\kohsuke\stapler\stapler-adjunct-codemirror\1.3\stapler-adjunct-codemirror-1.3.jar;C:\m2\org\kohsuke\stapler\stapler-groovy\2088.2093.vd7c3e58008a_6\stapler-groovy-2088.2093.vd7c3e58008a_6.jar;C:\m2\org\kohsuke\stapler\stapler-jelly\2088.2093.vd7c3e58008a_6\stapler-jelly-2088.2093.vd7c3e58008a_6.jar;C:\m2\org\dom4j\dom4j\2.2.0\dom4j-2.2.0.jar;C:\m2\org\slf4j\jcl-over-slf4j\2.0.18\jcl-over-slf4j-2.0.18.jar;C:\m2\org\slf4j\slf4j-api\2.0.18\slf4j-api-2.0.18.jar;C:\m2\org\slf4j\log4j-over-slf4j\2.0.18\log4j-over-slf4j-2.0.18.jar;C:\m2\org\springframework\security\spring-security-web\7.1.0\spring-security-web-7.1.0.jar;C:\m2\org\springframework\security\spring-security-core\7.1.0\spring-security-core-7.1.0.jar;C:\m2\org\springframework\security\spring-security-crypto\7.1.0\spring-security-crypto-7.1.0.jar;C:\m2\org\springframework\spring-core\7.0.8\spring-core-7.0.8.jar;C:\m2\org\springframework\spring-aop\7.0.8\spring-aop-7.0.8.jar;C:\m2\org\springframework\spring-beans\7.0.8\spring-beans-7.0.8.jar;C:\m2\org\springframework\spring-context\7.0.8\spring-context-7.0.8.jar;C:\m2\org\springframework\spring-expression\7.0.8\spring-expression-7.0.8.jar;C:\m2\org\springframework\spring-web\7.0.8\spring-web-7.0.8.jar;C:\m2\xpp3\xpp3\1.1.4c\xpp3-1.1.4c.jar;C:\m2\org\jenkins-ci\main\jenkins-war\2.568.3\jenkins-war-2.568.3.war;C:\m2\org\jenkins-ci\main\websocket-jetty12-ee9\2.568.3\websocket-jetty12-ee9-2.568.3.jar;C:\m2\org\slf4j\slf4j-jdk14\2.0.18\slf4j-jdk14-2.0.18.jar;C:\m2\jakarta\servlet\jakarta.servlet-api\5.0.0\jakarta.servlet-api-5.0.0.jar;C:\m2\commons-logging\commons-logging\1.3.6\commons-logging-1.3.6.jar;C:\m2\org\jenkins-ci\main\jenkins-test-harness\2587.v9791b_4544b_b_2\jenkins-test-harness-2587.v9791b_4544b_b_2.jar;C:\m2\io\jenkins\lib\support-log-formatter\123.v72513b_f61500\support-log-formatter-123.v72513b_f61500.jar;C:\m2\io\jenkins\test\fips\fips-bundle-test\31.va_249066133ed\fips-bundle-test-31.va_249066133ed.jar;C:\m2\org\kohsuke\metainf-services\metainf-services\1.11\metainf-services-1.11.jar;C:\m2\junit\junit\4.13.2\junit-4.13.2.jar;C:\m2\org\hamcrest\hamcrest-core\3.0\hamcrest-core-3.0.jar;C:\m2\org\eclipse\jetty\jetty-security\12.1.13\jetty-security-12.1.13.jar;C:\m2\org\eclipse\jetty\jetty-server\12.1.13\jetty-server-12.1.13.jar;C:\m2\org\eclipse\jetty\jetty-http\12.1.13\jetty-http-12.1.13.jar;C:\m2\org\eclipse\jetty\jetty-io\12.1.13\jetty-io-12.1.13.jar;C:\m2\org\eclipse\jetty\ee10\jetty-ee10-webapp\12.1.13\jetty-ee10-webapp-12.1.13.jar;C:\m2\org\eclipse\jetty\jetty-session\12.1.13\jetty-session-12.1.13.jar;C:\m2\org\eclipse\jetty\jetty-xml\12.1.13\jetty-xml-12.1.13.jar;C:\m2\org\eclipse\jetty\jetty-util\12.1.13\jetty-util-12.1.13.jar;C:\m2\org\eclipse\jetty\ee\jetty-ee-webapp\12.1.13\jetty-ee-webapp-12.1.13.jar;C:\m2\org\eclipse\jetty\ee10\jetty-ee10-servlet\12.1.13\jetty-ee10-servlet-12.1.13.jar;C:\m2\org\eclipse\jetty\ee10\websocket\jetty-ee10-websocket-jetty-server\12.1.13\jetty-ee10-websocket-jetty-server-12.1.13.jar;C:\m2\org\eclipse\jetty\ee10\websocket\jetty-ee10-websocket-servlet\12.1.13\jetty-ee10-websocket-servlet-12.1.13.jar;C:\m2\org\eclipse\jetty\websocket\jetty-websocket-core-server\12.1.13\jetty-websocket-core-server-12.1.13.jar;C:\m2\org\eclipse\jetty\websocket\jetty-websocket-jetty-api\12.1.13\jetty-websocket-jetty-api-12.1.13.jar;C:\m2\org\eclipse\jetty\websocket\jetty-websocket-jetty-common\12.1.13\jetty-websocket-jetty-common-12.1.13.jar;C:\m2\org\eclipse\jetty\websocket\jetty-websocket-core-common\12.1.13\jetty-websocket-core-common-12.1.13.jar;C:\m2\org\eclipse\jetty\websocket\jetty-websocket-jetty-server\12.1.13\jetty-websocket-jetty-server-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\jetty-ee9-webapp\12.1.13\jetty-ee9-webapp-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\jetty-ee9-servlet\12.1.13\jetty-ee9-servlet-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\jetty-ee9-nested\12.1.13\jetty-ee9-nested-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\jetty-ee9-security\12.1.13\jetty-ee9-security-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\websocket\jetty-ee9-websocket-jetty-server\12.1.13\jetty-ee9-websocket-jetty-server-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\websocket\jetty-ee9-websocket-jetty-api\12.1.13\jetty-ee9-websocket-jetty-api-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\websocket\jetty-ee9-websocket-jetty-common\12.1.13\jetty-ee9-websocket-jetty-common-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\websocket\jetty-ee9-websocket-servlet\12.1.13\jetty-ee9-websocket-servlet-12.1.13.jar;C:\m2\org\hamcrest\hamcrest\3.0\hamcrest-3.0.jar;C:\m2\org\jenkins-ci\main\jenkins-test-harness-htmlunit\236.v41eed21a_0b_16\jenkins-test-harness-htmlunit-236.v41eed21a_0b_16.jar;C:\m2\org\junit\jupiter\junit-jupiter-params\6.1.3\junit-jupiter-params-6.1.3.jar;C:\m2\org\junit\platform\junit-platform-suite\6.1.3\junit-platform-suite-6.1.3.jar;C:\m2\org\junit\platform\junit-platform-suite-api\6.1.3\junit-platform-suite-api-6.1.3.jar;C:\m2\org\junit\platform\junit-platform-suite-engine\6.1.3\junit-platform-suite-engine-6.1.3.jar;C:\m2\org\junit\platform\junit-platform-launcher\6.1.3\junit-platform-launcher-6.1.3.jar;C:\m2\org\netbeans\modules\org-netbeans-insane\RELEASE200\org-netbeans-insane-RELEASE200.jar;C:\m2\org\openjdk\jmh\jmh-core\1.37\jmh-core-1.37.jar;C:\m2\net\sf\jopt-simple\jopt-simple\5.0.4\jopt-simple-5.0.4.jar;C:\m2\org\apache\commons\commons-math3\3.6.1\commons-math3-3.6.1.jar;C:\m2\org\openjdk\jmh\jmh-generator-annprocess\1.37\jmh-generator-annprocess-1.37.jar;C:\m2\org\jenkins-ci\test-annotations\127.v2f87da_3ce079\test-annotations-127.v2f87da_3ce079.jar;C:\m2\org\junit\jupiter\junit-jupiter\6.1.3\junit-jupiter-6.1.3.jar;C:\m2\org\junit\jupiter\junit-jupiter-engine\6.1.3\junit-jupiter-engine-6.1.3.jar;C:\m2\org\junit\vintage\junit-vintage-engine\6.1.3\junit-vintage-engine-6.1.3.jar;C:\m2\org\junit\platform\junit-platform-engine\6.1.3\junit-platform-engine-6.1.3.jar;C:\m2\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;C:\m2\org\jspecify\jspecify\1.0.0\jspecify-1.0.0.jar"/>
+    <property name="forkCount" value="1C"/>
+    <property name="java.vm.vendor" value="Eclipse Adoptium"/>
+    <property name="sun.arch.data.model" value="64"/>
+    <property name="user.variant" value=""/>
+    <property name="java.vendor.url" value="https://adoptium.net/"/>
+    <property name="user.timezone" value="GMT+09:00"/>
+    <property name="java.vm.specification.version" value="21"/>
+    <property name="os.name" value="Windows Server 2022"/>
+    <property name="sun.java.launcher" value="SUN_STANDARD"/>
+    <property name="user.country" value="US"/>
+    <property name="sun.boot.library.path" value="C:\openjdk-21\bin"/>
+    <property name="sun.java.command" value="C:\t\surefire8910515140187390488\surefirebooter-20261220122544246_599.jar C:\t\surefire8910515140187390488 2026-12-20T12-25-39_341-jvmRun1 surefire-20261220122544246_597tmp surefire_67-20261220122544246_598tmp"/>
+    <property name="jdk.debug" value="release"/>
+    <property name="test" value="*Test"/>
+    <property name="surefire.test.class.path" value="C:\src\lrp\target\test-classes;C:\src\lrp\target\classes;C:\m2\io\jenkins\plugins\caffeine-api\3.3.1-214.v18eb_56b_34920\caffeine-api-3.3.1-214.v18eb_56b_34920.jar;C:\m2\com\github\ben-manes\caffeine\caffeine\3.3.1\caffeine-3.3.1.jar;C:\m2\org\jenkins-ci\plugins\credentials\1521.v1e4763284417\credentials-1521.v1e4763284417.jar;C:\m2\io\jenkins\plugins\commons-lang3-api\3.21.0-122.v6a_ea_4fd34049\commons-lang3-api-3.21.0-122.v6a_ea_4fd34049.jar;C:\m2\org\apache\commons\commons-lang3\3.21.0\commons-lang3-3.21.0.jar;C:\m2\io\jenkins\plugins\commons-text-api\1.15.0-218.va_61573470393\commons-text-api-1.15.0-218.va_61573470393.jar;C:\m2\org\apache\commons\commons-text\1.15.0\commons-text-1.15.0.jar;C:\m2\org\jenkins-ci\plugins\bouncycastle-api\2.30.1.87-312.v7904f076cdfd\bouncycastle-api-2.30.1.87-312.v7904f076cdfd.jar;C:\m2\org\bouncycastle\bcpg-jdk18on\1.87\bcpg-jdk18on-1.87.jar;C:\m2\org\bouncycastle\bcpkix-jdk18on\1.87\bcpkix-jdk18on-1.87.jar;C:\m2\org\bouncycastle\bcprov-jdk18on\1.87\bcprov-jdk18on-1.87.jar;C:\m2\org\bouncycastle\bcutil-jdk18on\1.87\bcutil-jdk18on-1.87.jar;C:\m2\io\jenkins\plugins\ionicons-api\94.vcc3065403257\ionicons-api-94.vcc3065403257.jar;C:\m2\org\jenkins-ci\plugins\mailer\534.v1b_36f5864073\mailer-534.v1b_36f5864073.jar;C:\m2\org\jenkins-ci\plugins\display-url-api\2.226.vff1391f4a_9c4\display-url-api-2.226.vff1391f4a_9c4.jar;C:\m2\org\jenkins-ci\modules\instance-identity\203.v15e81a_1b_7a_38\instance-identity-203.v15e81a_1b_7a_38.jar;C:\m2\io\jenkins\plugins\jakarta-mail-api\2.1.5-1\jakarta-mail-api-2.1.5-1.jar;C:\m2\io\jenkins\plugins\jakarta-activation-api\2.1.4-1\jakarta-activation-api-2.1.4-1.jar;C:\m2\jakarta\activation\jakarta.activation-api\2.1.4\jakarta.activation-api-2.1.4.jar;C:\m2\org\eclipse\angus\angus-activation\2.0.3\angus-activation-2.0.3.jar;C:\m2\jakarta\mail\jakarta.mail-api\2.1.5\jakarta.mail-api-2.1.5.jar;C:\m2\org\eclipse\angus\angus-mail\2.0.5\angus-mail-2.0.5.jar;C:\m2\org\jenkins-ci\plugins\matrix-project\917.v22eda_817646e\matrix-project-917.v22eda_817646e.jar;C:\m2\org\jenkins-ci\plugins\junit\1458.v38661c0638e2\junit-1458.v38661c0638e2.jar;C:\m2\com\pivovarit\parallel-collectors\2.6.1\parallel-collectors-2.6.1.jar;C:\m2\io\jenkins\plugins\bootstrap5-api\5.3.9-1156.va_4c7fef67c56\bootstrap5-api-5.3.9-1156.va_4c7fef67c56.jar;C:\m2\io\jenkins\plugins\checks-api\441.v54e82638ca_71\checks-api-441.v54e82638ca_71.jar;C:\m2\io\jenkins\plugins\echarts-api\6.1.0-1321.v86c4c5114494\echarts-api-6.1.0-1321.v86c4c5114494.jar;C:\m2\io\jenkins\plugins\jquery3-api\3.8.0-763.vde263c2767db_\jquery3-api-3.8.0-763.vde263c2767db_.jar;C:\m2\io\jenkins\plugins\jackson3-api\3.3.0-106.v7fce5d2b_e547\jackson3-api-3.3.0-106.v7fce5d2b_e547.jar;C:\m2\io\jenkins\plugins\snakeyaml-engine-api\3.2-18.v885ed7ff698f\snakeyaml-engine-api-3.2-18.v885ed7ff698f.jar;C:\m2\org\snakeyaml\snakeyaml-engine\3.2\snakeyaml-engine-3.2.jar;C:\m2\tools\jackson\core\jackson-core\3.3.0\jackson-core-3.3.0.jar;C:\m2\tools\jackson\core\jackson-databind\3.3.0\jackson-databind-3.3.0.jar;C:\m2\tools\jackson\dataformat\jackson-dataformat-toml\3.3.0\jackson-dataformat-toml-3.3.0.jar;C:\m2\tools\jackson\dataformat\jackson-dataformat-xml\3.3.0\jackson-dataformat-xml-3.3.0.jar;C:\m2\tools\jackson\dataformat\jackson-dataformat-yaml\3.3.0\jackson-dataformat-yaml-3.3.0.jar;C:\m2\io\jenkins\plugins\plugin-util-api\7.1403.vd380b_c42e90c\plugin-util-api-7.1403.vd380b_c42e90c.jar;C:\m2\org\jenkins-ci\plugins\antisamy-markup-formatter\173.v680e3a_b_69ff3\antisamy-markup-formatter-173.v680e3a_b_69ff3.jar;C:\m2\com\googlecode\owasp-java-html-sanitizer\owasp-java-html-sanitizer\20220608.1\owasp-java-html-sanitizer-20220608.1.jar;C:\m2\org\jenkins-ci\plugins\script-security\1436.1438.v3dc5ef7d16f2\script-security-1436.1438.v3dc5ef7d16f2.jar;C:\m2\org\kohsuke\groovy-sandbox\1.34.2\groovy-sandbox-1.34.2.jar;C:\m2\org\jenkins-ci\plugins\structs\362.va_b_695ef4fdf9\structs-362.va_b_695ef4fdf9.jar;C:\m2\org\jenkins-ci\plugins\variant\70.va_d9f17f859e0\variant-70.va_d9f17f859e0.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-support\1035.v6a_23b_e298a_5d\workflow-support-1035.v6a_23b_e298a_5d.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-step-api\730.vdc9cb_b_1ea_43a_\workflow-step-api-730.vdc9cb_b_1ea_43a_.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-api\1429.v7a_1b_efb_a_f7c5\workflow-api-1429.v7a_1b_efb_a_f7c5.jar;C:\m2\org\jenkins-ci\plugins\scm-api\732.v830c71a_cfed3\scm-api-732.v830c71a_cfed3.jar;C:\m2\io\jenkins\plugins\asm-api\9.11.1-226.vff833a_e4c58e\asm-api-9.11.1-226.vff833a_e4c58e.jar;C:\m2\org\ow2\asm\asm\9.10.1\asm-9.10.1.jar;C:\m2\org\ow2\asm\asm-analysis\9.11.1\asm-analysis-9.11.1.jar;C:\m2\org\ow2\asm\asm-commons\9.11.1\asm-commons-9.11.1.jar;C:\m2\org\ow2\asm\asm-tree\9.11.1\asm-tree-9.11.1.jar;C:\m2\org\ow2\asm\asm-util\9.11.1\asm-util-9.11.1.jar;C:\m2\org\jboss\marshalling\jboss-marshalling-river\2.3.0\jboss-marshalling-river-2.3.0.jar;C:\m2\org\jboss\marshalling\jboss-marshalling\2.3.0\jboss-marshalling-2.3.0.jar;C:\m2\io\jenkins\configuration-as-code\2153.v419360f1db_66\configuration-as-code-2153.v419360f1db_66.jar;C:\m2\io\jenkins\plugins\json-api\20260814-226.v20f9685d642c\json-api-20260814-226.v20f9685d642c.jar;C:\m2\org\json\json\20260814\json-20260814.jar;C:\m2\io\jenkins\plugins\nimbus-jose-jwt-api\10.11-15.v24b_c5b_fddeb_d\nimbus-jose-jwt-api-10.11-15.v24b_c5b_fddeb_d.jar;C:\m2\com\nimbusds\nimbus-jose-jwt\10.11\nimbus-jose-jwt-10.11.jar;C:\m2\io\jenkins\plugins\prism-api\1.30.0-830.v51e96b_cd8df4\prism-api-1.30.0-830.v51e96b_cd8df4.jar;C:\m2\io\jenkins\plugins\font-awesome-api\7.3.1-1013.v0835a_879ec6d\font-awesome-api-7.3.1-1013.v0835a_879ec6d.jar;C:\m2\io\jenkins\plugins\snakeyaml-api\2.7-152.vc672728cf536\snakeyaml-api-2.7-152.vc672728cf536.jar;C:\m2\org\yaml\snakeyaml\2.7\snakeyaml-2.7.jar;C:\m2\io\vavr\vavr\1.1.0\vavr-1.1.0.jar;C:\m2\io\vavr\vavr-match\1.0.0\vavr-match-1.0.0.jar;C:\m2\io\jenkins\configuration-as-code\test-harness\2153.v419360f1db_66\test-harness-2153.v419360f1db_66.jar;C:\m2\com\github\erosb\everit-json-schema\1.14.6\everit-json-schema-1.14.6.jar;C:\m2\commons-validator\commons-validator\1.9.0\commons-validator-1.9.0.jar;C:\m2\commons-digester\commons-digester\2.1\commons-digester-2.1.jar;C:\m2\com\damnhandy\handy-uri-templates\2.1.8\handy-uri-templates-2.1.8.jar;C:\m2\joda-time\joda-time\2.10.2\joda-time-2.10.2.jar;C:\m2\com\google\re2j\re2j\1.8\re2j-1.8.jar;C:\m2\com\github\stefanbirkner\system-rules\1.19.0\system-rules-1.19.0.jar;C:\m2\com\vladsch\flexmark\flexmark-all\0.64.8\flexmark-all-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark\0.64.8\flexmark-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-abbreviation\0.64.8\flexmark-ext-abbreviation-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util\0.64.8\flexmark-util-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-admonition\0.64.8\flexmark-ext-admonition-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-anchorlink\0.64.8\flexmark-ext-anchorlink-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-aside\0.64.8\flexmark-ext-aside-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-attributes\0.64.8\flexmark-ext-attributes-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-autolink\0.64.8\flexmark-ext-autolink-0.64.8.jar;C:\m2\org\nibor\autolink\autolink\0.6.0\autolink-0.6.0.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-definition\0.64.8\flexmark-ext-definition-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-emoji\0.64.8\flexmark-ext-emoji-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-enumerated-reference\0.64.8\flexmark-ext-enumerated-reference-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-escaped-character\0.64.8\flexmark-ext-escaped-character-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-footnotes\0.64.8\flexmark-ext-footnotes-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-gfm-issues\0.64.8\flexmark-ext-gfm-issues-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-gfm-strikethrough\0.64.8\flexmark-ext-gfm-strikethrough-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-gfm-tasklist\0.64.8\flexmark-ext-gfm-tasklist-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-gfm-users\0.64.8\flexmark-ext-gfm-users-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-gitlab\0.64.8\flexmark-ext-gitlab-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-jekyll-front-matter\0.64.8\flexmark-ext-jekyll-front-matter-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-jekyll-tag\0.64.8\flexmark-ext-jekyll-tag-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-media-tags\0.64.8\flexmark-ext-media-tags-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-resizable-image\0.64.8\flexmark-ext-resizable-image-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-macros\0.64.8\flexmark-ext-macros-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-ins\0.64.8\flexmark-ext-ins-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-xwiki-macros\0.64.8\flexmark-ext-xwiki-macros-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-superscript\0.64.8\flexmark-ext-superscript-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-tables\0.64.8\flexmark-ext-tables-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-toc\0.64.8\flexmark-ext-toc-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-typographic\0.64.8\flexmark-ext-typographic-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-wikilink\0.64.8\flexmark-ext-wikilink-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-yaml-front-matter\0.64.8\flexmark-ext-yaml-front-matter-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-ext-youtube-embedded\0.64.8\flexmark-ext-youtube-embedded-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-html2md-converter\0.64.8\flexmark-html2md-converter-0.64.8.jar;C:\m2\org\jsoup\jsoup\1.15.4\jsoup-1.15.4.jar;C:\m2\com\vladsch\flexmark\flexmark-jira-converter\0.64.8\flexmark-jira-converter-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-pdf-converter\0.64.8\flexmark-pdf-converter-0.64.8.jar;C:\m2\com\ibm\icu\icu4j\72.1\icu4j-72.1.jar;C:\m2\com\openhtmltopdf\openhtmltopdf-core\1.0.10\openhtmltopdf-core-1.0.10.jar;C:\m2\com\openhtmltopdf\openhtmltopdf-pdfbox\1.0.10\openhtmltopdf-pdfbox-1.0.10.jar;C:\m2\org\apache\pdfbox\pdfbox\2.0.24\pdfbox-2.0.24.jar;C:\m2\org\apache\pdfbox\fontbox\2.0.24\fontbox-2.0.24.jar;C:\m2\org\apache\pdfbox\xmpbox\2.0.24\xmpbox-2.0.24.jar;C:\m2\de\rototor\pdfbox\graphics2d\0.32\graphics2d-0.32.jar;C:\m2\com\openhtmltopdf\openhtmltopdf-rtl-support\1.0.10\openhtmltopdf-rtl-support-1.0.10.jar;C:\m2\com\vladsch\flexmark\flexmark-profile-pegdown\0.64.8\flexmark-profile-pegdown-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-ast\0.64.8\flexmark-util-ast-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-builder\0.64.8\flexmark-util-builder-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-collection\0.64.8\flexmark-util-collection-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-data\0.64.8\flexmark-util-data-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-dependency\0.64.8\flexmark-util-dependency-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-format\0.64.8\flexmark-util-format-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-html\0.64.8\flexmark-util-html-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-misc\0.64.8\flexmark-util-misc-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-options\0.64.8\flexmark-util-options-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-sequence\0.64.8\flexmark-util-sequence-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-util-visitor\0.64.8\flexmark-util-visitor-0.64.8.jar;C:\m2\com\vladsch\flexmark\flexmark-youtrack-converter\0.64.8\flexmark-youtrack-converter-0.64.8.jar;C:\m2\org\jenkins-ci\plugins\jackson2-api\2.22.4-449.v4ee9f4ec4123\jackson2-api-2.22.4-449.v4ee9f4ec4123.jar;C:\m2\io\jenkins\plugins\jackson-annotations2-api\2.23-28.v3db_d0f5f2387\jackson-annotations2-api-2.23-28.v3db_d0f5f2387.jar;C:\m2\com\fasterxml\jackson\core\jackson-annotations\2.23\jackson-annotations-2.23.jar;C:\m2\com\fasterxml\jackson\core\jackson-databind\2.22.4\jackson-databind-2.22.4.jar;C:\m2\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.22.4\jackson-datatype-jsr310-2.22.4.jar;C:\m2\com\fasterxml\jackson\datatype\jackson-datatype-jdk8\2.22.4\jackson-datatype-jdk8-2.22.4.jar;C:\m2\com\fasterxml\jackson\datatype\jackson-datatype-json-org\2.22.4\jackson-datatype-json-org-2.22.4.jar;C:\m2\com\fasterxml\jackson\module\jackson-module-parameter-names\2.22.4\jackson-module-parameter-names-2.22.4.jar;C:\m2\com\fasterxml\jackson\core\jackson-core\2.22.4\jackson-core-2.22.4.jar;C:\m2\com\fasterxml\jackson\module\jackson-module-jaxb-annotations\2.22.4\jackson-module-jaxb-annotations-2.22.4.jar;C:\m2\com\fasterxml\jackson\module\jackson-module-jakarta-xmlbind-annotations\2.22.4\jackson-module-jakarta-xmlbind-annotations-2.22.4.jar;C:\m2\com\fasterxml\jackson\dataformat\jackson-dataformat-cbor\2.22.4\jackson-dataformat-cbor-2.22.4.jar;C:\m2\com\fasterxml\jackson\dataformat\jackson-dataformat-csv\2.22.4\jackson-dataformat-csv-2.22.4.jar;C:\m2\com\fasterxml\jackson\dataformat\jackson-dataformat-xml\2.22.4\jackson-dataformat-xml-2.22.4.jar;C:\m2\io\jenkins\plugins\woodstox-core-api\7.3.0-16.v017f30ed004c\woodstox-core-api-7.3.0-16.v017f30ed004c.jar;C:\m2\com\fasterxml\woodstox\woodstox-core\7.3.0\woodstox-core-7.3.0.jar;C:\m2\org\codehaus\woodstox\stax2-api\4.3.1\stax2-api-4.3.1.jar;C:\m2\com\fasterxml\jackson\dataformat\jackson-dataformat-yaml\2.22.4\jackson-dataformat-yaml-2.22.4.jar;C:\m2\com\fasterxml\jackson\dataformat\jackson-dataformat-toml\2.22.4\jackson-dataformat-toml-2.22.4.jar;C:\m2\io\jenkins\plugins\javax-activation-api\1.2.0-8\javax-activation-api-1.2.0-8.jar;C:\m2\com\sun\activation\javax.activation\1.2.0\javax.activation-1.2.0.jar;C:\m2\io\jenkins\plugins\jaxb\2.3.9-143.v5979df3304e6\jaxb-2.3.9-143.v5979df3304e6.jar;C:\m2\javax\xml\bind\jaxb-api\2.3.1\jaxb-api-2.3.1.jar;C:\m2\io\jenkins\plugins\jakarta-xml-bind-api\4.0.9-19.v2b_a_5b_44d9a_1c\jakarta-xml-bind-api-4.0.9-19.v2b_a_5b_44d9a_1c.jar;C:\m2\com\sun\xml\bind\jaxb-impl\4.0.9\jaxb-impl-4.0.9.jar;C:\m2\com\sun\xml\bind\jaxb-core\4.0.9\jaxb-core-4.0.9.jar;C:\m2\jakarta\xml\bind\jakarta.xml.bind-api\4.0.5\jakarta.xml.bind-api-4.0.5.jar;C:\m2\org\jenkins-ci\plugins\mock-slave\217.v67c790ca_a_c31\mock-slave-217.v67c790ca_a_c31.jar;C:\m2\org\jenkins-ci\plugins\durable-task\686.v80ff80875b_82\durable-task-686.v80ff80875b_82.jar;C:\m2\io\jenkins\plugins\lib-durable-task\91.v991f7ef418ee\lib-durable-task-91.v991f7ef418ee.jar;C:\m2\org\jenkins-ci\plugins\pipeline-build-step\605.v00486e8f4b_3e\pipeline-build-step-605.v00486e8f4b_3e.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-basic-steps\1129.v60e3c7e6654d\workflow-basic-steps-1129.v60e3c7e6654d.jar;C:\m2\org\jenkins-ci\plugins\apache-httpcomponents-client-4-api\4.5.14-269.vfa_2321039a_83\apache-httpcomponents-client-4-api-4.5.14-269.vfa_2321039a_83.jar;C:\m2\org\apache\httpcomponents\fluent-hc\4.5.14\fluent-hc-4.5.14.jar;C:\m2\org\apache\httpcomponents\httpasyncclient\4.1.5\httpasyncclient-4.1.5.jar;C:\m2\org\apache\httpcomponents\httpasyncclient-cache\4.1.5\httpasyncclient-cache-4.1.5.jar;C:\m2\org\apache\httpcomponents\httpclient\4.5.14\httpclient-4.5.14.jar;C:\m2\org\apache\httpcomponents\httpclient-cache\4.5.14\httpclient-cache-4.5.14.jar;C:\m2\org\apache\httpcomponents\httpcore\4.4.16\httpcore-4.4.16.jar;C:\m2\org\apache\httpcomponents\httpcore-nio\4.4.16\httpcore-nio-4.4.16.jar;C:\m2\org\apache\httpcomponents\httpmime\4.5.14\httpmime-4.5.14.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-durable-task-step\1479.v56e587f413a_7\workflow-durable-task-step-1479.v56e587f413a_7.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-cps\4403.4405.va_b_cdb_b_d0b_89f\workflow-cps-4403.4405.va_b_cdb_b_d0b_89f.jar;C:\m2\com\cloudbees\diff4j\1.3\diff4j-1.3.jar;C:\m2\com\cloudbees\groovy-cps\4403.4405.va_b_cdb_b_d0b_89f\groovy-cps-4403.4405.va_b_cdb_b_d0b_89f.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-scm-step\487.v41313a_96b_65d\workflow-scm-step-487.v41313a_96b_65d.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-job\1624.ve973eb_34e031\workflow-job-1624.ve973eb_34e031.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-support\1035.v6a_23b_e298a_5d\workflow-support-1035.v6a_23b_e298a_5d-tests.jar;C:\m2\org\jenkinsci\plugins\pipeline-model-definition\2.2293.v6e7193cec599\pipeline-model-definition-2.2293.v6e7193cec599.jar;C:\m2\org\jenkinsci\plugins\pipeline-model-api\2.2293.v6e7193cec599\pipeline-model-api-2.2293.v6e7193cec599.jar;C:\m2\com\github\java-json-tools\json-schema-validator\2.2.14\json-schema-validator-2.2.14.jar;C:\m2\com\github\java-json-tools\jackson-coreutils-equivalence\1.0\jackson-coreutils-equivalence-1.0.jar;C:\m2\com\github\java-json-tools\jackson-coreutils\2.0\jackson-coreutils-2.0.jar;C:\m2\com\github\java-json-tools\msg-simple\1.2\msg-simple-1.2.jar;C:\m2\com\github\java-json-tools\btf\1.3\btf-1.3.jar;C:\m2\com\github\java-json-tools\json-schema-core\1.2.14\json-schema-core-1.2.14.jar;C:\m2\com\github\java-json-tools\uri-template\0.10\uri-template-0.10.jar;C:\m2\org\mozilla\rhino\1.7.7.2\rhino-1.7.7.2.jar;C:\m2\com\sun\mail\mailapi\1.6.2\mailapi-1.6.2.jar;C:\m2\com\googlecode\libphonenumber\libphonenumber\8.11.1\libphonenumber-8.11.1.jar;C:\m2\io\jenkins\plugins\joda-time-api\2.15.1-211.ve499f52b_da_33\joda-time-api-2.15.1-211.ve499f52b_da_33.jar;C:\m2\org\jenkinsci\plugins\pipeline-model-extensions\2.2293.v6e7193cec599\pipeline-model-extensions-2.2293.v6e7193cec599.jar;C:\m2\org\jenkinsci\plugins\pipeline-stage-tags-metadata\2.2293.v6e7193cec599\pipeline-stage-tags-metadata-2.2293.v6e7193cec599.jar;C:\m2\org\jenkins-ci\plugins\workflow\workflow-multibranch\842.v3a_b_59b_57b_e6e\workflow-multibranch-842.v3a_b_59b_57b_e6e.jar;C:\m2\org\jenkins-ci\plugins\branch-api\2.1303.v9f3b_95dc329d\branch-api-2.1303.v9f3b_95dc329d.jar;C:\m2\org\jenkins-ci\plugins\cloudbees-folder\6.1107.v31f8955765c8\cloudbees-folder-6.1107.v31f8955765c8.jar;C:\m2\org\jenkins-ci\plugins\pipeline-stage-step\345.va_96187909426\pipeline-stage-step-345.va_96187909426.jar;C:\m2\org\jenkins-ci\plugins\credentials-binding\728.v902a_273b_8947\credentials-binding-728.v902a_273b_8947.jar;C:\m2\org\jenkins-ci\plugins\plain-credentials\199.v9f8e1f741799\plain-credentials-199.v9f8e1f741799.jar;C:\m2\org\jenkins-ci\plugins\ssh-credentials\372.va_250881b_08cd\ssh-credentials-372.va_250881b_08cd.jar;C:\m2\io\jenkins\plugins\pipeline-groovy-lib\806.v408277b_33d1d\pipeline-groovy-lib-806.v408277b_33d1d.jar;C:\m2\org\apache\ivy\ivy\2.5.3\ivy-2.5.3.jar;C:\m2\org\jenkins-ci\plugins\pipeline-input-step\568.v0c9db_2652741\pipeline-input-step-568.v0c9db_2652741.jar;C:\m2\org\mockito\mockito-junit-jupiter\5.24.0\mockito-junit-jupiter-5.24.0.jar;C:\m2\org\mockito\mockito-core\5.24.0\mockito-core-5.24.0.jar;C:\m2\net\bytebuddy\byte-buddy\1.17.7\byte-buddy-1.17.7.jar;C:\m2\net\bytebuddy\byte-buddy-agent\1.17.7\byte-buddy-agent-1.17.7.jar;C:\m2\org\objenesis\objenesis\3.3\objenesis-3.3.jar;C:\m2\org\junit\jupiter\junit-jupiter-api\6.1.3\junit-jupiter-api-6.1.3.jar;C:\m2\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;C:\m2\org\junit\platform\junit-platform-commons\6.1.3\junit-platform-commons-6.1.3.jar;C:\m2\uk\org\webcompere\system-stubs-jupiter\2.1.8\system-stubs-jupiter-2.1.8.jar;C:\m2\uk\org\webcompere\system-stubs-core\2.1.8\system-stubs-core-2.1.8.jar;C:\m2\org\jenkins-ci\main\jenkins-core\2.568.3\jenkins-core-2.568.3.jar;C:\m2\org\jenkins-ci\main\cli\2.568.3\cli-2.568.3.jar;C:\m2\org\jenkins-ci\main\remoting\3355.3357.v931d3c992987\remoting-3355.3357.v931d3c992987.jar;C:\m2\args4j\args4j\2.37\args4j-2.37.jar;C:\m2\com\github\spotbugs\spotbugs-annotations\4.9.8\spotbugs-annotations-4.9.8.jar;C:\m2\com\google\guava\guava\33.6.0-jre\guava-33.6.0-jre.jar;C:\m2\com\google\guava\failureaccess\1.0.3\failureaccess-1.0.3.jar;C:\m2\com\google\guava\listenablefuture\9999.0-empty-to-avoid-conflict-with-guava\listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar;C:\m2\com\google\inject\guice\6.0.0\guice-6.0.0.jar;C:\m2\javax\inject\javax.inject\1\javax.inject-1.jar;C:\m2\jakarta\inject\jakarta.inject-api\2.0.1\jakarta.inject-api-2.0.1.jar;C:\m2\com\sun\xml\txw2\txw2\20110809\txw2-20110809.jar;C:\m2\relaxngDatatype\relaxngDatatype\20020414\relaxngDatatype-20020414.jar;C:\m2\com\thoughtworks\xstream\xstream\1.4.21\xstream-1.4.21.jar;C:\m2\io\github\x-stream\mxparser\1.2.2\mxparser-1.2.2.jar;C:\m2\commons-beanutils\commons-beanutils\1.11.0\commons-beanutils-1.11.0.jar;C:\m2\commons-codec\commons-codec\1.22.0\commons-codec-1.22.0.jar;C:\m2\commons-collections\commons-collections\3.2.2\commons-collections-3.2.2.jar;C:\m2\commons-io\commons-io\2.22.0\commons-io-2.22.0.jar;C:\m2\commons-lang\commons-lang\2.6\commons-lang-2.6.jar;C:\m2\io\jenkins\tools\bridge-method-annotation\1.32\bridge-method-annotation-1.32.jar;C:\m2\jakarta\servlet\jsp\jstl\jakarta.servlet.jsp.jstl-api\2.0.0\jakarta.servlet.jsp.jstl-api-2.0.0.jar;C:\m2\jaxen\jaxen\2.0.4\jaxen-2.0.4.jar;C:\m2\jline\jline\2.14.6\jline-2.14.6.jar;C:\m2\net\java\dev\jna\jna\5.18.1\jna-5.18.1.jar;C:\m2\net\java\sezpoz\sezpoz\1.13\sezpoz-1.13.jar;C:\m2\net\jcip\jcip-annotations\1.0\jcip-annotations-1.0.jar;C:\m2\org\antlr\antlr4-runtime\4.13.2\antlr4-runtime-4.13.2.jar;C:\m2\org\apache\ant\ant\1.10.17\ant-1.10.17.jar;C:\m2\org\apache\ant\ant-launcher\1.10.17\ant-launcher-1.10.17.jar;C:\m2\org\apache\commons\commons-fileupload2-core\2.0.0-M5\commons-fileupload2-core-2.0.0-M5.jar;C:\m2\org\apache\commons\commons-fileupload2-jakarta-servlet5\2.0.0-M5\commons-fileupload2-jakarta-servlet5-2.0.0-M5.jar;C:\m2\org\codehaus\groovy\groovy-all\2.4.21\groovy-all-2.4.21.jar;C:\m2\org\fusesource\jansi\jansi\1.11\jansi-1.11.jar;C:\m2\org\jenkins-ci\annotation-indexer\1.213.v92788b_1f0a_21\annotation-indexer-1.213.v92788b_1f0a_21.jar;C:\m2\org\jenkins-ci\commons-jelly-tags-fmt\1.1-jenkins-20260418\commons-jelly-tags-fmt-1.1-jenkins-20260418.jar;C:\m2\org\jenkins-ci\commons-jelly\1.1-jenkins-20260418\commons-jelly-1.1-jenkins-20260418.jar;C:\m2\org\jenkins-ci\commons-jelly-tags-xml\1.1-jenkins-20260418\commons-jelly-tags-xml-1.1-jenkins-20260418.jar;C:\m2\org\jenkins-ci\commons-jexl\1.1-jenkins-20111212\commons-jexl-1.1-jenkins-20111212.jar;C:\m2\org\jenkins-ci\crypto-util\1.11\crypto-util-1.11.jar;C:\m2\org\jenkins-ci\memory-monitor\1.13\memory-monitor-1.13.jar;C:\m2\org\jenkins-ci\symbol-annotation\1.26\symbol-annotation-1.26.jar;C:\m2\org\jenkins-ci\task-reactor\1.10\task-reactor-1.10.jar;C:\m2\org\jenkins-ci\version-number\1.14\version-number-1.14.jar;C:\m2\org\jenkins-ci\main\websocket-spi\2.568.3\websocket-spi-2.568.3.jar;C:\m2\org\jfree\jfreechart\1.0.19\jfreechart-1.0.19.jar;C:\m2\org\jfree\jcommon\1.0.23\jcommon-1.0.23.jar;C:\m2\org\jvnet\hudson\commons-jelly-tags-define\1.1-jenkins-20260418\commons-jelly-tags-define-1.1-jenkins-20260418.jar;C:\m2\org\jvnet\localizer\localizer\1.31\localizer-1.31.jar;C:\m2\org\jvnet\winp\winp\1.31\winp-1.31.jar;C:\m2\org\kohsuke\access-modifier-annotation\1.35\access-modifier-annotation-1.35.jar;C:\m2\org\kohsuke\windows-package-checker\1.2\windows-package-checker-1.2.jar;C:\m2\org\kohsuke\stapler\json-lib\2.4-jenkins-15\json-lib-2.4-jenkins-15.jar;C:\m2\org\kohsuke\stapler\stapler\2088.2093.vd7c3e58008a_6\stapler-2088.2093.vd7c3e58008a_6.jar;C:\m2\jakarta\annotation\jakarta.annotation-api\3.0.0\jakarta.annotation-api-3.0.0.jar;C:\m2\javax\annotation\javax.annotation-api\1.3.2\javax.annotation-api-1.3.2.jar;C:\m2\org\eclipse\jetty\toolchain\jetty-servlet-api\4.0.9\jetty-servlet-api-4.0.9.jar;C:\m2\org\jvnet\tiger-types\2.2\tiger-types-2.2.jar;C:\m2\org\kohsuke\stapler\stapler-adjunct-codemirror\1.3\stapler-adjunct-codemirror-1.3.jar;C:\m2\org\kohsuke\stapler\stapler-groovy\2088.2093.vd7c3e58008a_6\stapler-groovy-2088.2093.vd7c3e58008a_6.jar;C:\m2\org\kohsuke\stapler\stapler-jelly\2088.2093.vd7c3e58008a_6\stapler-jelly-2088.2093.vd7c3e58008a_6.jar;C:\m2\org\dom4j\dom4j\2.2.0\dom4j-2.2.0.jar;C:\m2\org\slf4j\jcl-over-slf4j\2.0.18\jcl-over-slf4j-2.0.18.jar;C:\m2\org\slf4j\slf4j-api\2.0.18\slf4j-api-2.0.18.jar;C:\m2\org\slf4j\log4j-over-slf4j\2.0.18\log4j-over-slf4j-2.0.18.jar;C:\m2\org\springframework\security\spring-security-web\7.1.0\spring-security-web-7.1.0.jar;C:\m2\org\springframework\security\spring-security-core\7.1.0\spring-security-core-7.1.0.jar;C:\m2\org\springframework\security\spring-security-crypto\7.1.0\spring-security-crypto-7.1.0.jar;C:\m2\org\springframework\spring-core\7.0.8\spring-core-7.0.8.jar;C:\m2\org\springframework\spring-aop\7.0.8\spring-aop-7.0.8.jar;C:\m2\org\springframework\spring-beans\7.0.8\spring-beans-7.0.8.jar;C:\m2\org\springframework\spring-context\7.0.8\spring-context-7.0.8.jar;C:\m2\org\springframework\spring-expression\7.0.8\spring-expression-7.0.8.jar;C:\m2\org\springframework\spring-web\7.0.8\spring-web-7.0.8.jar;C:\m2\xpp3\xpp3\1.1.4c\xpp3-1.1.4c.jar;C:\m2\org\jenkins-ci\main\jenkins-war\2.568.3\jenkins-war-2.568.3.war;C:\m2\org\jenkins-ci\main\websocket-jetty12-ee9\2.568.3\websocket-jetty12-ee9-2.568.3.jar;C:\m2\org\slf4j\slf4j-jdk14\2.0.18\slf4j-jdk14-2.0.18.jar;C:\m2\jakarta\servlet\jakarta.servlet-api\5.0.0\jakarta.servlet-api-5.0.0.jar;C:\m2\commons-logging\commons-logging\1.3.6\commons-logging-1.3.6.jar;C:\m2\org\jenkins-ci\main\jenkins-test-harness\2587.v9791b_4544b_b_2\jenkins-test-harness-2587.v9791b_4544b_b_2.jar;C:\m2\io\jenkins\lib\support-log-formatter\123.v72513b_f61500\support-log-formatter-123.v72513b_f61500.jar;C:\m2\io\jenkins\test\fips\fips-bundle-test\31.va_249066133ed\fips-bundle-test-31.va_249066133ed.jar;C:\m2\org\kohsuke\metainf-services\metainf-services\1.11\metainf-services-1.11.jar;C:\m2\junit\junit\4.13.2\junit-4.13.2.jar;C:\m2\org\hamcrest\hamcrest-core\3.0\hamcrest-core-3.0.jar;C:\m2\org\eclipse\jetty\jetty-security\12.1.13\jetty-security-12.1.13.jar;C:\m2\org\eclipse\jetty\jetty-server\12.1.13\jetty-server-12.1.13.jar;C:\m2\org\eclipse\jetty\jetty-http\12.1.13\jetty-http-12.1.13.jar;C:\m2\org\eclipse\jetty\jetty-io\12.1.13\jetty-io-12.1.13.jar;C:\m2\org\eclipse\jetty\ee10\jetty-ee10-webapp\12.1.13\jetty-ee10-webapp-12.1.13.jar;C:\m2\org\eclipse\jetty\jetty-session\12.1.13\jetty-session-12.1.13.jar;C:\m2\org\eclipse\jetty\jetty-xml\12.1.13\jetty-xml-12.1.13.jar;C:\m2\org\eclipse\jetty\jetty-util\12.1.13\jetty-util-12.1.13.jar;C:\m2\org\eclipse\jetty\ee\jetty-ee-webapp\12.1.13\jetty-ee-webapp-12.1.13.jar;C:\m2\org\eclipse\jetty\ee10\jetty-ee10-servlet\12.1.13\jetty-ee10-servlet-12.1.13.jar;C:\m2\org\eclipse\jetty\ee10\websocket\jetty-ee10-websocket-jetty-server\12.1.13\jetty-ee10-websocket-jetty-server-12.1.13.jar;C:\m2\org\eclipse\jetty\ee10\websocket\jetty-ee10-websocket-servlet\12.1.13\jetty-ee10-websocket-servlet-12.1.13.jar;C:\m2\org\eclipse\jetty\websocket\jetty-websocket-core-server\12.1.13\jetty-websocket-core-server-12.1.13.jar;C:\m2\org\eclipse\jetty\websocket\jetty-websocket-jetty-api\12.1.13\jetty-websocket-jetty-api-12.1.13.jar;C:\m2\org\eclipse\jetty\websocket\jetty-websocket-jetty-common\12.1.13\jetty-websocket-jetty-common-12.1.13.jar;C:\m2\org\eclipse\jetty\websocket\jetty-websocket-core-common\12.1.13\jetty-websocket-core-common-12.1.13.jar;C:\m2\org\eclipse\jetty\websocket\jetty-websocket-jetty-server\12.1.13\jetty-websocket-jetty-server-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\jetty-ee9-webapp\12.1.13\jetty-ee9-webapp-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\jetty-ee9-servlet\12.1.13\jetty-ee9-servlet-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\jetty-ee9-nested\12.1.13\jetty-ee9-nested-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\jetty-ee9-security\12.1.13\jetty-ee9-security-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\websocket\jetty-ee9-websocket-jetty-server\12.1.13\jetty-ee9-websocket-jetty-server-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\websocket\jetty-ee9-websocket-jetty-api\12.1.13\jetty-ee9-websocket-jetty-api-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\websocket\jetty-ee9-websocket-jetty-common\12.1.13\jetty-ee9-websocket-jetty-common-12.1.13.jar;C:\m2\org\eclipse\jetty\ee9\websocket\jetty-ee9-websocket-servlet\12.1.13\jetty-ee9-websocket-servlet-12.1.13.jar;C:\m2\org\hamcrest\hamcrest\3.0\hamcrest-3.0.jar;C:\m2\org\jenkins-ci\main\jenkins-test-harness-htmlunit\236.v41eed21a_0b_16\jenkins-test-harness-htmlunit-236.v41eed21a_0b_16.jar;C:\m2\org\junit\jupiter\junit-jupiter-params\6.1.3\junit-jupiter-params-6.1.3.jar;C:\m2\org\junit\platform\junit-platform-suite\6.1.3\junit-platform-suite-6.1.3.jar;C:\m2\org\junit\platform\junit-platform-suite-api\6.1.3\junit-platform-suite-api-6.1.3.jar;C:\m2\org\junit\platform\junit-platform-suite-engine\6.1.3\junit-platform-suite-engine-6.1.3.jar;C:\m2\org\junit\platform\junit-platform-launcher\6.1.3\junit-platform-launcher-6.1.3.jar;C:\m2\org\netbeans\modules\org-netbeans-insane\RELEASE200\org-netbeans-insane-RELEASE200.jar;C:\m2\org\openjdk\jmh\jmh-core\1.37\jmh-core-1.37.jar;C:\m2\net\sf\jopt-simple\jopt-simple\5.0.4\jopt-simple-5.0.4.jar;C:\m2\org\apache\commons\commons-math3\3.6.1\commons-math3-3.6.1.jar;C:\m2\org\openjdk\jmh\jmh-generator-annprocess\1.37\jmh-generator-annprocess-1.37.jar;C:\m2\org\jenkins-ci\test-annotations\127.v2f87da_3ce079\test-annotations-127.v2f87da_3ce079.jar;C:\m2\org\junit\jupiter\junit-jupiter\6.1.3\junit-jupiter-6.1.3.jar;C:\m2\org\junit\jupiter\junit-jupiter-engine\6.1.3\junit-jupiter-engine-6.1.3.jar;C:\m2\org\junit\vintage\junit-vintage-engine\6.1.3\junit-vintage-engine-6.1.3.jar;C:\m2\org\junit\platform\junit-platform-engine\6.1.3\junit-platform-engine-6.1.3.jar;C:\m2\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;C:\m2\org\jspecify\jspecify\1.0.0\jspecify-1.0.0.jar"/>
+    <property name="sun.cpu.endian" value="little"/>
+    <property name="mail.smtps.sendpartial" value="true"/>
+    <property name="user.home" value="C:\Users\ContainerAdministrator"/>
+    <property name="user.language" value="en"/>
+    <property name="java.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.version.date" value="2026-04-21"/>
+    <property name="java.home" value="C:\openjdk-21"/>
+    <property name="surefire.forkNumber" value="1"/>
+    <property name="file.separator" value="\"/>
+    <property name="basedir" value="C:\src\lrp"/>
+    <property name="style.color" value="never"/>
+    <property name="java.vm.compressedOopsMode" value="32-bit"/>
+    <property name="line.separator" value="&#10;"/>
+    <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.specification.name" value="Java Platform API Specification"/>
+    <property name="java.awt.headless" value="true"/>
+    <property name="org.eclipse.jetty.server.Request.maxFormContentSize" value="-1"/>
+    <property name="surefire.real.class.path" value="C:\t\surefire8910515140187390488\surefirebooter-20261220122544246_599.jar"/>
+    <property name="user.script" value=""/>
+    <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
+    <property name="changelist.format" value="%d.v%s"/>
+    <property name="java.runtime.version" value="21.0.11+10-LTS"/>
+    <property name="user.name" value="ContainerAdministrator"/>
+    <property name="stdout.encoding" value="Cp1252"/>
+    <property name="path.separator" value=";"/>
+    <property name="os.version" value="10.0"/>
+    <property name="java.runtime.name" value="OpenJDK Runtime Environment"/>
+    <property name="file.encoding" value="UTF-8"/>
+    <property name="jnidispatch.path" value="C:\src\lrp\target\tmp\jna--222008340\jna15953169315455426555.dll"/>
+    <property name="java.vm.name" value="OpenJDK 64-Bit Server VM"/>
+    <property name="java.vendor.version" value="Temurin-21.0.11+10"/>
+    <property name="mail.smtp.sendpartial" value="true"/>
+    <property name="localRepository" value="C:\m2"/>
+    <property name="jna.loaded" value="true"/>
+    <property name="java.vendor.url.bug" value="https://github.com/adoptium/adoptium-support/issues"/>
+    <property name="jetty.git.hash" value="e99386749a0a4888cd9b555ffc96a476fd48d94e"/>
+    <property name="java.io.tmpdir" value="C:\src\lrp\target/tmp"/>
+    <property name="java.version" value="21.0.11"/>
+    <property name="user.dir" value="C:\src\lrp"/>
+    <property name="os.arch" value="amd64"/>
+    <property name="jenkins.model.Jenkins.SHOW_STACK_TRACE" value="true"/>
+    <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
+    <property name="sun.os.patch.level" value=""/>
+    <property name="native.encoding" value="Cp1252"/>
+    <property name="java.library.path" value="C:\openjdk-21\bin;C:\Windows\Sun\Java\bin;C:\Windows\system32;C:\Windows;C:\tools\maven\bin;C:\tools\git\cmd;C:\openjdk-21\bin;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0\;C:\Windows\System32\OpenSSH\;C:\Users\ContainerAdministrator\AppData\Local\Microsoft\WindowsApps;."/>
+    <property name="java.vm.info" value="mixed mode, emulated-client"/>
+    <property name="stderr.encoding" value="Cp1252"/>
+    <property name="java.vendor" value="Eclipse Adoptium"/>
+    <property name="java.vm.version" value="21.0.11+10-LTS"/>
+    <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
+    <property name="maven.repo.local" value="C:\m2"/>
+    <property name="java.class.version" value="65.0"/>
+  </properties>
+  <testcase name="actionButtonsFollowPermissions" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="38.46">
+    <system-err><![CDATA[   0.592 [id=1]	INFO	o.jvnet.hudson.test.WarExploder#explode: Picking up existing exploded jenkins.war at C:\src\lrp\target\jenkins-for-test
+   2.237 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:50486/jenkins/
+   3.618 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   4.116 [id=46]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+  11.924 [id=46]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+  11.924 [id=47]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h6678592797509119534\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+  16.335 [id=47]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+  16.367 [id=44]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+  16.410 [id=51]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+  17.781 [id=47]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+  17.906 [id=47]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+  17.906 [id=44]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+  17.906 [id=49]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+  17.922 [id=51]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+  17.951 [id=51]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+  37.019 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  37.067 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  37.156 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h6678592797509119534
+]]></system-err>
+  </testcase>
+  <testcase name="actionButtonsFollowState" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="16.806">
+    <system-err><![CDATA[   0.430 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:50634/jenkins/
+   1.258 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.272 [id=120]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.277 [id=120]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.284 [id=124]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h1605647774111468241\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   1.837 [id=121]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   1.837 [id=121]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   1.837 [id=130]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   2.631 [id=130]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   2.677 [id=130]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   2.683 [id=130]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   2.686 [id=129]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   2.688 [id=130]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   2.704 [id=123]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+   2.766 [id=1]	INFO	o.j.p.l.LockableResourcesManager#reserve: reserve() called user='someone-else' resources=[printer-1] reason='null'
+   2.766 [id=1]	INFO	o.j.p.l.LockableResourcesManager#reserve: reserve() succeeded user='someone-else' resources=[printer-1]
+  16.658 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  16.684 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  16.782 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h1605647774111468241
+]]></system-err>
+  </testcase>
+  <testcase name="actionPostsToRootActionAndReturnsToDetailPage" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="13.274">
+    <system-err><![CDATA[   0.421 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:50720/jenkins/
+   1.043 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.059 [id=174]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.059 [id=174]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.073 [id=181]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h6544715898448308522\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   1.387 [id=180]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   1.393 [id=184]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   1.393 [id=181]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   2.347 [id=178]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   2.378 [id=182]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   2.381 [id=184]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   2.382 [id=176]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   2.383 [id=184]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   2.409 [id=179]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+  12.042 [id=164]	INFO	o.j.p.l.a.LockableResourcesRootAction#doReserve: doReserve called for resources=[printer-1] reason='null' fromIP=127.0.0.1
+  12.042 [id=164]	INFO	o.j.p.l.LockableResourcesManager#reserve: reserve() called user='admin' resources=[printer-1] reason='null'
+  12.042 [id=164]	INFO	o.j.p.l.LockableResourcesManager#reserve: reserve() succeeded user='admin' resources=[printer-1]
+  12.042 [id=164]	INFO	o.j.p.l.a.LockableResourcesRootAction#doReserve: doReserve succeeded for user='admin' resources=[printer-1]
+  13.087 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  13.127 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  13.249 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h6544715898448308522
+]]></system-err>
+  </testcase>
+  <testcase name="backLinkPointsToMainPage" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="13.123">
+    <system-err><![CDATA[   0.574 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:50749/jenkins/
+   1.365 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.381 [id=229]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.398 [id=229]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.398 [id=229]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h15543291279294150215\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   1.776 [id=230]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   1.776 [id=237]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   1.791 [id=237]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   2.417 [id=235]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   2.445 [id=231]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   2.445 [id=228]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   2.445 [id=233]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   2.457 [id=228]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   2.479 [id=230]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+  12.945 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  12.968 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  13.107 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h15543291279294150215
+]]></system-err>
+  </testcase>
+  <testcase name="holderLineShowsSharedHold" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="35.624">
+    <system-err><![CDATA[   0.666 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:50763/jenkins/
+   1.407 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.423 [id=282]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.438 [id=282]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.438 [id=283]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h2046848294946969009\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   1.782 [id=286]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   1.798 [id=286]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   1.798 [id=289]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   1.809 [id=282]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   5.485 [id=282]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   5.485 [id=281]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   5.492 [id=285]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   5.493 [id=285]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   5.499 [id=289]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+   5.733 [id=1]	INFO	o.j.p.w.t.s.SemaphoreStep$State#get: Initializing state in C:\src\lrp\target\tmp\j h2046848294946969009
+  16.673 [id=316]	INFO	o.j.p.w.t.s.SemaphoreStep$Execution#start: Blocking child/1
+  32.634 [id=1]	INFO	o.j.p.w.test.steps.SemaphoreStep#success: Unblocking child/1 as success
+  32.753 [id=316]	INFO	o.j.p.l.queue.LockRunListener#onCompleted: child #1
+  32.878 [id=332]	INFO	o.j.p.l.queue.LockRunListener#onCompleted: parent #1
+  35.330 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  35.354 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  35.515 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h2046848294946969009
+]]></system-err>
+  </testcase>
+  <testcase name="mainTableLinksToDetailPage" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="18.497">
+    <system-err><![CDATA[   0.428 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:50837/jenkins/
+   1.204 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.223 [id=351]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.228 [id=360]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.231 [id=359]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h5927425892331575598\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   1.654 [id=358]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   1.665 [id=361]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   1.669 [id=354]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   3.932 [id=355]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   3.974 [id=355]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   3.976 [id=355]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   3.977 [id=353]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   3.978 [id=361]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   4.000 [id=354]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+  18.216 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  18.231 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  18.466 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h5927425892331575598
+]]></system-err>
+  </testcase>
+  <testcase name="nameIsUrlEncodedAndUserInputEscaped" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="14.923">
+    <system-err><![CDATA[   0.725 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:50886/jenkins/
+   1.519 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.550 [id=408]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.550 [id=417]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.550 [id=414]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h1560552781616431585\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   1.986 [id=414]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   1.991 [id=414]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   1.993 [id=408]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   4.323 [id=416]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   4.339 [id=416]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   4.354 [id=416]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   4.354 [id=416]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   4.354 [id=416]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   4.397 [id=408]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+  14.688 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  14.704 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  14.892 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h1560552781616431585
+]]></system-err>
+  </testcase>
+  <testcase name="queueListsCandidateRequests" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="16.244">
+    <system-err><![CDATA[   0.588 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:50923/jenkins/
+   1.689 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.705 [id=461]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.705 [id=468]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.722 [id=468]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h12283674662898916632\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   2.024 [id=465]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   2.024 [id=466]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   2.024 [id=461]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   4.067 [id=470]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   4.091 [id=470]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   4.091 [id=464]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   4.091 [id=464]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   4.098 [id=468]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   4.116 [id=461]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+   4.238 [id=1]	INFO	o.j.p.w.t.s.SemaphoreStep$State#get: Initializing state in C:\src\lrp\target\tmp\j h12283674662898916632
+   4.548 [id=316]	INFO	o.j.p.w.t.s.SemaphoreStep$Execution#start: Blocking hold/1
+  15.606 [id=1]	INFO	o.j.p.w.test.steps.SemaphoreStep#success: Unblocking hold/1 as success
+  15.826 [id=316]	INFO	o.j.p.l.queue.LockRunListener#onCompleted: by-candidates #1
+  15.843 [id=332]	INFO	o.j.p.l.queue.LockRunListener#onCompleted: holder #1
+  15.897 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  15.986 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  16.212 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h12283674662898916632
+]]></system-err>
+  </testcase>
+  <testcase name="queuePageOfUnknownResourceIsNotFound" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="11.311">
+    <system-err><![CDATA[   0.438 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:50981/jenkins/
+   1.505 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.521 [id=522]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.541 [id=525]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.541 [id=531]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h11763691189996286177\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   1.827 [id=524]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   1.831 [id=526]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   1.832 [id=532]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   2.613 [id=527]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   2.629 [id=521]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   2.629 [id=521]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   2.629 [id=521]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   2.629 [id=522]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   2.661 [id=524]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+  10.552 [id=1]	INFO	org.htmlunit.WebClient#printContentIfNecessary: statusCode=[404] contentType=[text/html]
+  10.567 [id=1]	INFO	org.htmlunit.WebClient#printContentIfNecessary: 
+[LF]>     
+[LF]>     
+[LF]>   
+[LF]>   <!DOCTYPE html><html data-disable-sticky="false"><head resURL="/jenkins/static/8ebfd566" data-rooturl="/jenkins" data-resurl="/jenkins/static/8ebfd566" data-extensions-available="true" data-unit-test="true" data-imagesurl="/jenkins/static/8ebfd566/images" data-crumb-header="Jenkins-Crumb" data-crumb-value="test">
+[LF]>     
+[LF]>     
+[LF]> 
+[LF]>     <title>Not Found - Jenkins</title><link rel="stylesheet" href="/jenkins/static/8ebfd566/jsbundles/styles.css" type="text/css"><link rel="stylesheet" href="/jenkins/static/8ebfd566/css/responsive-grid.css" type="text/css"><link rel="icon" href="/jenkins/static/8ebfd566/favicon.svg" type="image/svg+xml"><link sizes="any" rel="alternate icon" href="/jenkins/static/8ebfd566/favicon.ico"><link sizes="180x180" rel="apple-touch-icon" href="/jenkins/static/8ebfd566/apple-touch-icon.png"><link color="#191717" rel="mask-icon" href="/jenkins/static/8ebfd566/mask-icon.svg"><script src="/jenkins/static/8ebfd566/scripts/behavior.js" type="text/javascript"></script><script src='/jenkins/adjuncts/8ebfd566/org/kohsuke/stapler/bind.js' type='text/javascript'></script><script src="/jenkins/static/8ebfd566/scripts/hudson-behavior.js" type="text/javascript"></script><script src="/jenkins/static/8ebfd566/scripts/sortable.js" type="text/javascript"></script><link rel="search" href="/jenkins/opensearch.xml" type="application/opensearchdescription+xml" title="Jenkins"><meta name="ROBOTS" content="INDEX,NOFOLLOW"><meta name="viewport" content="width=device-width, initial-scale=1"><script src='/jenkins/adjuncts/8ebfd566/org/jenkinsci/plugins/scriptsecurity/scripts/ScriptApproval/FormValidationPageDecorator/validate.js' type='text/javascript'></script><script src="/jenkins/static/8ebfd566/jsbundles/vendors.js" type="text/javascript"></script><script src="/jenkins/static/8ebfd566/jsbundles/sortable-drag-drop.js" type="text/javascript"></script><script defer="true" src="/jenkins/static/8ebfd566/jsbundles/app.js" type="text/javascript"></script></head><body data-model-type="hudson.model.Hudson" id="jenkins" data-search-url="/jenkins/search/suggest" data-search-help-url="https://www.jenkins.io/redirect/search-box" class="one-column jenkins-2.568.3" data-version="2.568.3"><div data-help="Help" data-no-results-for="No results for" id="command-palette-i18n" class="i18n" data-get-help="Get help using Jenkins search"></div><dialog id="command-palette" class="jenkins-command-palette__dialog"><div class="jenkins-command-palette__wrapper"><div class="jenkins-command-palette"><div class="jenkins-search-container"><div class="jenkins-search  jenkins-command-palette__search"><div class="jenkins-search__icon"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 512 512"><title/><path d="M456.69 421.39L362.6 327.3a173.81 173.81 0 0034.84-104.58C397.44 126.38 319.06 48 222.72 48S48 126.38 48 222.72s78.38 174.72 174.72 174.72A173.81 173.81 0 00327.3 362.6l94.09 94.09a25 25 0 0035.3-35.3zM97.92 222.72a124.8 124.8 0 11124.8 124.8 124.95 124.95 0 01-124.8-124.8z" fill="currentColor"/></svg></div><input autocorrect="off" autocomplete="off" spellcheck="false" id="command-bar" placeholder="Search" type="search" class="jenkins-input jenkins-search__input" autocapitalize="off"></div></div><div id="search-results-container" class="jenkins-command-palette__results-container"><div id="search-results" class="jenkins-command-palette__results"></div></div></div></div></dialog><a href="#skip2content" class="jenkins-skip-link">Skip to content</a><header id="page-header" class="jenkins-header"><div class="jenkins-header__main"><div class="jenkins-header__navigation"><a href="/jenkins/" class="app-jenkins-logo"><img src="/jenkins/static/8ebfd566/images/svgs/logo.svg" aria-hidden="true" id="jenkins-head-icon"><span class="jenkins-mobile-hide">Jenkins</span></a><div id="breadcrumbBar" class="jenkins-breadcrumbs" aria-label="breadcrumb"><ol class="jenkins-breadcrumbs__list" id="breadcrumbs"></ol></div></div></div><div class="jenkins-header__actions"><!--rendering primary action: jenkins.model.navigation.SearchAction--><button data-dropdown="false" id="root-action-SearchAction" href="" data-html-tooltip="&lt;div class=&quot;jenkins-keyboard-shortcut__tooltip&quot;&gt;&lt;span class=&quot;jenkins-!-margin-right-1&quot;&gt;Search&lt;/span&gt;&lt;div class=&quot;jenkins-keyboard-shortcut&quot;&gt;CTRL+K&lt;/div&gt;&lt;/div&gt;" data-tooltip-interactive="false" data-tippy-animation="tooltip" data-tippy-theme="tooltip" data-tippy-trigger="mouseenter focus" data-tippy-touch="false" data-type="header-action" draggable="false" class="jenkins-button jenkins-button--tertiary"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 512 512"><title/><path d="M456.69 421.39L362.6 327.3a173.81 173.81 0 0034.84-104.58C397.44 126.38 319.06 48 222.72 48S48 126.38 48 222.72s78.38 174.72 174.72 174.72A173.81 173.81 0 00327.3 362.6l94.09 94.09a25 25 0 0035.3-35.3zM97.92 222.72a124.8 124.8 0 11124.8 124.8 124.95 124.95 0 01-124.8-124.8z" fill="currentColor"/></svg><span class="jenkins-visually-hidden" data-type="action-label">Search</span></button><button tooltip="More actions" id="header-more-actions" type="button" class="jenkins-button jenkins-button--tertiary" data-testid="header-more-actions" data-dropdown="true"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" height="48" viewBox="0 0 512 512"><title/><path d="M368 368L144 144M368 144L144 368" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/></svg></button><template><div class="jenkins-dropdown"><template data-dropdown-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; aria-hidden=&quot;true&quot; viewBox=&quot;0 0 512 512&quot;&gt;&lt;title/&gt;&lt;path d=&quot;M368 192h-16v-80a96 96 0 10-192 0v80h-16a64.07 64.07 0 00-64 64v176a64.07 64.07 0 0064 64h224a64.07 64.07 0 0064-64V256a64.07 64.07 0 00-64-64zm-48 0H192v-80a64 64 0 11128 0z&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;" data-dropdown-text="Lockable Resources" data-dropdown-type="ITEM" data-dropdown-href="/jenkins/lockable-resources"></template></div></template><!--rendering primary action: jenkins.model.navigation.UserAction--><a data-dropdown="true" id="root-action-UserAction" href="/jenkins/user/reader" data-tippy-offset="[0, 10]" data-tooltip-interactive="true" data-tippy-animation="tooltip" data-tippy-theme="dropdown" data-tippy-trigger="mouseenter focus" data-tippy-touch="true" data-type="header-action" draggable="false" class="jenkins-button jenkins-button--tertiary"><svg class="jenkins-avatar" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 512 512"><title/><path d="M256 48C141.31 48 48 141.31 48 256s93.31 208 208 208 208-93.31 208-208S370.69 48 256 48zm-50.22 116.82C218.45 151.39 236.28 144 256 144s37.39 7.44 50.11 20.94c12.89 13.68 19.16 32.06 17.68 51.82C320.83 256 290.43 288 256 288s-64.89-32-67.79-71.25c-1.47-19.92 4.79-38.36 17.57-51.93zM256 432a175.49 175.49 0 01-126-53.22 122.91 122.91 0 0135.14-33.44C190.63 329 222.89 320 256 320s65.37 9 90.83 25.34A122.87 122.87 0 01382 378.78 175.45 175.45 0 01256 432z" fill="currentColor"/></svg><span class="jenkins-visually-hidden" data-type="action-label">reader</span></a><template><div class="jenkins-dropdown"><template data-dropdown-type="CUSTOM"><a href="/jenkins/user/reader" class="jenkins-dropdown__item"><div class="jenkins-dropdown__item__icon"><svg class="jenkins-avatar" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 512 512"><title/><path d="M256 48C141.31 48 48 141.31 48 256s93.31 208 208 208 208-93.31 208-208S370.69 48 256 48zm-50.22 116.82C218.45 151.39 236.28 144 256 144s37.39 7.44 50.11 20.94c12.89 13.68 19.16 32.06 17.68 51.82C320.83 256 290.43 288 256 288s-64.89-32-67.79-71.25c-1.47-19.92 4.79-38.36 17.57-51.93zM256 432a175.49 175.49 0 01-126-53.22 122.91 122.91 0 0135.14-33.44C190.63 329 222.89 320 256 320s65.37 9 90.83 25.34A122.87 122.87 0 01382 378.78 175.45 175.45 0 01256 432z" fill="currentColor"/></svg></div>
+[LF]>       reader
+[LF]>     </a></template><template data-dropdown-type="SEPARATOR"></template><template data-dropdown-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; aria-hidden=&quot;true&quot; viewBox=&quot;0 0 512 512&quot;&gt;&lt;title/&gt;&lt;path d=&quot;M416 48H96a64 64 0 00-64 64v288a64 64 0 0064 64h320a64 64 0 0064-64V112a64 64 0 00-64-64zm24 96H72a8 8 0 01-8-8v-24a32.09 32.09 0 0132-32h320a32.09 32.09 0 0132 32v24a8 8 0 01-8 8z&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;" data-dropdown-text="My Views" data-dropdown-type="ITEM" data-dropdown-href="/jenkins/user/reader/my-views"></template><template data-dropdown-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; aria-hidden=&quot;true&quot; viewBox=&quot;0 0 512 512&quot;&gt;&lt;title/&gt;&lt;circle cx=&quot;256&quot; cy=&quot;256&quot; fill=&quot;currentColor&quot; r=&quot;48&quot;/&gt;&lt;path d=&quot;M470.39 300l-.47-.38-31.56-24.75a16.11 16.11 0 01-6.1-13.33v-11.56a16 16 0 016.11-13.22L469.92 212l.47-.38a26.68 26.68 0 005.9-34.06l-42.71-73.9a1.59 1.59 0 01-.13-.22A26.86 26.86 0 00401 92.14l-.35.13-37.1 14.93a15.94 15.94 0 01-14.47-1.29q-4.92-3.1-10-5.86a15.94 15.94 0 01-8.19-11.82l-5.59-39.59-.12-.72A27.22 27.22 0 00298.76 26h-85.52a26.92 26.92 0 00-26.45 22.39l-.09.56-5.57 39.67a16 16 0 01-8.13 11.82 175.21 175.21 0 00-10 5.82 15.92 15.92 0 01-14.43 1.27l-37.13-15-.35-.14a26.87 26.87 0 00-32.48 11.34l-.13.22-42.77 73.95a26.71 26.71 0 005.9 34.1l.47.38 31.56 24.75a16.11 16.11 0 016.1 13.33v11.56a16 16 0 01-6.11 13.22L42.08 300l-.47.38a26.68 26.68 0 00-5.9 34.06l42.71 73.9a1.59 1.59 0 01.13.22 26.86 26.86 0 0032.45 11.3l.35-.13 37.07-14.93a15.94 15.94 0 0114.47 1.29q4.92 3.11 10 5.86a15.94 15.94 0 018.19 11.82l5.56 39.59.12.72A27.22 27.22 0 00213.24 486h85.52a26.92 26.92 0 0026.45-22.39l.09-.56 5.57-39.67a16 16 0 018.18-11.82c3.42-1.84 6.76-3.79 10-5.82a15.92 15.92 0 0114.43-1.27l37.13 14.95.35.14a26.85 26.85 0 0032.48-11.34 2.53 2.53 0 01.13-.22l42.71-73.89a26.7 26.7 0 00-5.89-34.11zm-134.48-40.24a80 80 0 11-83.66-83.67 80.21 80.21 0 0183.66 83.67z&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;" data-dropdown-text="Account" data-dropdown-type="ITEM" data-dropdown-href="/jenkins/user/reader/account"></template><template data-dropdown-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; aria-hidden=&quot;true&quot; viewBox=&quot;0 0 512 512&quot;&gt;&lt;title/&gt;&lt;path d=&quot;M452.37 59.63h0a40.49 40.49 0 00-57.26 0L184 294.74c23.08 4.7 46.12 27.29 49.26 49.26l219.11-227.11a40.49 40.49 0 000-57.26zM138 336c-29.88 0-54 24.5-54 54.86 0 23.95-20.88 36.57-36 36.57C64.56 449.74 92.82 464 120 464c39.78 0 72-32.73 72-73.14 0-30.36-24.12-54.86-54-54.86z&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; stroke-width=&quot;32&quot;/&gt;&lt;/svg&gt;" data-dropdown-text="Appearance" data-dropdown-type="ITEM" data-dropdown-href="/jenkins/user/reader/appearance"></template><template data-dropdown-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; aria-hidden=&quot;true&quot; height=&quot;48&quot; viewBox=&quot;0 0 512 512&quot;&gt;&lt;title/&gt;&lt;path d=&quot;M368 368L144 144M368 144L144 368&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; stroke-width=&quot;32&quot;/&gt;&lt;/svg&gt;" data-dropdown-text="Preferences" data-dropdown-type="ITEM" data-dropdown-href="/jenkins/user/reader/preferences"></template><template data-dropdown-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; aria-hidden=&quot;true&quot; viewBox=&quot;0 0 512 512&quot;&gt;&lt;title/&gt;&lt;path d=&quot;M368 192h-16v-80a96 96 0 10-192 0v80h-16a64.07 64.07 0 00-64 64v176a64.07 64.07 0 0064 64h224a64.07 64.07 0 0064-64V256a64.07 64.07 0 00-64-64zm-48 0H192v-80a64 64 0 11128 0z&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;" data-dropdown-text="Security" data-dropdown-type="ITEM" data-dropdown-href="/jenkins/user/reader/security"></template><template data-dropdown-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; aria-hidden=&quot;true&quot; viewBox=&quot;0 0 512 512&quot;&gt;&lt;title/&gt;&lt;path d=&quot;M452.32 365L327.4 167.12a48.07 48.07 0 01-7.4-25.64V64h15.56c8.61 0 16-6.62 16.43-15.23A16 16 0 00336 32H176.45c-8.61 0-16 6.62-16.43 15.23A16 16 0 00176 64h16v77.48a47.92 47.92 0 01-7.41 25.63L59.68 365a74 74 0 00-2.5 75.84C70.44 465.19 96.36 480 124.13 480h263.74c27.77 0 53.69-14.81 66.95-39.21a74 74 0 00-2.5-75.79zM211.66 184.2A79.94 79.94 0 00224 141.48V68a4 4 0 014-4h56a4 4 0 014 4v73.48a79.94 79.94 0 0012.35 42.72l57.8 91.53a8 8 0 01-6.78 12.27H160.63a8 8 0 01-6.77-12.27z&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;" data-dropdown-text="Experiments" data-dropdown-type="ITEM" data-dropdown-href="/jenkins/user/reader/experiments"></template><template data-dropdown-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; aria-hidden=&quot;true&quot; viewBox=&quot;0 0 512 512&quot;&gt;    &lt;rect fill=&quot;none&quot; height=&quot;448&quot; rx=&quot;48&quot; stroke=&quot;currentColor&quot; stroke-linejoin=&quot;round&quot; stroke-width=&quot;32&quot; width=&quot;320&quot; x=&quot;96&quot; y=&quot;32&quot;/&gt;    &lt;path d=&quot;M208 80h96&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; stroke-width=&quot;32&quot;/&gt;    &lt;path d=&quot;M333.48 284.51A39.65 39.65 0 00304 272c-11.6 0-22.09 4.41-29.54 12.43s-11.2 19.12-10.34 31C265.83 338.91 283.72 358 304 358s38.14-19.09 39.87-42.55c.88-11.78-2.82-22.77-10.39-30.94zM371.69 448H236.31a12.05 12.05 0 01-9.31-4.17 13 13 0 01-2.76-10.92c3.25-17.56 13.38-32.31 29.3-42.66C267.68 381.06 285.6 376 304 376s36.32 5.06 50.46 14.25c15.92 10.35 26.05 25.1 29.3 42.66a13 13 0 01-2.76 10.92 12.05 12.05 0 01-9.31 4.17z&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;" data-dropdown-text="Credentials" data-dropdown-type="ITEM" data-dropdown-href="/jenkins/user/reader/credentials"></template><template data-dropdown-type="SEPARATOR"></template><template data-dropdown-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; aria-hidden=&quot;true&quot; viewBox=&quot;0 0 512 512&quot;&gt;&lt;title/&gt;&lt;path d=&quot;M160 256a16 16 0 0116-16h144V136c0-32-33.79-56-64-56H104a56.06 56.06 0 00-56 56v240a56.06 56.06 0 0056 56h160a56.06 56.06 0 0056-56V272H176a16 16 0 01-16-16zM459.31 244.69l-80-80a16 16 0 00-22.62 22.62L409.37 240H320v32h89.37l-52.68 52.69a16 16 0 1022.62 22.62l80-80a16 16 0 000-22.62z&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;" data-dropdown-text="Sign out" data-dropdown-type="ITEM" data-dropdown-href="/jenkins/logout"></template></div></template></div></header><script src="/jenkins/static/8ebfd566/jsbundles/header.js" type="text/javascript"></script><script src="/jenkins/static/8ebfd566/jsbundles/keyboard-shortcuts.js" type="text/javascript"></script><div id="page-body" class="app-page-body app-page-body--one-column clear"><div id="main-panel"><a id="skip2content"></a><!--
+[LF]> start of main content ⇒
+[LF]> --><h1 style="text-align: center"><img src="/jenkins/static/8ebfd566/images/rage.svg" width="154" height="179"><span style="font-size:50px"> Oops!</span></h1><div id="error-description" style="text-align: center"><h2>Not Found</h2><p>
+[LF]>                                 This page may not exist, or you may not have permission to see it.
+[LF]>                                 </div><!--
+[LF]> ⇐ end of main content
+[LF]> --></div></div><footer class="page-footer jenkins-mobile-hide"><div class="page-footer__flex-row"><div class="page-footer__footer-id-placeholder" id="footer"></div><div class="page-footer__links"><button type="button" class="jenkins-button jenkins-button--tertiary jenkins_ver" data-testid="" data-dropdown="true">Jenkins 2.568.3</button><template><div class="jenkins-dropdown"><template data-dropdown-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; aria-hidden=&quot;true&quot; viewBox=&quot;0 0 512 512&quot;&gt;&lt;title/&gt;&lt;path d=&quot;M256 448a32 32 0 01-18-5.57c-78.59-53.35-112.62-89.93-131.39-112.8-40-48.75-59.15-98.8-58.61-153C48.63 114.52 98.46 64 159.08 64c44.08 0 74.61 24.83 92.39 45.51a6 6 0 009.06 0C278.31 88.81 308.84 64 352.92 64c60.62 0 110.45 50.52 111.08 112.64.54 54.21-18.63 104.26-58.61 153-18.77 22.87-52.8 59.45-131.39 112.8a32 32 0 01-18 5.56z&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;" data-dropdown-text="Get involved" data-dropdown-type="ITEM" data-dropdown-href="https://www.jenkins.io/participate/"></template><template data-dropdown-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; aria-hidden=&quot;true&quot; height=&quot;48&quot; viewBox=&quot;0 0 512 512&quot;&gt;&lt;title/&gt;&lt;path d=&quot;M368 368L144 144M368 144L144 368&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; stroke-width=&quot;32&quot;/&gt;&lt;/svg&gt;" data-dropdown-text="Website" data-dropdown-type="ITEM" data-dropdown-href="https://www.jenkins.io/"></template></div></template></div></div></footer></body></html>
+  11.059 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  11.081 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  11.295 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h11763691189996286177
+]]></system-err>
+  </testcase>
+  <testcase name="rendersFreeResource" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="13.215">
+    <system-err><![CDATA[   0.501 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:51018/jenkins/
+   1.254 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.270 [id=572]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.274 [id=573]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.275 [id=577]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h7999288025209759994\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   1.612 [id=578]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   1.612 [id=578]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   1.612 [id=574]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   2.139 [id=580]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   2.162 [id=580]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   2.168 [id=576]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   2.168 [id=576]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   2.172 [id=577]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   2.197 [id=576]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+  12.893 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  12.924 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  13.168 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h7999288025209759994
+]]></system-err>
+  </testcase>
+  <testcase name="rendersLockingBuildAndQueue" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="26.843">
+    <system-err><![CDATA[   0.747 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:51056/jenkins/
+   1.629 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.656 [id=624]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.719 [id=634]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.734 [id=633]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h6805528600286190013\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   2.403 [id=623]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   2.408 [id=623]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   2.409 [id=632]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   3.039 [id=625]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   3.071 [id=630]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   3.071 [id=630]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   3.071 [id=629]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   3.078 [id=630]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   3.113 [id=625]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+   3.198 [id=1]	INFO	o.j.p.w.t.s.SemaphoreStep$State#get: Initializing state in C:\src\lrp\target\tmp\j h6805528600286190013
+   3.388 [id=332]	INFO	o.j.p.w.t.s.SemaphoreStep$Execution#start: Blocking hold/1
+  18.863 [id=1]	INFO	org.htmlunit.WebClient#printContentIfNecessary: statusCode=[404] contentType=[text/html]
+  18.863 [id=1]	INFO	org.htmlunit.WebClient#printContentIfNecessary: <html><body>
+[CRLF]> <h1>404 Not Found</h1>
+[CRLF]> <p>Stapler processed this HTTP request as follows, but couldn't find the resource to consume the request
+[CRLF]> <pre>
+[CRLF]> -&gt; evaluate(&lt;hudson.model.Hudson@15603524&gt; :hudson.model.Hudson,"/lockable-resources/resource/printer-1/build")
+[CRLF]> -&gt; evaluate(((StaplerProxy)&lt;hudson.model.Hudson@15603524&gt;).getTarget(),"/lockable-resources/resource/printer-1/build")
+[CRLF]> -&gt; evaluate(&lt;hudson.model.Hudson@15603524&gt;.getDynamic("lockable-resources",...),"/resource/printer-1/build")
+[CRLF]> -&gt; evaluate(&lt;org.jenkins.plugins.lockableresources.actions.LockableResourcesRootAction@79918052&gt; :org.jenkins.plugins.lockableresources.actions.LockableResourcesRootAction,"/resource/printer-1/build")
+[CRLF]> -&gt; evaluate(&lt;org.jenkins.plugins.lockableresources.actions.LockableResourcesRootAction@79918052&gt;.getResource("printer-1"),"/build")
+[CRLF]> -&gt; evaluate(&lt;printer-1&gt; :org.jenkins.plugins.lockableresources.LockableResource,"/build")
+[CRLF]> -&gt; evaluate(&lt;printer-1&gt;.getBuild(),"")
+[CRLF]> -&gt; evaluate(&lt;holder #1&gt; :org.jenkinsci.plugins.workflow.job.WorkflowRun,"")
+[CRLF]> -&gt; evaluate(((StaplerProxy)&lt;holder #1&gt;).getTarget(),"")
+[CRLF]> <font color=red>-&gt; No matching rule was found on &lt;holder #1&gt; for ""</font>
+[CRLF]> </pre>
+[CRLF]> <p>&lt;holder #1&gt; has the following URL mappings, in the order of preference:<ol>
+[CRLF]> <li>
+[CRLF]> If path ends without '/' insert it
+[CRLF]> <li>
+[CRLF]> hudson.model.Actionable.doContextMenu(...) for url=/contextMenu/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: hudson.model.Actionable.doContextMenu(...) for url=/contextMenu/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Run.doArtifact(...) for url=/artifact/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Run.doConfigSubmit(...) for url=/configSubmit/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Run.doSubmitDescription(...) for url=/submitDescription/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Run.doBuildNumber(...) for url=/buildNumber/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Run.doBuildStatus(...) for url=/buildStatus/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Run.doBuildTimestamp(...) for url=/buildTimestamp/...
+[CRLF]> <li>
+[CRLF]> org.jenkinsci.plugins.workflow.job.WorkflowRun.doConsoleText(...) for url=/consoleText/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Run.doDoDelete(...) for url=/doDelete/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Run.doToggleLogKeep(...) for url=/toggleLogKeep/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: hudson.model.Run.doConsoleText(...) for url=/consoleText/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: hudson.model.Run.doDoDelete(...) for url=/doDelete/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Run.doProgressiveLog(...) for url=/progressiveLog/...
+[CRLF]> <li>
+[CRLF]> org.jenkinsci.plugins.workflow.job.WorkflowRun.doStop(...) for url=/stop/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: org.jenkinsci.plugins.workflow.job.WorkflowRun.doKill(...) for url=/kill/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: org.jenkinsci.plugins.workflow.job.WorkflowRun.doTerm(...) for url=/term/...
+[CRLF]> <li>
+[CRLF]> VIEW.groovy for url=/VIEW
+[CRLF]> <li>
+[CRLF]> VIEW.jelly for url=/VIEW
+[CRLF]> <li>
+[CRLF]> index view of org.kohsuke.stapler.jelly.groovy.GroovyFacet@5b328fbd for url=/
+[CRLF]> <li>
+[CRLF]> index view of org.kohsuke.stapler.jelly.JellyFacet@3f124fdd for url=/
+[CRLF]> <li>
+[CRLF]> BLOCKED: long hudson.model.Run.QUEUE_ID_UNKNOWN for url=/QUEUE_ID_UNKNOWN/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: int hudson.model.Run.number for url=/number/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: int hudson.model.Run.LIST_CUTOFF for url=/LIST_CUTOFF/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: class com.thoughtworks.xstream.XStream hudson.model.Run.XSTREAM for url=/XSTREAM/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: class hudson.util.XStream2 hudson.model.Run.XSTREAM2 for url=/XSTREAM2/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: interface java.util.Comparator hudson.model.Run.ORDER_BY_DATE for url=/ORDER_BY_DATE/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: interface hudson.FeedAdapter hudson.model.Run.FEED_ADAPTER for url=/FEED_ADAPTER/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: interface hudson.FeedAdapter hudson.model.Run.FEED_ADAPTER_LATEST for url=/FEED_ADAPTER_LATEST/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: class hudson.security.PermissionGroup hudson.model.Run.PERMISSIONS for url=/PERMISSIONS/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: class hudson.security.Permission hudson.model.Run.DELETE for url=/DELETE/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: class hudson.security.Permission hudson.model.Run.UPDATE for url=/UPDATE/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: class hudson.security.Permission hudson.model.Run.ARTIFACTS for url=/ARTIFACTS/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: boolean hudson.model.Run.SKIP_PERMISSION_CHECK for url=/SKIP_PERMISSION_CHECK/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String hudson.model.Run.getConsoleUrl() for url=/consoleUrl/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Job hudson.model.Run.getParent() for url=/parent/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Queue$Executable hudson.model.Queue$Executable.getParentExecutable() for url=/parentExecutable/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: long hudson.model.Run.getEstimatedDuration() for url=/estimatedDuration/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: jenkins.model.lazy.LazyBuildMixIn$RunMixIn org.jenkinsci.plugins.workflow.job.WorkflowRun.getRunMixIn() for url=/runMixIn/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.List org.jenkinsci.plugins.workflow.job.WorkflowRun.getChangeSets() for url=/changeSets/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.Set org.jenkinsci.plugins.workflow.job.WorkflowRun.getCulpritIds() for url=/culpritIds/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.Set org.jenkinsci.plugins.workflow.job.WorkflowRun.getCulprits() for url=/culprits/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: hudson.security.ACL hudson.model.Run.getACL() for url=/aCL/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.io.File hudson.model.Run.getRootDir() for url=/rootDir/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String hudson.model.Run.getDisplayName() for url=/displayName/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.Object hudson.model.Run.getTarget() for url=/target/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String hudson.model.Run.getFullDisplayName() for url=/fullDisplayName/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: hudson.model.BallColor hudson.model.Run.getIconColor() for url=/iconColor/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: hudson.model.Result hudson.model.Run.getResult() for url=/result/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: int hudson.model.Run.getNumber() for url=/number/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String hudson.model.Run.getDescription() for url=/description/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String hudson.model.Run.getDurationString() for url=/durationString/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String hudson.model.Run.getUrl() for url=/url/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.Calendar hudson.model.Run.getTimestamp() for url=/timestamp/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.List hudson.model.Run.getBadgeActions() for url=/badgeActions/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.List hudson.model.Run.getParameterValues() for url=/parameterValues/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: long hudson.model.Run.getQueueId() for url=/queueId/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String jenkins.model.HistoricalBuild.getBuildStatusIconClassName() for url=/buildStatusIconClassName/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String jenkins.model.HistoricalBuild.getBuildStatusUrl() for url=/buildStatusUrl/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String jenkins.model.HistoricalBuild.getTruncatedDescription() for url=/truncatedDescription/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: hudson.search.SearchIndex hudson.model.AbstractModelObject.getSearchIndex() for url=/searchIndex/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String hudson.model.AbstractModelObject.getSearchName() for url=/searchName/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String hudson.model.Run.getSearchUrl() for url=/searchUrl/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String hudson.search.SearchItem.getSearchIcon() for url=/searchIcon/...
+[CRLF]> <li>
+[CRLF]> jenkins.search.SearchGroup hudson.search.SearchItem.getSearchGroup() for url=/searchGroup/...
+[CRLF]> <li>
+[CRLF]> hudson.search.Search hudson.model.AbstractModelObject.getSearch() for url=/search/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.List hudson.model.Actionable.getAllActions() for url=/allActions/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.List hudson.model.Actionable.getAppBarActions() for url=/appBarActions/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.List hudson.model.Actionable.getActions() for url=/actions/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: boolean hudson.model.Run.getHasArtifacts() for url=/hasArtifacts/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: hudson.EnvVars hudson.model.Run.getCharacteristicEnvVars() for url=/characteristicEnvVars/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Run hudson.model.Run.getPreviousBuildInProgress() for url=/previousBuildInProgress/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Run hudson.model.Run.getPreviousCompletedBuild() for url=/previousCompletedBuild/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.nio.charset.Charset hudson.model.Run.getCharset() for url=/charset/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.Date hudson.model.Run.getTime() for url=/time/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: jenkins.model.ArtifactManager hudson.model.Run.getArtifactManager() for url=/artifactManager/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: long hudson.model.Run.getStartTimeInMillis() for url=/startTimeInMillis/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: long hudson.model.Run.getTimeInMillis() for url=/timeInMillis/...
+[CRLF]> <li>
+[CRLF]> hudson.console.AnnotatedLargeText org.jenkinsci.plugins.workflow.job.WorkflowRun.getLogText() for url=/logText/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Api hudson.model.Run.getApi() for url=/api/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Executor hudson.model.Run.getExecutor() for url=/executor/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Executor hudson.model.Run.getOneOffExecutor() for url=/oneOffExecutor/...
+[CRLF]> <li>
+[CRLF]> org.jenkinsci.plugins.workflow.job.WorkflowRun org.jenkinsci.plugins.workflow.job.WorkflowRun.getNextBuild() for url=/nextBuild/...
+[CRLF]> <li>
+[CRLF]> org.jenkinsci.plugins.workflow.job.WorkflowRun org.jenkinsci.plugins.workflow.job.WorkflowRun.getPreviousBuild() for url=/previousBuild/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Run hudson.model.Run.getPreviousBuiltBuild() for url=/previousBuiltBuild/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Run hudson.model.Run.getPreviousFailedBuild() for url=/previousFailedBuild/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Run hudson.model.Run.getPreviousNotFailedBuild() for url=/previousNotFailedBuild/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Run hudson.model.Run.getPreviousSuccessfulBuild() for url=/previousSuccessfulBuild/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: hudson.model.Run$Summary hudson.model.Run.getBuildStatusSummary() for url=/buildStatusSummary/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.io.InputStream org.jenkinsci.plugins.workflow.job.WorkflowRun.getLogInputStream() for url=/logInputStream/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.io.Reader org.jenkinsci.plugins.workflow.job.WorkflowRun.getLogReader() for url=/logReader/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String hudson.model.Run.getExternalizableId() for url=/externalizableId/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String hudson.model.Run.getId() for url=/id/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String hudson.model.Run.getTimestampString() for url=/timestampString/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String hudson.model.Run.getTimestampString2() for url=/timestampString2/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String hudson.model.Run.getWhyKeepLog() for url=/whyKeepLog/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.Collection hudson.model.Run.getBuildFingerprints() for url=/buildFingerprints/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.List hudson.model.Run.getArtifacts() for url=/artifacts/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.List hudson.model.Run.getCauses() for url=/causes/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.List hudson.model.Run.getRunTabs() for url=/runTabs/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: long hudson.model.Run.getDuration() for url=/duration/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String hudson.model.Run.getAbsoluteUrl() for url=/absoluteUrl/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: hudson.EnvVars hudson.model.Run.getEnvironment() for url=/environment/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.io.File hudson.model.Run.getArtifactsDir() for url=/artifactsDir/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.io.File org.jenkinsci.plugins.workflow.job.WorkflowRun.getLogFile() for url=/logFile/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String org.jenkinsci.plugins.workflow.job.WorkflowRun.getLog() for url=/log/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.List hudson.model.Run.getTransientActions() for url=/transientActions/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.Map hudson.model.Run.getEnvVars() for url=/envVars/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: com.google.common.util.concurrent.ListenableFuture org.jenkinsci.plugins.workflow.job.WorkflowRun.getExecutionPromise() for url=/executionPromise/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.lang.String org.jenkinsci.plugins.workflow.job.WorkflowRun.getFlowGraphDataAsHtml() for url=/flowGraphDataAsHtml/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.List org.jenkinsci.plugins.workflow.job.WorkflowRun.getSCMs() for url=/sCMs/...
+[CRLF]> <li>
+[CRLF]> org.jenkinsci.plugins.workflow.flow.FlowExecution org.jenkinsci.plugins.workflow.job.WorkflowRun.getExecution() for url=/execution/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Descriptor hudson.model.DescriptorByNameOwner.getDescriptorByName(String) for url=/descriptorByName/TOKEN/...
+[CRLF]> <li>
+[CRLF]> hudson.model.Action hudson.model.Actionable.getAction(int) for url=/action/N/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.List hudson.model.Run.getArtifactsUpTo(int) for url=/artifactsUpTo/N/...
+[CRLF]> <li>
+[CRLF]> BLOCKED: java.util.List org.jenkinsci.plugins.workflow.job.WorkflowRun.getLog(int) for url=/log/N/...
+[CRLF]> <li>
+[CRLF]> java.lang.Object hudson.model.Run.getDynamic(String,StaplerRequest[2],StaplerResponse[2]) for url=/TOKEN/...
+[CRLF]> <li>
+[CRLF]> java.lang.Object hudson.model.Run.getDynamic(String,StaplerRequest[2],StaplerResponse[2]) for url=/TOKEN/...
+[CRLF]> </ol>
+[CRLF]> </body></html>
+
+  26.124 [id=1]	INFO	o.j.p.w.test.steps.SemaphoreStep#success: Unblocking hold/1 as success
+  26.273 [id=673]	INFO	o.j.p.l.queue.LockRunListener#onCompleted: holder #1
+  26.320 [id=316]	INFO	o.j.p.l.queue.LockRunListener#onCompleted: by-name #1
+  26.352 [id=317]	INFO	o.j.p.l.queue.LockRunListener#onCompleted: by-label #1
+  26.454 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  26.470 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  26.757 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h6805528600286190013
+]]></system-err>
+  </testcase>
+  <testcase name="rendersReservedResourceWithHolderAndReason" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="13.335">
+    <system-err><![CDATA[   0.834 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:51102/jenkins/
+   1.680 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.696 [id=692]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.711 [id=691]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.717 [id=694]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h1394517237550718303\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   2.146 [id=699]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   2.150 [id=699]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   2.151 [id=696]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   2.155 [id=697]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   2.873 [id=702]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   2.875 [id=702]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   2.876 [id=701]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   2.877 [id=698]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   2.910 [id=693]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+   2.954 [id=1]	INFO	o.j.p.l.LockableResourcesManager#reserve: reserve() called user='reserver' resources=[printer-1] reason='maintenance'
+   2.960 [id=1]	INFO	o.j.p.l.LockableResourcesManager#reserve: reserve() succeeded user='reserver' resources=[printer-1]
+  13.095 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  13.106 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  13.319 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h1394517237550718303
+]]></system-err>
+  </testcase>
+  <testcase name="resetFiltersReloadsTheQueueRows" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="14.882">
+    <system-err><![CDATA[   0.546 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:51130/jenkins/
+   1.561 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.577 [id=744]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.577 [id=750]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.593 [id=746]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h13095488975309463668\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   2.041 [id=751]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   2.088 [id=743]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   2.104 [id=746]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   4.040 [id=750]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   4.114 [id=750]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   4.125 [id=747]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   4.126 [id=752]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   4.127 [id=747]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   4.135 [id=747]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+   4.280 [id=1]	INFO	o.j.p.w.t.s.SemaphoreStep$State#get: Initializing state in C:\src\lrp\target\tmp\j h13095488975309463668
+   4.746 [id=317]	INFO	o.j.p.w.t.s.SemaphoreStep$Execution#start: Blocking hold/1
+  13.822 [id=1]	INFO	o.j.p.w.test.steps.SemaphoreStep#success: Unblocking hold/1 as success
+  13.981 [id=317]	INFO	o.j.p.l.queue.LockRunListener#onCompleted: holder #1
+  14.155 [id=316]	INFO	o.j.p.l.queue.LockRunListener#onCompleted: by-name #1
+  14.378 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  14.610 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  14.874 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h13095488975309463668
+]]></system-err>
+  </testcase>
+  <testcase name="staleQueueWarningCoversOnlyTheEntriesOfTheResource" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="16.41">
+    <system-err><![CDATA[   1.216 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:51167/jenkins/
+   1.914 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.924 [id=805]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.948 [id=811]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.951 [id=805]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h16717032676925599887\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   2.269 [id=813]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   2.269 [id=808]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   2.284 [id=808]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   3.292 [id=808]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   3.319 [id=808]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   3.319 [id=815]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   3.319 [id=815]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   3.331 [id=815]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   3.353 [id=809]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+   3.422 [id=1]	INFO	o.j.p.w.t.s.SemaphoreStep$State#get: Initializing state in C:\src\lrp\target\tmp\j h16717032676925599887
+   3.665 [id=673]	INFO	o.j.p.w.t.s.SemaphoreStep$Execution#start: Blocking hold/1
+  15.241 [id=1]	INFO	o.j.p.w.test.steps.SemaphoreStep#success: Unblocking hold/1 as success
+  15.415 [id=316]	INFO	o.j.p.l.queue.LockRunListener#onCompleted: for-scanner #1
+  15.430 [id=317]	INFO	o.j.p.l.queue.LockRunListener#onCompleted: holder #1
+  15.446 [id=673]	INFO	o.j.p.l.queue.LockRunListener#onCompleted: for-printer #1
+  15.830 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  15.917 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  16.311 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h16717032676925599887
+]]></system-err>
+  </testcase>
+  <testcase name="statusLineShowsReleaseDelay" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="22.549">
+    <system-err><![CDATA[   0.818 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:51207/jenkins/
+   1.513 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.528 [id=873]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.540 [id=874]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.540 [id=883]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h2415265196667929189\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   1.962 [id=877]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   1.962 [id=880]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   1.962 [id=883]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   1.985 [id=878]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   3.921 [id=878]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   3.921 [id=876]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   3.921 [id=873]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   3.930 [id=877]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   3.953 [id=883]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+   4.255 [id=673]	INFO	o.j.p.l.queue.LockRunListener#onCompleted: p #1
+  22.328 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  22.357 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  22.534 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h2415265196667929189
+]]></system-err>
+  </testcase>
+  <testcase name="unknownResourceIsNotFound" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="12.043">
+    <system-err><![CDATA[   0.491 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:51254/jenkins/
+   1.280 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.311 [id=934]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.330 [id=941]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.330 [id=937]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h16093731860875196291\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   1.950 [id=936]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   1.950 [id=936]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   1.965 [id=943]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   4.307 [id=938]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   4.338 [id=938]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   4.338 [id=938]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   4.338 [id=938]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   4.338 [id=940]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   4.365 [id=943]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+  11.780 [id=1]	INFO	org.htmlunit.WebClient#printContentIfNecessary: statusCode=[404] contentType=[text/html]
+  11.780 [id=1]	INFO	org.htmlunit.WebClient#printContentIfNecessary: <html><body>
+[CRLF]> <h1>404 Not Found</h1>
+[CRLF]> <p>Stapler processed this HTTP request as follows, but couldn't find the resource to consume the request
+[CRLF]> <pre>
+[CRLF]> -&gt; evaluate(&lt;hudson.model.Hudson@62f09212&gt; :hudson.model.Hudson,"/lockable-resources/resource/no-such-resource")
+[CRLF]> -&gt; evaluate(((StaplerProxy)&lt;hudson.model.Hudson@62f09212&gt;).getTarget(),"/lockable-resources/resource/no-such-resource")
+[CRLF]> -&gt; evaluate(&lt;hudson.model.Hudson@62f09212&gt;.getDynamic("lockable-resources",...),"/resource/no-such-resource")
+[CRLF]> -&gt; evaluate(&lt;org.jenkins.plugins.lockableresources.actions.LockableResourcesRootAction@7b7cbf06&gt; :org.jenkins.plugins.lockableresources.actions.LockableResourcesRootAction,"/resource/no-such-resource")
+[CRLF]> -&gt; evaluate(&lt;org.jenkins.plugins.lockableresources.actions.LockableResourcesRootAction@7b7cbf06&gt;.getResource("no-such-resource"),"")
+[CRLF]> <font color=red>-&gt; unexpected null!</font>
+[CRLF]> </pre>
+[CRLF]> <p>If this 404 is unexpected, double check the last part of the trace to see if it should have evaluated to null.
+[CRLF]> </body></html>
+
+  11.788 [id=1]	INFO	org.htmlunit.WebClient#printContentIfNecessary: statusCode=[404] contentType=[text/html]
+  11.788 [id=1]	INFO	org.htmlunit.WebClient#printContentIfNecessary: <html><body>
+[CRLF]> <h1>404 Not Found</h1>
+[CRLF]> <p>Stapler processed this HTTP request as follows, but couldn't find the resource to consume the request
+[CRLF]> <pre>
+[CRLF]> -&gt; evaluate(&lt;hudson.model.Hudson@62f09212&gt; :hudson.model.Hudson,"/manage/lockable-resources/resource/no-such-resource")
+[CRLF]> -&gt; evaluate(((StaplerProxy)&lt;hudson.model.Hudson@62f09212&gt;).getTarget(),"/manage/lockable-resources/resource/no-such-resource")
+[CRLF]> -&gt; evaluate(&lt;hudson.model.Hudson@62f09212&gt;.getDynamic("manage",...),"/lockable-resources/resource/no-such-resource")
+[CRLF]> -&gt; evaluate(&lt;hudson.model.ManageJenkinsAction@3ca21955&gt; :hudson.model.ManageJenkinsAction,"/lockable-resources/resource/no-such-resource")
+[CRLF]> -&gt; evaluate(((StaplerFallback)&lt;hudson.model.ManageJenkinsAction@3ca21955&gt;).getStaplerFallback(),"/lockable-resources/resource/no-such-resource")
+[CRLF]> -&gt; evaluate(&lt;hudson.model.Hudson@62f09212&gt; :hudson.model.Hudson,"/lockable-resources/resource/no-such-resource")
+[CRLF]> -&gt; evaluate(((StaplerProxy)&lt;hudson.model.Hudson@62f09212&gt;).getTarget(),"/lockable-resources/resource/no-such-resource")
+[CRLF]> -&gt; evaluate(&lt;hudson.model.Hudson@62f09212&gt;.getDynamic("lockable-resources",...),"/resource/no-such-resource")
+[CRLF]> -&gt; evaluate(&lt;org.jenkins.plugins.lockableresources.actions.LockableResourcesRootAction@7b7cbf06&gt; :org.jenkins.plugins.lockableresources.actions.LockableResourcesRootAction,"/resource/no-such-resource")
+[CRLF]> -&gt; evaluate(&lt;org.jenkins.plugins.lockableresources.actions.LockableResourcesRootAction@7b7cbf06&gt;.getResource("no-such-resource"),"")
+[CRLF]> <font color=red>-&gt; unexpected null!</font>
+[CRLF]> </pre>
+[CRLF]> <p>If this 404 is unexpected, double check the last part of the trace to see if it should have evaluated to null.
+[CRLF]> </body></html>
+
+  11.829 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  11.855 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  12.027 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h16093731860875196291
+]]></system-err>
+  </testcase>
+  <testcase name="userWithoutViewPermissionCannotSeeIt" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="11.007">
+    <system-err><![CDATA[   0.685 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:51264/jenkins/
+   1.504 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.512 [id=988]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.512 [id=997]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.528 [id=996]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h15748896179605720312\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   1.902 [id=989]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   1.908 [id=993]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   1.910 [id=995]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   3.049 [id=997]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   3.082 [id=993]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   3.082 [id=992]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   3.082 [id=996]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   3.096 [id=994]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   3.114 [id=994]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+   9.071 [id=1]	INFO	org.htmlunit.WebClient#printContentIfNecessary: statusCode=[403] contentType=[text/html]
+   9.071 [id=1]	INFO	org.htmlunit.WebClient#printContentIfNecessary: 
+[LF]>   
+[LF]>   <!DOCTYPE html><html data-disable-sticky="false"><head resURL="/jenkins/static/20cf1a2f" data-rooturl="/jenkins" data-resurl="/jenkins/static/20cf1a2f" data-extensions-available="true" data-unit-test="true" data-imagesurl="/jenkins/static/20cf1a2f/images" data-crumb-header="Jenkins-Crumb" data-crumb-value="test">
+[LF]>     
+[LF]>     
+[LF]> 
+[LF]>     <title>Jenkins</title><link rel="stylesheet" href="/jenkins/static/20cf1a2f/jsbundles/styles.css" type="text/css"><link rel="stylesheet" href="/jenkins/static/20cf1a2f/css/responsive-grid.css" type="text/css"><link rel="icon" href="/jenkins/static/20cf1a2f/favicon.svg" type="image/svg+xml"><link sizes="any" rel="alternate icon" href="/jenkins/static/20cf1a2f/favicon.ico"><link sizes="180x180" rel="apple-touch-icon" href="/jenkins/static/20cf1a2f/apple-touch-icon.png"><link color="#191717" rel="mask-icon" href="/jenkins/static/20cf1a2f/mask-icon.svg"><script src="/jenkins/static/20cf1a2f/scripts/behavior.js" type="text/javascript"></script><script src='/jenkins/adjuncts/20cf1a2f/org/kohsuke/stapler/bind.js' type='text/javascript'></script><script src="/jenkins/static/20cf1a2f/scripts/hudson-behavior.js" type="text/javascript"></script><script src="/jenkins/static/20cf1a2f/scripts/sortable.js" type="text/javascript"></script><meta name="ROBOTS" content="INDEX,NOFOLLOW"><meta name="viewport" content="width=device-width, initial-scale=1"><script src='/jenkins/adjuncts/20cf1a2f/org/jenkinsci/plugins/scriptsecurity/scripts/ScriptApproval/FormValidationPageDecorator/validate.js' type='text/javascript'></script><script src="/jenkins/static/20cf1a2f/jsbundles/vendors.js" type="text/javascript"></script><script src="/jenkins/static/20cf1a2f/jsbundles/sortable-drag-drop.js" type="text/javascript"></script><script defer="true" src="/jenkins/static/20cf1a2f/jsbundles/app.js" type="text/javascript"></script></head><body data-model-type="hudson.model.Hudson" id="jenkins" data-search-url="/jenkins/search/suggest" data-search-help-url="https://www.jenkins.io/redirect/search-box" class="two-column jenkins-2.568.3" data-version="2.568.3"><div data-help="Help" data-no-results-for="No results for" id="command-palette-i18n" class="i18n" data-get-help="Get help using Jenkins search"></div><dialog id="command-palette" class="jenkins-command-palette__dialog"><div class="jenkins-command-palette__wrapper"><div class="jenkins-command-palette"><div class="jenkins-search-container"><div class="jenkins-search  jenkins-command-palette__search"><div class="jenkins-search__icon"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 512 512"><title/><path d="M456.69 421.39L362.6 327.3a173.81 173.81 0 0034.84-104.58C397.44 126.38 319.06 48 222.72 48S48 126.38 48 222.72s78.38 174.72 174.72 174.72A173.81 173.81 0 00327.3 362.6l94.09 94.09a25 25 0 0035.3-35.3zM97.92 222.72a124.8 124.8 0 11124.8 124.8 124.95 124.95 0 01-124.8-124.8z" fill="currentColor"/></svg></div><input autocorrect="off" autocomplete="off" spellcheck="false" id="command-bar" placeholder="Search" type="search" class="jenkins-input jenkins-search__input" autocapitalize="off"></div></div><div id="search-results-container" class="jenkins-command-palette__results-container"><div id="search-results" class="jenkins-command-palette__results"></div></div></div></div></dialog><a href="#skip2content" class="jenkins-skip-link">Skip to content</a><header id="page-header" class="jenkins-header"><div class="jenkins-header__main"><div class="jenkins-header__navigation"><a href="/jenkins/" class="app-jenkins-logo"><img src="/jenkins/static/20cf1a2f/images/svgs/logo.svg" aria-hidden="true" id="jenkins-head-icon"><span class="jenkins-mobile-hide">Jenkins</span></a><div id="breadcrumbBar" class="jenkins-breadcrumbs" aria-label="breadcrumb"><ol class="jenkins-breadcrumbs__list" id="breadcrumbs"></ol></div></div></div><div class="jenkins-header__actions"><!--rendering primary action: jenkins.model.navigation.SearchAction--><button data-dropdown="false" id="root-action-SearchAction" href="" data-html-tooltip="&lt;div class=&quot;jenkins-keyboard-shortcut__tooltip&quot;&gt;&lt;span class=&quot;jenkins-!-margin-right-1&quot;&gt;Search&lt;/span&gt;&lt;div class=&quot;jenkins-keyboard-shortcut&quot;&gt;CTRL+K&lt;/div&gt;&lt;/div&gt;" data-tooltip-interactive="false" data-tippy-animation="tooltip" data-tippy-theme="tooltip" data-tippy-trigger="mouseenter focus" data-tippy-touch="false" data-type="header-action" draggable="false" class="jenkins-button jenkins-button--tertiary"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 512 512"><title/><path d="M456.69 421.39L362.6 327.3a173.81 173.81 0 0034.84-104.58C397.44 126.38 319.06 48 222.72 48S48 126.38 48 222.72s78.38 174.72 174.72 174.72A173.81 173.81 0 00327.3 362.6l94.09 94.09a25 25 0 0035.3-35.3zM97.92 222.72a124.8 124.8 0 11124.8 124.8 124.95 124.95 0 01-124.8-124.8z" fill="currentColor"/></svg><span class="jenkins-visually-hidden" data-type="action-label">Search</span></button><!--rendering primary action: jenkins.model.navigation.UserAction--><a data-dropdown="true" id="root-action-UserAction" href="/jenkins/user/nobody" data-tippy-offset="[0, 10]" data-tooltip-interactive="true" data-tippy-animation="tooltip" data-tippy-theme="dropdown" data-tippy-trigger="mouseenter focus" data-tippy-touch="true" data-type="header-action" draggable="false" class="jenkins-button jenkins-button--tertiary"><svg class="jenkins-avatar" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 512 512"><title/><path d="M256 48C141.31 48 48 141.31 48 256s93.31 208 208 208 208-93.31 208-208S370.69 48 256 48zm-50.22 116.82C218.45 151.39 236.28 144 256 144s37.39 7.44 50.11 20.94c12.89 13.68 19.16 32.06 17.68 51.82C320.83 256 290.43 288 256 288s-64.89-32-67.79-71.25c-1.47-19.92 4.79-38.36 17.57-51.93zM256 432a175.49 175.49 0 01-126-53.22 122.91 122.91 0 0135.14-33.44C190.63 329 222.89 320 256 320s65.37 9 90.83 25.34A122.87 122.87 0 01382 378.78 175.45 175.45 0 01256 432z" fill="currentColor"/></svg><span class="jenkins-visually-hidden" data-type="action-label">nobody</span></a><template><div class="jenkins-dropdown"><template data-dropdown-type="CUSTOM"><a href="/jenkins/user/nobody" class="jenkins-dropdown__item"><div class="jenkins-dropdown__item__icon"><svg class="jenkins-avatar" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 512 512"><title/><path d="M256 48C141.31 48 48 141.31 48 256s93.31 208 208 208 208-93.31 208-208S370.69 48 256 48zm-50.22 116.82C218.45 151.39 236.28 144 256 144s37.39 7.44 50.11 20.94c12.89 13.68 19.16 32.06 17.68 51.82C320.83 256 290.43 288 256 288s-64.89-32-67.79-71.25c-1.47-19.92 4.79-38.36 17.57-51.93zM256 432a175.49 175.49 0 01-126-53.22 122.91 122.91 0 0135.14-33.44C190.63 329 222.89 320 256 320s65.37 9 90.83 25.34A122.87 122.87 0 01382 378.78 175.45 175.45 0 01256 432z" fill="currentColor"/></svg></div>
+[LF]>       nobody
+[LF]>     </a></template><template data-dropdown-type="SEPARATOR"></template><template data-dropdown-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; aria-hidden=&quot;true&quot; viewBox=&quot;0 0 512 512&quot;&gt;&lt;title/&gt;&lt;path d=&quot;M160 256a16 16 0 0116-16h144V136c0-32-33.79-56-64-56H104a56.06 56.06 0 00-56 56v240a56.06 56.06 0 0056 56h160a56.06 56.06 0 0056-56V272H176a16 16 0 01-16-16zM459.31 244.69l-80-80a16 16 0 00-22.62 22.62L409.37 240H320v32h89.37l-52.68 52.69a16 16 0 1022.62 22.62l80-80a16 16 0 000-22.62z&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;" data-dropdown-text="Sign out" data-dropdown-type="ITEM" data-dropdown-href="/jenkins/logout"></template></div></template></div></header><script src="/jenkins/static/20cf1a2f/jsbundles/header.js" type="text/javascript"></script><script src="/jenkins/static/20cf1a2f/jsbundles/keyboard-shortcuts.js" type="text/javascript"></script><div id="page-body" class="app-page-body app-page-body--two-column clear"><div id="side-panel" class="app-page-body__sidebar "></div><div id="main-panel"><a id="skip2content"></a><!--
+[LF]> start of main content ⇒
+[LF]> --><h1>Access Denied</h1><p class="error">nobody is missing the Overall/Read permission<!--
+[LF]> ⇐ end of main content
+[LF]> --></div></div><footer class="page-footer jenkins-mobile-hide"><div class="page-footer__flex-row"><div class="page-footer__footer-id-placeholder" id="footer"></div><div class="page-footer__links"><a class="jenkins-button jenkins-button--tertiary rest-api" href="api/">REST API</a><button type="button" class="jenkins-button jenkins-button--tertiary jenkins_ver" data-testid="" data-dropdown="true">Jenkins 2.568.3</button><template><div class="jenkins-dropdown"><template data-dropdown-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; aria-hidden=&quot;true&quot; viewBox=&quot;0 0 512 512&quot;&gt;&lt;title/&gt;&lt;path d=&quot;M256 448a32 32 0 01-18-5.57c-78.59-53.35-112.62-89.93-131.39-112.8-40-48.75-59.15-98.8-58.61-153C48.63 114.52 98.46 64 159.08 64c44.08 0 74.61 24.83 92.39 45.51a6 6 0 009.06 0C278.31 88.81 308.84 64 352.92 64c60.62 0 110.45 50.52 111.08 112.64.54 54.21-18.63 104.26-58.61 153-18.77 22.87-52.8 59.45-131.39 112.8a32 32 0 01-18 5.56z&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;" data-dropdown-text="Get involved" data-dropdown-type="ITEM" data-dropdown-href="https://www.jenkins.io/participate/"></template><template data-dropdown-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; aria-hidden=&quot;true&quot; height=&quot;48&quot; viewBox=&quot;0 0 512 512&quot;&gt;&lt;title/&gt;&lt;path d=&quot;M368 368L144 144M368 144L144 368&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; stroke-width=&quot;32&quot;/&gt;&lt;/svg&gt;" data-dropdown-text="Website" data-dropdown-type="ITEM" data-dropdown-href="https://www.jenkins.io/"></template></div></template></div></div></footer></body></html>
+  10.577 [id=1]	INFO	org.htmlunit.WebClient#printContentIfNecessary: statusCode=[403] contentType=[text/html]
+  10.579 [id=1]	INFO	org.htmlunit.WebClient#printContentIfNecessary: <html><head><meta http-equiv='refresh' content='1;url=/jenkins/login?from=%2Fjenkins%2Flockable-resources%2Fresource%2Fprinter-1%2F'/><script id='redirect' data-redirect-url='/jenkins/login?from=%2Fjenkins%2Flockable-resources%2Fresource%2Fprinter-1%2F' src='/jenkins/static/20cf1a2f/scripts/redirect.js'></script></head><body style='background-color:white; color:white;'>
+[CRLF]> Authentication required
+[CRLF]> <!--
+[CRLF]> You are authenticated as: anonymous
+[CRLF]> Groups that you are in:
+[CRLF]>   anonymous
+[CRLF]> Permission you need to have (but didn't): hudson.model.Hudson.Read
+[CRLF]>  ... which is implied by: hudson.security.Permission.GenericRead
+[CRLF]>  ... which is implied by: hudson.model.Hudson.Administer
+[CRLF]> -->
+[CRLF]> 
+[CRLF]> </body></html>                                                                                                                                                                                                                                                                                                            
+  10.793 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  10.812 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  10.997 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h15748896179605720312
+]]></system-err>
+  </testcase>
+  <testcase name="worksUnderManageJenkins" classname="org.jenkins.plugins.lockableresources.actions.LockableResourceDetailPageTest" time="14.94">
+    <system-err><![CDATA[   0.607 [id=1]	INFO	o.jvnet.hudson.test.JenkinsRule#createWebServer2: Running on http://localhost:51300/jenkins/
+   1.443 [id=1]	INFO	jenkins.model.Jenkins#<init>: Starting version 2.568.3
+   1.459 [id=1043]	INFO	jenkins.InitReactorRunner$1#onAttained: Started initialization
+   1.462 [id=1047]	INFO	jenkins.InitReactorRunner$1#onAttained: Listed all plugins
+   1.466 [id=1046]	INFO	j.b.api.BouncyCastlePlugin#start: C:\src\lrp\target\tmp\j h10441274167077515801\plugins\bouncycastle-api\WEB-INF\optional-lib not found; for non RealJenkinsRule this is fine and can be ignored.
+   1.795 [id=1052]	INFO	jenkins.InitReactorRunner$1#onAttained: Prepared all plugins
+   1.811 [id=1053]	INFO	jenkins.InitReactorRunner$1#onAttained: Started all plugins
+   1.811 [id=1042]	INFO	jenkins.InitReactorRunner$1#onAttained: Augmented all extensions
+   3.035 [id=1050]	INFO	jenkins.InitReactorRunner$1#onAttained: System config loaded
+   3.058 [id=1053]	INFO	jenkins.InitReactorRunner$1#onAttained: System config adapted
+   3.058 [id=1053]	INFO	jenkins.InitReactorRunner$1#onAttained: Loaded all jobs
+   3.059 [id=1053]	INFO	o.j.p.l.nodes.NodesMirror#createNodeResources: lockable-resources-plugin: configure node resources
+   3.060 [id=1051]	INFO	jenkins.InitReactorRunner$1#onAttained: Configuration for all jobs updated
+   3.081 [id=1053]	INFO	jenkins.InitReactorRunner$1#onAttained: Completed initialization
+  14.653 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+  14.673 [id=1]	INFO	hudson.lifecycle.Lifecycle#onStatusUpdate: Jenkins stopped
+  14.907 [id=1]	INFO	o.j.h.t.TemporaryDirectoryAllocator#dispose: deleting C:\src\lrp\target\tmp\j h10441274167077515801
+]]></system-err>
+  </testcase>
+</testsuite>
