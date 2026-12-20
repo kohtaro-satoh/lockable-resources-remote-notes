@@ -78,9 +78,9 @@ The material for its reviewers is on
 
 - [LRR_DESIGN_I689](dev/docs-e/i689/LRR_DESIGN_I689.md) ([j](dev/docs-j/i689/LRR_DESIGN_I689.md))
 - [LRR_RESULT_I689](dev/docs-e/i689/LRR_RESULT_I689.md) ([j](dev/docs-j/i689/LRR_RESULT_I689.md)) —
-  with the permission check (`235d0e2b`): mvn verify 795/0/1skip, E2E 33/33 (S23 added). On `e74b033b`: the
+  with the permission check (`39db7b27`): mvn verify 796/0/1skip, E2E 33/33 (S23 added). On `e74b033b`: the
   Windows container 711/0/1skip, load unchanged, UI capture (existing screens unchanged, #689's two
-  photographed), coverage union 93.9% / 82.7%. The conflict with #1142 (one line of `table.jelly`) is resolved
+  photographed), coverage union 93.9% / 82.7%. The conflicts with #1142 (one line of `table.jelly`) and #1177 (tests at the same place) are resolved
 
 Per-cycle result summaries: [LRR_RESULT_P1_M1C](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1C.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1C.md)),
 [LRR_RESULT_P1_M1D](dev/docs-e/ph1-ms1/LRR_RESULT_P1_M1D.md) ([j](dev/docs-j/ph1-ms1/LRR_RESULT_P1_M1D.md)),
@@ -98,7 +98,7 @@ issue that added it, P1M1 … P1M2M3 / Boundary / #689) + the latest run report:
 - [BOUNDARY_COVERAGE_ANALYSIS](dev/docs-e/BOUNDARY_COVERAGE_ANALYSIS.md) ([j](dev/docs-j/BOUNDARY_COVERAGE_ANALYSIS.md)) — what the suite covers on the
   data / time / scale axes, what it does not, and the findings that came out of closing the gaps.
   This is how the A6 defect (a queued remote request never timing out on its own deadline) was found
-- latest run (plugin `235d0e2b`): [20261219092139-e2e-test.md](dev/reports/20261219092139-e2e-test.md) —
+- latest run (plugin `39db7b27`): [20261220103444-e2e-test.md](dev/reports/20261220103444-e2e-test.md) —
   33/33 PASS (21 function / 4 data / 6 time / 2 scale)
 
 UI capture — the same states photographed on upstream and on this branch, because a tab, a badge and
@@ -212,10 +212,12 @@ commit that adds anything under `dev/reports/debug/`, or a report whose header s
   #1142 was merged first on 2026-12-14 and conflicted in one line of `table.jelly`; on 2026-12-16 the branch was
   rebased onto #1183 as `b1a7a472` and `5ff44a32`, with that line moved to `_resourceActions.jelly`, where #1142
   put the buttons. Martin rebased it onto #1180 on 2026-12-18 as `1cedb53a` and `235d0e2b` (the same patches, CI
-  green); waiting for his re-review. On `235d0e2b`: mvn verify BUILD SUCCESS 795/0/1skip, E2E 33/33.
+  green). #1177 was merged on 2026-12-20 and conflicted in `RemoteApiV1ActionTest` (tests added at the same
+  place); the branch was rebased onto it as `34a7e31a` and `39db7b27`, keeping both. Waiting for Martin's
+  re-review. On `39db7b27`: mvn verify BUILD SUCCESS 796/0/1skip, E2E 33/33.
   On `e74b033b`: load (stress / timeout-race: overlaps 0, HUNG 0), coverage (union 93.9% / 82.7% of the remote
-  code), UI capture (existing screens unchanged) and the Windows container unit tests (711/0/1skip). Of the open
-  PRs, only #1177 conflicts (tests added at the same place in `RemoteApiV1ActionTest`). #689 has a comment
+  code), UI capture (existing screens unchanged) and the Windows container unit tests (711/0/1skip). None of the
+  open PRs conflicts with the branch. #689 has a comment
   pointing to the PR.
   Reviewer material: [docs/remote-lr-pull-1154](https://github.com/kohtaro-satoh/lockable-resources-remote-notes/tree/docs/remote-lr-pull-1154).
   See LRR_DESIGN/RESULT_I689.

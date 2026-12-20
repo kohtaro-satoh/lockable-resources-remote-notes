@@ -1,9 +1,9 @@
 # #689 結果（remote の updateLock：`POST /lease/{lockId}/update`）
 
 > 設計: [LRR_DESIGN_I689.md](LRR_DESIGN_I689.md)
-> ブランチ: `feature/689-remote-update-lock`（`upstream/master` `f7d6a18f` の上の 2 コミット。`1cedb53a` は
-> `e74b033b` を rebase したもの（中身は同じ）。`235d0e2b` は権限の追加 `5359533b` を、#1142 との衝突を解消して
-> 載せ直したもの（`5ff44a32`）を、Martin が #1180 の上へ rebase したもの）
+> ブランチ: `feature/689-remote-update-lock`（`upstream/master` `df4bf07c` の上の 2 コミット。`34a7e31a` は
+> `e74b033b` を、#1177 との衝突を解消して載せ直したもの（中身は同じ）。`39db7b27` は権限の追加 `5359533b` を、
+> #1142 との衝突を解消して載せ直したもの（`5ff44a32`）を、さらに #1177 の上へ載せ直したもの）
 > PR: [jenkinsci/lockable-resources-plugin#1154](https://github.com/jenkinsci/lockable-resources-plugin/pull/1154)
 
 ## 概要
@@ -41,7 +41,7 @@ enable には新設の Disable（Configure を持てば含まれる）、ラベ�
 ## 検証
 
 `e74b033b` での検証。すべて `--debug` なし（plugin・notes ともコミット済みの状態から再現できるレポート）。
-mvn verify と E2E のレポートは最新の `235d0e2b` の分に入れ替えたので、この表の 2 つは git の履歴にある。load とカバレッジは
+mvn verify と E2E のレポートは最新の `39db7b27` の分に入れ替えたので、この表の 2 つは git の履歴にある。load とカバレッジは
 notes `d5eb8e1`、UI capture は撮影を足した `1eeecdb`、Windows の単体テストは `ed5a426` で回した。
 
 | 検証 | 結果 | レポート |
@@ -117,6 +117,9 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
   mvn verify と E2E を `5ff44a32` で取り直した。同日、解消を PR にコメントし、本文の検証結果も差し替えた
 - 2026-12-18、Martin が #1186・#1180 をマージするたびに本 PR を rebase（`f1936760`・`235d0e2b`。どちらも
   `git patch-id` が `5ff44a32` と一致）。`235d0e2b` で CI は全緑。mvn verify と E2E を `235d0e2b` で取り直した
+- 2026-12-20、#1177（Overview の Queue items にリモートの待ちを数える）がマージされ、本 PR は
+  `RemoteApiV1ActionTest` で衝突した（予想していたもの）。`upstream/master` `df4bf07c` の上へ rebase して解消
+  （`34a7e31a`・`39db7b27`）。mvn verify と E2E を `39db7b27` で取り直した
 
 ### 差分（`0794b028` → `5359533b`）
 
@@ -159,20 +162,30 @@ disabled のリソースが待機中のビルドに渡らないことを確か�
 通る。vidhumahajan が「#1154 の後で詳細ページに Disable のチェックを足す」としていた作業は、同じファイルなので
 要らなくなった。
 
+### #1177 との衝突の解消（`235d0e2b` → `39db7b27`、2026-12-20）
+
+#1177 は `RemoteApiV1ActionTest` のヘルパーの前にテストを 1 本足しており、1 つ目のコミットが updateLock のテストを
+足した位置と重なった。両方を残し、#1177 のテストの後ろに updateLock の節を置いた。#1177 も `assertNull` の static
+import を足していたので、1 つ目のコミットの同じ import は要らなくなった（コミットは 18 ファイル / +1681・-23、
+前は +1682・-23）。違いはこの 1 行だけで、2 つ目のコミットは差分の前後の行が変わっただけ（12 ファイル /
++279・-20 のまま）。#1177 が使う `LockableResourcesManager.getCurrentRemoteQueueEntries()` と `RemoteApiClient` は
+このブランチで変えていないので、意味の上での衝突もない。
+
 ### 検証
 
-Martin が #1180 の上へ rebase した `235d0e2b`（`upstream/master` `f7d6a18f` の上）で取り直した。中身は #1142 との
-衝突を解消した `5ff44a32` と同じ。
+#1177 との衝突を解消した `39db7b27`（`upstream/master` `df4bf07c` の上）で取り直した。
 
 | 検証 | 結果 | レポート |
 |---|---|---|
-| `run-mvn-verify.sh` | **BUILD SUCCESS**。795 件・失敗 0・エラー 0・スキップ 1（既知の `LockStepInversePrecedenceTest`）。795 は `5ff44a32` の 793 に、#1186 と #1180 の 1 件ずつを足したもの。spotless（143 ファイル clean）、spotbugs（`BugInstance size is 0`）。42 分 | `dev/reports/20261219083933-mvn-verify.md` |
-| `run-e2e.sh`（全件） | **33/33 PASS**（function 21 / data 4 / time 6 / scale 2）。S23 は 23 チェックポイントすべて PASS | `dev/reports/20261219092139-e2e-test.md` |
+| `run-mvn-verify.sh` | **BUILD SUCCESS**。796 件・失敗 0・エラー 0・スキップ 1（既知の `LockStepInversePrecedenceTest`）。796 は `235d0e2b` の 795 に、#1177 の 1 件を足したもの。spotless（143 ファイル clean）、spotbugs（`BugInstance size is 0`）。42 分 | `dev/reports/20261220095240-mvn-verify.md` |
+| `run-e2e.sh`（全件） | **33/33 PASS**（function 21 / data 4 / time 6 / scale 2）。S23 は 23 チェックポイントすべて PASS | `dev/reports/20261220103444-e2e-test.md` |
 
-- それより前の `5ff44a32`（`fa1a23e3` の上、verify 793 件）、`a54b7b35`（`2cbd0df6` の上、verify 734 件）、
-  `5359533b`（`8197ca96` の上、verify 729 件）でも同じ結果だった（verify は失敗 0・スキップ 1、E2E は 33/33 PASS）。
-  そのレポート（`20261216071544-mvn-verify.md`・`20261216075538-e2e-test.md`、`20261211162038-mvn-verify.md`・
-  `20261211165809-e2e-test.md`、`20261207120521-mvn-verify.md`・`20261207124141-e2e-test.md`）は git の履歴にある
+- それより前の `235d0e2b`（`f7d6a18f` の上、verify 795 件）、`5ff44a32`（`fa1a23e3` の上、verify 793 件）、
+  `a54b7b35`（`2cbd0df6` の上、verify 734 件）、`5359533b`（`8197ca96` の上、verify 729 件）でも同じ結果だった
+  （verify は失敗 0・スキップ 1、E2E は 33/33 PASS）。そのレポート（`20261219083933-mvn-verify.md`・
+  `20261219092139-e2e-test.md`、`20261216071544-mvn-verify.md`・`20261216075538-e2e-test.md`、
+  `20261211162038-mvn-verify.md`・`20261211165809-e2e-test.md`、`20261207120521-mvn-verify.md`・
+  `20261207124141-e2e-test.md`）は git の履歴にある
 
 - E2E 環境のサーバーは「ログインすれば全権限」（`FullControlOnceLoggedInAuthorizationStrategy`）なので、
   クライアントのユーザーは Disable も持つ。権限が足りないときに断る動きは、上の単体テストで確かめている
@@ -180,16 +193,14 @@ Martin が #1180 の上へ rebase した `235d0e2b`（`upstream/master` `f7d6a18
   変えるのは更新の要求と資源のページの Disable / Enable だけで、load が負荷をかけるロックと解放の経路には
   触れない
 
-### 衝突確認（2026-12-19、`235d0e2b` で `git merge-tree`。2026-12-16 の `5ff44a32` でも同じ結果）
+### 衝突確認（2026-12-20、`39db7b27` で `git merge-tree`）
 
-- `upstream/master`（`f7d6a18f`、#1180 まで）は `235d0e2b` の祖先
-- 開いている 11 件の PR のうち、#1177（Overview の Queue items にリモートの待ちを数える、2026-12-13 作成）とは
-  `RemoteApiV1ActionTest` だけが衝突する。どちらもテストを同じ位置（ヘルパーの前）に足しているだけで、両方を
-  残せば解ける
-- #1185・#1015 は `upstream/master` そのものと衝突しており（#1185 は #1186 と）、このブランチとは関係しない。
-  #1136・#1151 を含む残りの 8 件とは衝突なし
-- 2026-12-11 までの確認（`a54b7b35`・`5359533b`）では、#1142 と `table.jelly` の 1 行だけが衝突していた。
-  それを解消したのが上の節
+- `upstream/master`（`df4bf07c`、#1177 まで）は `39db7b27` の祖先
+- 開いている 10 件の PR に、このブランチと衝突するものはない
+- #1185・#1178・#1015 は `upstream/master` そのものと衝突しており（#1185 は #1186 と、#1178 は #1177 と）、
+  このブランチとは関係しない。#1136・#1151 を含む残りの 7 件とは衝突なし
+- それまでの確認では、2026-12-11 まで（`a54b7b35`・`5359533b`）は #1142 と `table.jelly` の 1 行、2026-12-16 と
+  2026-12-19（`5ff44a32`・`235d0e2b`）は #1177 と `RemoteApiV1ActionTest` が衝突していた。どちらも上の節で解消した
 
 ## コミット
 
@@ -201,12 +212,14 @@ Martin が #1180 の上へ rebase した `235d0e2b`（`upstream/master` `f7d6a18
   #1149 の上へ 2 回 rebase して `5858e9f3`・`a54b7b35`、同日さらに 2 回 rebase して `e13f2640`・`fef7b2ed`
   （どれも `git patch-id` が一致）。2026-12-16 に #1142 との衝突を解消して `fa1a23e3` の上へ rebase し、
   `b1a7a472`・`5ff44a32`（1 つ目は `git patch-id` が一致、2 つ目は付け替えの分だけ違う）。2026-12-18 に Martin が
-  #1186・#1180 の上へ 2 回 rebase し、今は `1cedb53a`・`235d0e2b`（どちらも `5ff44a32` までと `git patch-id` が一致）
+  #1186・#1180 の上へ 2 回 rebase し、`1cedb53a`・`235d0e2b`（どちらも `5ff44a32` までと `git patch-id` が一致）。
+  2026-12-20 に #1177 との衝突を解消して `df4bf07c` の上へ rebase し、今は `34a7e31a`・`39db7b27`（1 つ目は
+  #1177 と重なった import の 1 行だけ違う）
 - notes: S23 シナリオ（`73b59d7`）、レポートの入れ替えと README・E2E 仕様のシリーズ表（`2932224`）、
   本サイクルの文書（DESIGN / RESULT の日英、E2E 仕様 S19〜S23、README。`d5eb8e1`）、UI capture への #689 の
   撮影の追加（`1eeecdb`）、load・カバレッジ・UI capture のレポートの入れ替え、Windows コンテナでの単体テストの
   レポートの入れ替え（`c03f518`）。権限の追加では、DESIGN §2.1 の差し替え（`03bfb4b`）、`5359533b` での mvn verify と
-  E2E のレポートの入れ替え（`58a6e32`）、この節（`12aa90c`）、`a54b7b35` での取り直し（`180e050`）、#1142 との衝突の解消と `5ff44a32` での取り直し（`a0c2f15`）、`235d0e2b` での取り直し。あわせて、未コミットの状態のレポートを正式な場所に残さないための
+  E2E のレポートの入れ替え（`58a6e32`）、この節（`12aa90c`）、`a54b7b35` での取り直し（`180e050`）、#1142 との衝突の解消と `5ff44a32` での取り直し（`a0c2f15`）、`235d0e2b` での取り直し（`6b34fbd`）、#1177 との衝突の解消と `39db7b27` での取り直し。あわせて、未コミットの状態のレポートを正式な場所に残さないための
   ガードと pre-commit フック（`c4693eb`・`6f76174`）
 
 ## 残課題・次
@@ -216,8 +229,7 @@ Martin が #1180 の上へ rebase した `235d0e2b`（`upstream/master` `f7d6a18
   1 つ目のコミットを Approve。2026-12-07 に権限の 2 つ目のコミットを push して再レビューを依頼し、vidhumahajan
   は賛成。2026-12-11 に Martin が rebase（Approve は残っている）。2026-12-14 に #1142 が先にマージされて衝突し、
   2026-12-16 に解消（`5ff44a32`）。2026-12-18 に Martin が #1180 の上へ rebase（`235d0e2b`、CI 全緑、Approve は
-  残っている）。Martin の再レビュー待ち
-- #1177 が先に入ったら、`RemoteApiV1ActionTest` の衝突を両方残して解く
+  残っている）。2026-12-20 に #1177 がマージされて衝突し、同日解消（`39db7b27`）。Martin の再レビュー待ち
 - load・カバレッジ・UI capture・Windows の単体テストは `e74b033b` のまま
 - 設計の未決: ロックが保持していないリソースへの更新（設計 §6）
 - #1114 の `updateLock` が steal / reserve に広がったら、フィールドを足して同じ endpoint に乗せる
