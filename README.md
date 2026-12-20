@@ -30,23 +30,23 @@ that predates it is linked rather than repeated:
 
 ## Verification
 
-The PR has two commits on `upstream/master` `f7d6a18f`: `1cedb53a`, the feature, and `235d0e2b`, the permission
-check that review asked for. `1cedb53a` is `e74b033b` rebased (`git patch-id` matches). `235d0e2b` is `5359533b`
-with the conflict with #1142 resolved: #1142 moved the Disable / Enable buttons into `_resourceActions.jelly`, so
-the permission check moved with them and now covers the resource detail page too (see LRR_RESULT_I689). Martin
-rebased the resolved pair onto #1180 with GitHub's Update branch (`git patch-id` matches).
+The PR has two commits on `upstream/master` `df4bf07c`: `34a7e31a`, the feature, and `39db7b27`, the permission
+check that review asked for. `34a7e31a` is `e74b033b` rebased onto #1177, which added tests at the same place in
+`RemoteApiV1ActionTest`: both are kept, and the only difference is an import #1177 also adds. `39db7b27` is
+`5359533b` with the conflict with #1142 resolved: #1142 moved the Disable / Enable buttons into
+`_resourceActions.jelly`, so the permission check moved with them and now covers the resource detail page too
+(see LRR_RESULT_I689).
 
 | Suite | Commit | Result |
 |---|---|---|
-| `mvn verify` | `235d0e2b` | [report](dev/reports/20261219083933-mvn-verify.md): 795 run / 0 failures / 1 skip; spotless, spotbugs and javadoc clean |
-| E2E | `235d0e2b` | [report](dev/reports/20261219092139-e2e-test.md): 33/33 (21 function / 4 data / 6 time / 2 scale) |
+| `mvn verify` | `39db7b27` | [report](dev/reports/20261220095240-mvn-verify.md): 796 run / 0 failures / 1 skip; spotless, spotbugs and javadoc clean |
+| E2E | `39db7b27` | [report](dev/reports/20261220103444-e2e-test.md): 33/33 (21 function / 4 data / 6 time / 2 scale) |
 | Unit tests on Windows | `39db7b27` | [report](dev/reports/20261220122156-windows-unittest.md): 796 / 0 / 1 skip in a Windows Server 2022 container with JDK 21 |
 | Load `stress` | `e74b033b` | [report](dev/reports/20261203095829-load-test-stress.md): 179 SUCCESS / 21 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |
 | Load `timeout-race` | `e74b033b` | [report](dev/reports/20261203101041-load-test-timeout-race.md): 99 SUCCESS / 101 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |
 
 The permission commit changes only the update request and the resources page's Disable / Enable, not the
-lock and release path that the load suite drives, so the load runs were not repeated for it. The Windows run is
-on `39db7b27`, the branch rebased onto #1177; its 796 tests are the 795 of `235d0e2b` plus the one #1177 adds. The
+lock and release path that the load suite drives, so the load runs were not repeated for it. The
 E2E servers grant every permission to a logged-in user; a missing permission is covered by the unit tests.
 
 S23 is the E2E scenario for this PR: three controllers have a resource of the same name, and

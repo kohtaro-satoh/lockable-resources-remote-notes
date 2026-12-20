@@ -2118,6 +2118,7 @@ reports/<runId>-e2e-test/          ← シナリオ別アーティファクト
 | 2026-12-11 | 全 33 件（`5359533b` を #1149 の上へ rebase した plugin `a54b7b35`） | **33/33 PASS** | `dev/reports/20261211165809-e2e-test.md` |
 | 2026-12-16 | 全 33 件（#1142 との衝突を解消して #1183 の上へ rebase した plugin `5ff44a32`） | **33/33 PASS** | `dev/reports/20261216075538-e2e-test.md` |
 | 2026-12-19 | 全 33 件（`5ff44a32` を #1180 の上へ rebase した plugin `235d0e2b`） | **33/33 PASS** | `dev/reports/20261219092139-e2e-test.md` |
+| 2026-12-20 | 全 33 件（#1177 との衝突を解消して #1177 の上へ rebase した plugin `39db7b27`） | **33/33 PASS** | `dev/reports/20261220103444-e2e-test.md` |
 
 ---
 
