@@ -41,7 +41,8 @@ enable には新設の Disable（Configure を持てば含まれる）、ラベ�
 ## 検証
 
 `e74b033b` での検証。すべて `--debug` なし（plugin・notes ともコミット済みの状態から再現できるレポート）。
-mvn verify と E2E のレポートは最新の `235d0e2b` の分に入れ替えたので、この表の 2 つは git の履歴にある。load とカバレッジは
+mvn verify と E2E のレポートは `235d0e2b` の分に、Windows の単体テストのレポートは `39db7b27` の分に入れ替えたので、
+この表の 3 つは git の履歴にある。load とカバレッジは
 notes `d5eb8e1`、UI capture は撮影を足した `1eeecdb`、Windows の単体テストは `ed5a426` で回した。
 
 | 検証 | 結果 | レポート |
@@ -168,7 +169,9 @@ Martin が #1180 の上へ rebase した `235d0e2b`（`upstream/master` `f7d6a18
 |---|---|---|
 | `run-mvn-verify.sh` | **BUILD SUCCESS**。795 件・失敗 0・エラー 0・スキップ 1（既知の `LockStepInversePrecedenceTest`）。795 は `5ff44a32` の 793 に、#1186 と #1180 の 1 件ずつを足したもの。spotless（143 ファイル clean）、spotbugs（`BugInstance size is 0`）。42 分 | `dev/reports/20261219083933-mvn-verify.md` |
 | `run-e2e.sh`（全件） | **33/33 PASS**（function 21 / data 4 / time 6 / scale 2）。S23 は 23 チェックポイントすべて PASS | `dev/reports/20261219092139-e2e-test.md` |
+| Windows コンテナでの単体テスト（`39db7b27`。`run-test.ps1 -Test '*Test'`、条件は `e74b033b` のときと同じ） | **PASS**。796 件・失敗 0・エラー 0・スキップ 1（同じ `LockStepInversePrecedenceTest`）。796 は `235d0e2b` の verify の 795 に、#1177 の 1 件を足したもの。`UpdateLockStepRemoteTest` は 14 本すべて成功。23 分 | `dev/reports/20261220122156-windows-unittest.md` |
 
+- Windows の単体テストだけは、2026-12-20 に #1177（`df4bf07c`）の上へ rebase した `39db7b27` で回した
 - それより前の `5ff44a32`（`fa1a23e3` の上、verify 793 件）、`a54b7b35`（`2cbd0df6` の上、verify 734 件）、
   `5359533b`（`8197ca96` の上、verify 729 件）でも同じ結果だった（verify は失敗 0・スキップ 1、E2E は 33/33 PASS）。
   そのレポート（`20261216071544-mvn-verify.md`・`20261216075538-e2e-test.md`、`20261211162038-mvn-verify.md`・
@@ -176,7 +179,7 @@ Martin が #1180 の上へ rebase した `235d0e2b`（`upstream/master` `f7d6a18
 
 - E2E 環境のサーバーは「ログインすれば全権限」（`FullControlOnceLoggedInAuthorizationStrategy`）なので、
   クライアントのユーザーは Disable も持つ。権限が足りないときに断る動きは、上の単体テストで確かめている
-- load・カバレッジ・UI capture・Windows の単体テストは `e74b033b` のまま（取り直していない）。このコミットが
+- load・カバレッジ・UI capture は `e74b033b` のまま（取り直していない）。このコミットが
   変えるのは更新の要求と資源のページの Disable / Enable だけで、load が負荷をかけるロックと解放の経路には
   触れない
 
@@ -206,7 +209,7 @@ Martin が #1180 の上へ rebase した `235d0e2b`（`upstream/master` `f7d6a18
   本サイクルの文書（DESIGN / RESULT の日英、E2E 仕様 S19〜S23、README。`d5eb8e1`）、UI capture への #689 の
   撮影の追加（`1eeecdb`）、load・カバレッジ・UI capture のレポートの入れ替え、Windows コンテナでの単体テストの
   レポートの入れ替え（`c03f518`）。権限の追加では、DESIGN §2.1 の差し替え（`03bfb4b`）、`5359533b` での mvn verify と
-  E2E のレポートの入れ替え（`58a6e32`）、この節（`12aa90c`）、`a54b7b35` での取り直し（`180e050`）、#1142 との衝突の解消と `5ff44a32` での取り直し（`a0c2f15`）、`235d0e2b` での取り直し。あわせて、未コミットの状態のレポートを正式な場所に残さないための
+  E2E のレポートの入れ替え（`58a6e32`）、この節（`12aa90c`）、`a54b7b35` での取り直し（`180e050`）、#1142 との衝突の解消と `5ff44a32` での取り直し（`a0c2f15`）、`235d0e2b` での取り直し、`39db7b27` での Windows の単体テストの取り直し。あわせて、未コミットの状態のレポートを正式な場所に残さないための
   ガードと pre-commit フック（`c4693eb`・`6f76174`）
 
 ## 残課題・次
@@ -218,6 +221,6 @@ Martin が #1180 の上へ rebase した `235d0e2b`（`upstream/master` `f7d6a18
   2026-12-16 に解消（`5ff44a32`）。2026-12-18 に Martin が #1180 の上へ rebase（`235d0e2b`、CI 全緑、Approve は
   残っている）。Martin の再レビュー待ち
 - #1177 が先に入ったら、`RemoteApiV1ActionTest` の衝突を両方残して解く
-- load・カバレッジ・UI capture・Windows の単体テストは `e74b033b` のまま
+- load・カバレッジ・UI capture は `e74b033b` のまま
 - 設計の未決: ロックが保持していないリソースへの更新（設計 §6）
 - #1114 の `updateLock` が steal / reserve に広がったら、フィールドを足して同じ endpoint に乗せる

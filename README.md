@@ -40,12 +40,13 @@ rebased the resolved pair onto #1180 with GitHub's Update branch (`git patch-id`
 |---|---|---|
 | `mvn verify` | `235d0e2b` | [report](dev/reports/20261219083933-mvn-verify.md): 795 run / 0 failures / 1 skip; spotless, spotbugs and javadoc clean |
 | E2E | `235d0e2b` | [report](dev/reports/20261219092139-e2e-test.md): 33/33 (21 function / 4 data / 6 time / 2 scale) |
-| Unit tests on Windows | `e74b033b` | [report](dev/reports/20261203154212-windows-unittest.md): 711 / 0 / 1 skip in a Windows Server 2022 container with JDK 21 |
+| Unit tests on Windows | `39db7b27` | [report](dev/reports/20261220122156-windows-unittest.md): 796 / 0 / 1 skip in a Windows Server 2022 container with JDK 21 |
 | Load `stress` | `e74b033b` | [report](dev/reports/20261203095829-load-test-stress.md): 179 SUCCESS / 21 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |
 | Load `timeout-race` | `e74b033b` | [report](dev/reports/20261203101041-load-test-timeout-race.md): 99 SUCCESS / 101 clean `LOCK_WAIT_TIMEOUT`, overlaps 0, HUNG 0 |
 
 The permission commit changes only the update request and the resources page's Disable / Enable, not the
-lock and release path that the load suite drives, so the Windows and load runs were not repeated for it. The
+lock and release path that the load suite drives, so the load runs were not repeated for it. The Windows run is
+on `39db7b27`, the branch rebased onto #1177; its 796 tests are the 795 of `235d0e2b` plus the one #1177 adds. The
 E2E servers grant every permission to a logged-in user; a missing permission is covered by the unit tests.
 
 S23 is the E2E scenario for this PR: three controllers have a resource of the same name, and

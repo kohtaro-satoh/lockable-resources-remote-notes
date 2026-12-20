@@ -42,7 +42,8 @@ deleting, Reserve for the note. It came with review, in a second commit ("Permis
 ## Verification
 
 Verification of `e74b033b`. All without `--debug` (reports reproducible from the committed plugin and notes).
-The mvn verify and E2E reports were replaced by those of the latest `235d0e2b`, so the two in this table are in git history. Load and coverage
+The mvn verify and E2E reports were replaced by those of `235d0e2b`, and the Windows unit test report by that of
+`39db7b27`, so the three in this table are in git history. Load and coverage
 ran on notes `d5eb8e1`, the UI capture on `1eeecdb`, which adds its #689 shots, and the Windows unit
 tests on `ed5a426`.
 
@@ -177,7 +178,9 @@ Re-run on `235d0e2b` (on `upstream/master` `f7d6a18f`), Martin's rebase onto #11
 |---|---|---|
 | `run-mvn-verify.sh` | **BUILD SUCCESS**. 795 tests, 0 failures, 0 errors, 1 skipped (the known `LockStepInversePrecedenceTest`). 795 is the 793 of `5ff44a32` plus one each from #1186 and #1180. Spotless (143 files clean), spotbugs (`BugInstance size is 0`). 42 min | `dev/reports/20261219083933-mvn-verify.md` |
 | `run-e2e.sh` (all) | **33/33 PASS** (function 21 / data 4 / time 6 / scale 2). S23 passed all 23 checkpoints | `dev/reports/20261219092139-e2e-test.md` |
+| Unit tests in the Windows container (`39db7b27`; `run-test.ps1 -Test '*Test'`, same conditions as for `e74b033b`) | **PASS**. 796 tests, 0 failures, 0 errors, 1 skipped (the same `LockStepInversePrecedenceTest`). 796 is the 795 of verify on `235d0e2b` plus one from #1177. All 14 `UpdateLockStepRemoteTest` tests passed. 23 min | `dev/reports/20261220122156-windows-unittest.md` |
 
+- Only the Windows unit tests ran on `39db7b27`, the branch rebased onto #1177 (`df4bf07c`) on 2026-12-20
 - The earlier `5ff44a32` (on `fa1a23e3`, verify 793 tests), `a54b7b35` (on `2cbd0df6`, verify 734 tests) and
   `5359533b` (on `8197ca96`, verify 729 tests) gave the same results (verify 0 failures, 1 skipped; E2E 33/33
   PASS). Their reports (`20261216071544-mvn-verify.md`, `20261216075538-e2e-test.md`, `20261211162038-mvn-verify.md`,
@@ -185,7 +188,7 @@ Re-run on `235d0e2b` (on `upstream/master` `f7d6a18f`), Martin's rebase onto #11
 
 - The E2E servers grant every permission to a logged-in user (`FullControlOnceLoggedInAuthorizationStrategy`), so
   the client's user has Disable. The refusal of a missing permission is covered by the unit tests above
-- Load, coverage, UI capture and the Windows unit tests stay at `e74b033b` (not re-run). This commit changes only
+- Load, coverage and UI capture stay at `e74b033b` (not re-run). This commit changes only
   the update request and the page's Disable / Enable, not the lock and release path the load runs stress
 
 ### Conflict check (2026-12-19, `git merge-tree` on `235d0e2b`; the same on `5ff44a32` on 2026-12-16)
@@ -215,7 +218,7 @@ Re-run on `235d0e2b` (on `upstream/master` `f7d6a18f`), Martin's rebase onto #11
   this cycle's documents (DESIGN / RESULT in Japanese and English, E2E specification S19–S23, README;
   `d5eb8e1`), the #689 shots in the UI capture (`1eeecdb`), the rotation of the load, coverage and UI
   capture reports, and that of the Windows container unit test report (`c03f518`). For the permissions: design
-  §2.1 replaced (`03bfb4b`), the mvn verify and E2E reports of `5359533b` (`58a6e32`), this section (`12aa90c`), the re-run on `a54b7b35` (`180e050`), the conflict resolution with the re-run on `5ff44a32` (`a0c2f15`), and the re-run on `235d0e2b`. Along with
+  §2.1 replaced (`03bfb4b`), the mvn verify and E2E reports of `5359533b` (`58a6e32`), this section (`12aa90c`), the re-run on `a54b7b35` (`180e050`), the conflict resolution with the re-run on `5ff44a32` (`a0c2f15`), the re-run on `235d0e2b`, and the Windows unit tests re-run on `39db7b27`. Along with
   them, the guard and the pre-commit hook that keep reports of uncommitted code out of the record (`c4693eb`,
   `6f76174`)
 
@@ -228,6 +231,6 @@ Re-run on `235d0e2b` (on `upstream/master` `f7d6a18f`), Martin's rebase onto #11
   #1142 was merged first on 2026-12-14 and conflicted; resolved on 2026-12-16 (`5ff44a32`). Martin rebased it
   onto #1180 on 2026-12-18 (`235d0e2b`, CI all green, the approval stands). Waiting for Martin's re-review
 - If #1177 lands first, resolve the `RemoteApiV1ActionTest` conflict by keeping both
-- Load, coverage, UI capture and the Windows unit tests stay at `e74b033b`
+- Load, coverage and UI capture stay at `e74b033b`
 - Open design question: updating a resource the lock does not hold (design §6)
 - If #1114's `updateLock` grows to steal / reserve, add the fields to the same endpoint
